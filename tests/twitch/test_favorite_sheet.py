@@ -117,6 +117,6 @@ public class TwitchFavoriteSheetProbe {
 '''
 
 if __name__ == '__main__':
-    run('TwitchFavoriteSheetProbe', ['twitch/TwitchEmotes.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java',
+    run('TwitchFavoriteSheetProbe', ['twitch/TwitchEmotes.java', 'LurkHttp.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java',
         'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java', 'twitch/TwitchBadges.java', 'twitch/TwitchPronouns.java',
         'twitch/TwitchSevenTvBadges.java'], PROBE, extra=PLATFORM | JSON_DOUBLE)
