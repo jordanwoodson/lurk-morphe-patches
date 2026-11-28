@@ -250,7 +250,7 @@ details and validation follow.
 | Block update prompts | Yes | On | Kick's forced-update screen and update sheet, and the Play Store version lookup behind them. |
 | Hide rating prompt | Yes | On | Kick's automatic "rate the app" prompts. |
 | Show deleted messages | Yes | On; Ignore chat clears, on | Moderator-style struck-through deleted, timed-out and banned messages in chat, set inside the chat page so Kick's server sees no change; a moderator's clear keeps the messages. |
-| Hide chat highlights | Yes | Nine switches, all off | Pinned messages, polls and predictions, goals, sub and gift messages, host messages, reward redemptions, event and drops banners, pinned KICKs, celebration prompts. |
+| Hide chat highlights | Yes | Ten switches, all off | Pinned messages, polls and predictions, goals, sub and gift messages, host messages, reward redemptions, event and drops banners, pinned KICKs, celebration prompts, the gift leaderboard line. |
 | Stay on channel when it hosts | Yes | Off | The host dialog waits for Watch now instead of switching when its countdown ends. |
 | Background audio | Yes | On; a second switch for picture-in-picture, off | Audio keeps playing through Kick's own audio service when you leave the app. |
 | Normal latency | Yes | Off | Turns off low-latency mode for live streams. |
@@ -559,6 +559,7 @@ the app's value.
 | Hide event and drops banners | `DropsBanner`, `StreamEventBanner` return null | Drops campaign and "Only on Kick" event banners |
 | Hide pinned KICKs | `PinnedKicks` returns null | KICKs gifts pinned above chat |
 | Hide celebration prompts | `ConsumingCelebration` returns null | The celebration button in the chat footer |
+| Hide leaderboard | `LeaderboardRow` returns null | The line of top gifters between the video and the chat |
 
 The components' parents are ordinary lists and footers, so the space closes up. A new
 subscriber, a gift and a host each queue a timed card (`EventBanner`) in the floating stack
@@ -578,6 +579,26 @@ minutes were drawn by the page and hidden. Subs, gifts and hosts were rare durin
 those were handed to the page's socket as realtime frames in a test build (see Show deleted
 messages): with the switches on Kick drew each line and it stayed hidden; with them off each
 showed, as in stock.
+
+*Hide leaderboard* ([issue #107](https://github.com/jordanwoodson/lurk-morphe-patches/issues/107), off by default) is
+about the line of the channel's top KICKs gifters ("1 Kashm15 160, 2 avalolaxxx2 1") that scrolls between the video and
+the chat on the stream screen (`PlayerChatContent`) and under the tabs on a channel's Chat tab
+(`ChannelChatFloatings`). Both render `LeaderboardRow` first in the list that also holds `PinnedKicks` and the floating
+stack. `LeaderboardRow` reads Kick's own preference (`usePreferencesStore(state => state.showLeaderboard)`, on by
+default), the channel (`useQuery(ChannelQueries.info(slug)).isLoading`) and `useHasChannelGiftsEnabled`, and returns
+null unless gifts are on, the preference is on and the channel has loaded. Kick's switch for that preference, Show
+leaderboard, is in the chat settings behind the gear under the chat, and signed out the gear opens the sign-in screen,
+so a signed-out viewer can't turn the line off. The patch returns null at the component's entry, the result Kick's own
+preference gives, without running its three hooks; the preference itself isn't touched, so with the Lurk switch off
+Kick's setting decides as before. Tapping the line is the only way to the leaderboard sheet (`/(bs)/leaderboards`), so
+the sheet goes with it.
+
+`verify_interface.py` runs `LeaderboardRow` with its store, queries and `jsx` as doubles (the selector it passes is
+Kick's own closure, run on a state object): off, a channel with gifts gets the row, and Kick's preference off, gifts off
+or a loading channel get none, as in stock; on, it returns null in each case and calls no hook. Checked on the emulator
+(40.35.7, signed out, a live channel with gifts): with the switch off the line showed on the stream screen and on the
+channel's Chat tab; with it on and Kick restarted both were gone and the chat started right under the video and the
+tabs, with the pinned message and poll cards still floating over it; off again and restarted, the line was back.
 
 ### Chat search
 
@@ -1426,7 +1447,9 @@ version bump edits them in `Hermes.kt` and `Constants.kt` only.
   hole and Chat moves up, the category header keeps Live only, the PopularClipsRow element
   becomes null, ChannelSubButton returns null only on its unsubscribed path, the tipping, gift,
   leaderboard, Home row and update components return null at entry, and the AMOLED surface
-  object holds each choice's colours with its other values unchanged. It also shows that the
+  object holds each choice's colours with its other values unchanged. For Hide leaderboard it runs
+  `LeaderboardRow` itself: Kick's row and Kick's own reasons for drawing none when off, null and no
+  hook call when on. It also shows that the
   registers Hide Clips overwrites with undefined hold undefined there in stock code; the patch
   checks the same at patch time (every instruction naming the register first must load
   undefined or return it).
