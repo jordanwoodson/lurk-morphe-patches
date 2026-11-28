@@ -6,8 +6,10 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
@@ -23,6 +25,7 @@ import io.github.jordanwoodson.patches.shared.settings.SETTINGS_CLASS
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.isEnabled
+import io.github.jordanwoodson.patches.shared.writes
 
 private const val NEXT_VIDEO_KEY = "autoplay_next_video_off"
 private const val FEED_PREVIEWS_KEY = "feed_previews_off"
@@ -58,7 +61,21 @@ val disableAutoplayPatch = bytecodePatch(
         // autoplayOnKey ?: true  ->  ?: !nextVideoOff
         // The default is a branch target; the replaced instruction keeps the branch, and the rest goes after it.
         preferenceDefault(preferences, "autoplayOnKey", "Ljava/lang/Boolean;->booleanValue()Z").let { (reader, default) ->
-            val register = (reader.implementation!!.instructions[default] as OneRegisterInstruction).registerA
+            // True, what Rumble uses while nothing is stored: const/4 vX, 0x1, or a copy of a register that the
+            // last write before it (in code order) set to 1, which is what R8 emits in 3.24.0.
+            val code = reader.implementation!!.instructions.toList()
+            val autoplay = code[default]
+            val constant = when (autoplay.opcode) {
+                Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16 ->
+                    (default - 1 downTo 0).map { code[it] }.firstOrNull { it.writes((autoplay as TwoRegisterInstruction).registerB) }
+                else -> autoplay
+            }
+            if ((constant?.opcode != Opcode.CONST_4 && constant?.opcode != Opcode.CONST_16) ||
+                (constant as NarrowLiteralInstruction).narrowLiteral != 1
+            ) {
+                throw PatchException("Rumble: unexpected autoplay default (${autoplay.opcode.name})")
+            }
+            val register = (autoplay as OneRegisterInstruction).registerA
             reader.replaceInstruction(default, "const-string v$register, \"$NEXT_VIDEO_KEY\"")
             reader.addInstructions(
                 default + 1,
