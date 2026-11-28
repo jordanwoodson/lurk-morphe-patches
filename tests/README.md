@@ -113,14 +113,19 @@ Android SDK, push it with the patched APK and run it with `app_process`, so it c
 real methods on ART. They use `emulator-5580` unless `ANDROID_SERIAL` names another device, so a
 connected phone is never used by accident; several accept `--compile-only`.
 
-A probe that needs an obfuscated class or method should look it up in `assets/lurk/locators.json` in
-the patched APK, where the patches record what they matched, instead of pinning R8's names. `bin/bump`
-reads the probes for the names that are still pinned: a class named directly (`Class.forName("r69")`,
-`allocate("x")`, a smali descriptor, a stub in a `bin/test-*` script) or as the fallback of a locator
-lookup whose key the patched APK doesn't record. It fails on one the new version doesn't define, and
-lists the ones that are still defined (R8 may have given the name to another class) and the locator
-keys a probe asks for that the APK doesn't have. It can only see a name passed through a probe's own
-helper (`state("kr70", ...)`) by comparing with the stored APK of the version the patches target.
+A probe that needs an obfuscated class or method looks it up in `assets/lurk/locators.json` in the patched APK,
+where the patches record what they matched, instead of pinning R8's names. The lookups take no fallback name:
+a missing file or key ends the probe with a message. A class no patch matches is found by structure (a supertype,
+a constructor, field types, what a data class prints), never by name; Twitch's `ProbeLocators.java` has the helpers
+and [docs/twitch.md](../docs/twitch.md#coverage) lists what its probes find that way. When a patch already
+matched the thing and recorded nothing, add the `Locators.record(...)` to the patch.
+
+`bin/bump` reads the probes for names that are still pinned: a class named directly (`Class.forName("r69")`,
+`allocate("x")`, a smali descriptor, a stub in a `bin/test-*` script) or as the fallback of a locator lookup
+whose key the patched APK doesn't record. It fails on one the new version doesn't define, and lists the ones
+that are still defined (R8 may have given the name to another class) and the locator keys a probe asks for that
+the APK doesn't have. It can only see a name passed through a probe's own helper (`state("kr70", ...)`) by
+comparing with the stored APK of the version the patches target.
 
 ## Kick
 
@@ -198,12 +203,23 @@ Playback while signed in is untested.
 ## Twitch: React Native and providers
 
 ```sh
+bin/test-twitch-interface-hermes [stock/index.android.bundle [patched/index.android.bundle]]
 bin/test-twitch-chat-hermes stock/index.android.bundle
 ANDROID_SERIAL=emulator-5580 bin/test-twitch-rn patched/twitch.apk
 ANDROID_SERIAL=emulator-5580 bin/test-twitch-providers patched/twitch.apk
 ANDROID_SERIAL=emulator-5580 bin/test-twitch-ui patched/twitch.apk
 ```
 
+- `bin/test-twitch-interface-hermes` needs no device. It applies the production Hermes edits of Hide Clips, Hide
+  Live tab, Hide Bits tipping and Hide subscription upsells to the stock bundle (by default the one
+  `bin/decompile twitch` wrote) and runs the edited bytecode in `tests/twitch/HermesMachine.kt`, a small Hermes v98
+  interpreter with JavaScript values reduced to what React Native Home's tab code needs: functions from their entry
+  with React doubled and imports resolved by name, or slices of `DiscoveryFeedContent` at sites the patches' own
+  finders return. `HomeLiveTabProbe` checks the Home tabs for Hide Clips and Hide Live tab in all four combinations
+  and that no single edit can be left out unnoticed, `InterfaceClipNavigationProbe` the clip requests down to the
+  native module call, `InterfaceHermesProbe` SubscribeButton's three result guards, `HomeStoriesProbe` Hide Stories
+  and `HermesEditSafetyProbe` the edit checks. With a patched APK's bundle as the second argument it repeats the
+  caller probe on that. It runs bytecode, not Hermes or React: the signed-in Home on a device is still to be seen.
 - `bin/test-twitch-chat-hermes` runs the production Hermes scanner and transplant on the pinned stock
   bundle, checks branch, exception, register and header bounds and rejects donor leftovers, then
   rebuilds the stock bytes independently for the switch-off case.

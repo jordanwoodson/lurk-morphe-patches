@@ -120,10 +120,34 @@ the patches follow it:
   themselves, so Hide Live tab gained edits: a second `flag && activeIndex === 1` in the component;
   `useFeedData`'s `activeTab === 2` (which picks the Clips feed) becomes `activeTab > false`; `useHeldSubfeeds`
   takes `isLive` as false and compares its two Clips tests with 1; `useRealignLiveOnChipsToggle`'s effect always
-  returns. **Not verified beyond patch time**: `InterfaceClipNavigationProbe` and `HomeLiveTabProbe` still carry
-  32.1.0's offsets and registers and stop on 32.2.0, and the React Native Home needs a signed-in account.
-  `useStoriesShelf` has a callback that tests its first argument against 1 (the closure made at 0x3f7); whether
-  that argument is a tab index wasn't established, and it is left alone.
+  returns. The move had dropped one edit, which is back: the loading placeholder (`FeedCoverPlaceholder`) marks
+  `FEED_TAB_INDEX[initialTab ?? "live"]` in its tab row, no tab at all once Live is gone, so with Hide Live tab it
+  marks Following.
+
+  **Verified on the stock bundle**, by `bin/test-twitch-interface-hermes` (no device): `HomeLiveTabProbe` and
+  `InterfaceClipNavigationProbe` run the edited bytecode in a small interpreter (`tests/twitch/HermesMachine.kt`) for
+  Hide Clips and Hide Live tab in all four combinations. The tabs module, `useFeedTabs`, `useFeedData`,
+  `useHeldSubfeeds`, `useClipDeepLinkSurface` and the loading placeholder run from their entry with React doubled and
+  imports resolved by name; `DiscoveryFeedContent` runs from its entry to where it keeps activeIndex (each initial
+  tab), and in slices for the pager's children, the index comparisons and the clip props, which are compared with
+  what the stock code builds. Every site is found by the finder the patch itself uses, so the probes name no offset,
+  register, environment slot or module number. With any single edit of either switch left out, a check fails (34
+  edits). Two things the probes establish that patching can't: r1 holds 1 at the two comparisons that now read it
+  (nothing jumps into the code between its load and them), and the constants the closures compare with are loaded
+  for that comparison only.
+
+  `useStoriesShelf`'s callback that tests its first argument against 1 (the closure made at 0x3f7) needs no edit:
+  the argument is the shelf's target, 1 expanded and 0 collapsed, not a tab. The callback keeps `argument === 1` in
+  its "expanded" ref and hands the argument to the closure that calls `Animated.timing(shelfProgress, {toValue:
+  argument, ...})`; its completion compares the same argument with 0; and its two callers, the expand and collapse
+  handlers, pass the constants 1 and 0. `HomeLiveTabProbe` checks all of that: the callback forwards 0 and 1
+  unchanged to the timing closure, and every caller in the hook's closures passes a constant 0 or 1.
+
+  **Still not verified**: the React Native Home itself, on a device. It needs a signed-in account, which the
+  emulator here doesn't have, so nothing on 32.2.0 has shown the tab row, the pager or a clip link with either
+  switch on. The probes run the bundle's bytecode, not Hermes, React or the native side; and an index that the
+  component hands to code the edits don't know (a hook added in a later version that compares it with 1 or 2
+  itself, as 32.2.0's subfeed hooks did) is only found by reading the new bundle.
 
 ## Coverage
 
@@ -1127,10 +1151,13 @@ read cache entries) still reads with index 255.
 `bin/test-twitch-interface-hermes` runs `tests/twitch/HomeLiveTabProbe.kt`, which interprets the edited code of the
 stock bundle for all four combinations of Hide Clips and Hide Live tab: `FEED_TAB_INDEX` and `TABS`, the tab row (twice,
 the second from its memo cache), the pager's children, the initial tab for `following`, `live`, `clips` and none, the
-active, free-scroll and mount comparisons, `useFeedData`'s feed and the placeholder's tab, and checks that tab row,
-pages and indexes name the same tabs. Registers the Live page's code used to set start unset, so a value the stub
-doesn't provide fails the run, and the replacements may not use a property cache. `verify_interface_hermes_structure.py`
-decodes the edited functions with the switch alone and with all on.
+active, free-scroll, mount and scroll-handler comparisons, `useFeedData`'s feed, `useHeldSubfeeds`' chips (preloaded
+ones too), the Live realign effect, Following's two Live buttons and `onNavigateToLive`, and the placeholder's tab, and
+checks that tab row, pages and indexes name the same tabs. Registers the Live page's code used to set start unset, so
+a value the stub doesn't provide fails the run, and the replacements may not use a property cache. The probe finds
+every site through the patch's finders (the 32.2.0 notes under [Objective and current state](#objective-and-current-state) say what it runs from a function's entry), and
+fails if leaving out any one edit goes unnoticed. `verify_interface_hermes_structure.py` decodes the edited
+functions with the switch alone and with all on.
 
 Checked on 2026-11-19 on the development phone, signed in with the test account (which follows no one), in a build
 with every Twitch patch, for each combination:
@@ -2021,10 +2048,11 @@ for the target methods:
   dependencies, proving they resume original execution.
 - `bash bin/test-twitch-interface <patched.apk>`: real enum ABI, ordering,
   immutability and original-list identity, plus native Bits state constructors and the chat header's buttons
-  through Twitch's own mapper. `--stock <base.apk>` runs the original enum/chat/chat header negative controls.
+  through Twitch's own mapper. `--stock <base.apk> <patched.apk>` runs the original enum/chat/chat header negative
+  controls on the stock app's code, with the names from the patched APK's locators.
 - `bash bin/test-twitch-playback <patched.apk>`: real recommendation binding with
   next-video suppression off must reach the original progress-bar operation.
-  `--stock <base.apk>` runs the original control path.
+  `--stock <base.apk> <patched.apk>` runs the original control path.
 - `bin/test-twitch-interface-hermes <stock.bundle> [patched.bundle]`: production transforms and
   actual caller instructions for the two-tab model/pager, initial selection, swipe
   bounds, explicit native clip callbacks and empty-feed initial-effect deduplication, and Hide Live tab with
@@ -2071,23 +2099,44 @@ patched APK as `assets/lurk/locators.json`:
   `twitch.emote_badge_info.placeholder` and `twitch.portals.bridge_client`/`view_client` (the two portal
   WebViewClients).
 
-`ChatArtProbe`, `AdsProbe`, `PrivacyAdsProbe` and `HighlightsArtProbe` read the file through
-`ProbeLocators.java`, and `verify_privacy.py` and `verify_interface_emitted.py` through `locators.py`;
-other classes come from the located ones by reflection (constructor and parameter types, the one
-method of a signature, the one field of a type). Each lookup carries an older name as a fallback, used while an
-APK has no locators. Still pinned, to 32.1.0's names: what no patch matches (in `HighlightsArtProbe` the state
-flag fields, the raid highlight, notice kinds, callout lambda, Home tab source and Following sections; the
-overlay's hidden state in `AdsProbe`; the drops repository's field in the merged presenter in `DropsArtProbe`;
-the deleted-message string ID in `ChatArtProbe`; the compile-time `jb3`/`udg` stubs of `PrivacyAdsProbe`;
-`verify_interface_emitted.py`'s preservation controls; `verify_playback_js.py`'s `enabled` string ID;
-`DelayedHermesProbe`'s Metro module numbers; the DiscoveryFeedContent offsets in
-`InterfaceClipNavigationProbe` and the SubscribeButton offsets in `InterfaceHermesProbe`), and the probes not
-converted yet (`InterfaceArtProbe` apart from its chat header buttons state, which it reads from
-`twitch.match.chat_header_buttons_state` while pinning Twitch's mapper `wo5` (case 11) and `NoDiscount` `hv5`,
-`PlaybackArtProbe`, `RNBridgeProbe`, and `ChatStyleArtProbe` apart from its chat image box and line builder,
-which it reads from the locators). Where R8 merged a class (the IRC parser, the autocomplete filter), the probes
-pick its constructor by what it takes or what it does, not by position.
-`verify_playback_bytecode.py` finds its methods by content and pins no names.
+Every on-device probe (`ChatArtProbe`, `ChatStyleArtProbe`, `AdsProbe`, `PrivacyAdsProbe`, `HighlightsArtProbe`,
+`InterfaceArtProbe`, `PlaybackArtProbe`, `DropsArtProbe`, `EmotePickerArtProbe`, `UiBoundaryProbe`) reads the file
+through `ProbeLocators.java`, and `verify_privacy.py` and `verify_interface_emitted.py` through `locators.py`. Neither
+takes a fallback name: an APK without the file, a missing key and a lookup that finds no class or several all end
+the run with a message that says which. The probes run through `ProbeRunner`, which prints a probe's stack trace
+(under `app_process` an uncaught exception only reaches logcat and the shell says "Killed").
+
+What no patch matches is found by structure, among the APK's renamed classes (`ProbeLocators.obfuscated()` loads
+them without initialising, in well under a second):
+
+- from a located class by reflection: constructor and parameter types, the one method of a signature, the one field
+  of a type, the enum that has a given constant;
+- Twitch's stateless objects by their type and what they print (the two `NoDiscount`s, the `Action` and
+  `ChatMessage` message styles, the ad overlay's hidden state), data classes by constructor and text (the badge view
+  model, the text token), the profile tab enum by its constants, the Following sections as the located one's
+  sibling classes;
+- the case of an R8-merged lambda (a class made from a case number) as the one that takes the located model:
+  Twitch's chat header mapper, the stream info row's builder, the client-ad eligibility source and the private
+  callout dispatch;
+- the dependencies of an R8-merged class with untyped fields (the IRC parser, the chat line builder) by running its
+  code on an empty instance and filling in, one failure at a time, the class ART's null message names
+  (`ProbeLocators.fillDependencies`).
+
+Three names the probes pinned are recorded by their patches now: `twitch.disable_analytics.spade_success`,
+`twitch.hide_chat_highlights.callout_dispatch` and `twitch.emote_badge_info.badge_key`. `bin/test-twitch-privacy`
+generates the probe's subclass of Twitch's abstract Spade callback from two locators. `PlaybackArtProbe` and
+`InterfaceArtProbe` take `--stock <stock.apk>` for their negative control, with the names from the patched APK.
+
+No R8 name is pinned any more. What the probes still assume is Twitch's own, unobfuscated naming: the text of its
+`toString`s (`ButtonsEligibilityState(`, `MessageBadgeViewModel(name=`, `NoDiscount`), the names of enum constants
+and of kept classes (`com.twitchrn.player.PlaybackEdge`, whose members `bin/test-twitch-ads` stubs), and the wording
+of ART's null-pointer messages. `verify_interface_emitted.py` compares every renamed class of the stock and patched
+output: a class whose code changed must be named by a locator or call into Lurk. On 32.2.0 that is 126 classes, 13
+of them call sites a patch found by scanning and didn't record (Block display ads' four `wrapAdEdge` sites, the
+native Home tabs' three, Tablet layout's four, Player gestures' seek icons and one of Disable analytics').
+`verify_playback_bytecode.py` finds its methods by content and pins no names. `DelayedHermesProbe` finds each Metro
+module of the chat contract twice (from the registration to the exports, as the patch does, and from the function
+that writes the exports to its registration) and compares.
 
 Guest native VOD, replay, chapters and PiP, and the RN consumer, provider and reload paths, were
 checked on the emulator and on a phone on 2026-10-18. The following account limits remain:

@@ -3,8 +3,7 @@
 
 Usage: python tests/twitch/verify_privacy.py stock-apktool patched-apktool
 This checks emitted DEX, including callback completion and synthetic-branch isolation. Obfuscated names
-come from the patched output's locators (assets/lurk/locators.json); the ones written here are Twitch
-31.7.0's, used while the output has none.
+come from the patched output's locators (assets/lurk/locators.json); a missing one ends the run.
 """
 import re
 import subprocess
@@ -87,7 +86,7 @@ def after_prefix(parsed, prefix):
 def verify(stock, patched):
     loc = Locators(patched)
     print(loc.describe())
-    # Each one is a method a privacy hook patches; the fallbacks are Twitch 31.7.0's R8 names.
+    # Each one is a method a privacy hook patches.
     core = loc.method("twitch.match.spade_event")
     callback_type = re.search(r"L(\w+);Z\)V$", core[1])[1]
     success = abstract_method(stock, callback_type, "(Ljava/lang/Object;)V")
@@ -111,7 +110,7 @@ def verify(stock, patched):
     nullable = re.fullmatch(r"if-eqz v1, (:\w+)", code[9])
     assert nullable and labels[nullable[1]] == end - 1
     assert normalized(code[end:], labels, end) == normalized(before, method(stock, *core)[1])
-    # A coroutine's Spade callback (dn0 in Twitch 31.8.0, fn0 in 32.1.0) resumes with TRUE on success: one
+    # A coroutine's Spade callback resumes with TRUE on success: one
     # subclass of the callback type does, so the empty success above completes coroutine callers too.
     subclasses = subprocess.run(["grep", "-rlx", "--include=*.smali", f".super L{callback_type};", str(stock)],
                                 capture_output=True, text=True).stdout.split()

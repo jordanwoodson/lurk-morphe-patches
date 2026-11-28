@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Check pinned native UI targets and preservation controls in stock/patched apktool output.
+"""Check native UI targets and preservation controls in stock/patched apktool output.
 
 Usage: python3 tests/twitch/verify_interface_emitted.py stock-apktool patched-apktool
-Version-specific class/field names belong in this independent artifact test, never fingerprints. The ones
-the patches match come from the patched output's locators (assets/lurk/locators.json); the names written
-here are Twitch 31.7.0's R8 output, used while the output has none. The preservation controls (classes no
-patch touches) stay pinned, to Twitch 32.1.0's names; the account menu's Turbo string IDs come from the stock
-output's public.xml.
+The classes and fields the patches match come from the patched output's locators (assets/lurk/locators.json); a
+missing one ends the run. Every other class R8 renamed is a preservation control: one whose code changed must be
+named by a locator or call into Lurk. The account menu's Turbo string IDs come from the stock output's public.xml.
 """
 from pathlib import Path
 import re
