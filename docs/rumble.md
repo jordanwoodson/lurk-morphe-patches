@@ -969,7 +969,10 @@ video frame, at least half the window wide), away from its top 15% and bottom 20
 bar). It becomes a swipe once it moves vertically past the touch slop and twice as far as sideways; the rest of
 the app then gets `ACTION_CANCEL`, so Rumble's taps, double-taps and drags work as before. Up on the left raises
 the window's brightness, on the right the media volume, with an indicator over the video. Back in portrait, the
-next touch hands brightness back to the system.
+next touch hands brightness back to the system; so does the first touch in landscape with no video frame at
+least half the window wide on screen (a tablet or a phone locked to landscape, where the override used to stay
+on the app's window). The swipe starts from the system's brightness as a share of the device's own range
+(`ScreenBrightness`; not run on a device with a range above 255).
 
 Rumble already skips 15 s on a double-tap at either side of the video (Seek interval changes that distance
 through the same default-argument twins), so the patch adds no double-tap.

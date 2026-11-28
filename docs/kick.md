@@ -720,13 +720,19 @@ Kick; it becomes a swipe only once it moves past the touch slop and more than tw
 sideways, and then Kick gets a cancel and Lurk the rest of the touch. Taps, a second finger (pinch to zoom),
 sideways drags and the middle third of the video stay Kick's, which keeps Kick's own vertical swipe there (in
 fullscreen it leaves fullscreen). The brightness is the window's own, so it doesn't change the system setting,
-and it goes back to the system's at the first touch after leaving landscape. The patch fails if `MainActivity`
+and it goes back to the system's at the first touch after leaving landscape, or, where the app stays in
+landscape (a tablet, a foldable, a phone locked to it), at the first touch with no player at least half the
+window wide on screen; before, the override stayed on the app's window there for as long as it ran. A swipe
+starts from the system's brightness as a share of the setting's range on the device
+(`config_screenBrightnessSettingMaximum`, 255 on stock Android), so on builds with a larger range it no longer
+jumps to 100% (`ScreenBrightness`, shared with Rumble and Twitch). The patch fails if `MainActivity`
 ever gets a `dispatchTouchEvent` of its own.
 
 Checked: `tests/kick/test_touch.py` (in `bin/test-host`) runs the production `KickTouch` on the JVM with a window
 double: which touches it takes and which it leaves to Kick (off, unregistered, the middle, the edges, the chat
 column, portrait, picture-in-picture, TalkBack, a small or hidden player, a sideways drag, two fingers), the
-single cancel, the volume and brightness it sets and the brightness handed back in portrait. On the emulator
+single cancel, the volume and brightness it sets, the brightness handed back in portrait and, in landscape,
+once the player is gone or shrunk, and a swipe from half of a 4095 brightness range. On the emulator
 (Android 16, 1600x720 in landscape), signed out, on a live channel in fullscreen with the chat beside the player:
 with the switch on, a swipe up on the right of the video raised the media volume from 7 to 14 of 15 and a swipe
 down lowered it to 7, a swipe up on the left set the window's brightness override to 0.82, a swipe in the middle

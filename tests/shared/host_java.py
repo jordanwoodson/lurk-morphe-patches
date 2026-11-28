@@ -51,6 +51,7 @@ STUBS = {
         public static final int ORIENTATION_LANDSCAPE=2; public int orientation; }''',
     'android/content/res/Resources.java': '''package android.content.res; public class Resources {
         public Configuration getConfiguration(){return new Configuration();}
+        public static Resources getSystem(){return new Resources();} public int getInteger(int id){return 255;}
         public int getIdentifier(String n,String t,String p){return 0;} public String getResourcePackageName(int i){return "app";}
         public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();} }''',
     'android/util/DisplayMetrics.java': 'package android.util; public class DisplayMetrics {public float density=1;}',
@@ -122,7 +123,7 @@ STUBS = {
     'android/provider/Settings.java': '''package android.provider; public class Settings {
         public static class SettingNotFoundException extends Exception {}
         public static class System {public static final String SCREEN_BRIGHTNESS="brightness";
-        public static int getInt(Object o,String k)throws SettingNotFoundException{return 128;}} }''',
+        public static int value=128; public static int getInt(Object o,String k)throws SettingNotFoundException{return value;}} }''',
     'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long uptimeMillis(){return 0;} public static long elapsedRealtime(){return 0;} }',
     # LurkHttp asks the app's cleartext rule before a plain http:// request; probes talk to local servers.
     'android/security/NetworkSecurityPolicy.java': '''package android.security; public class NetworkSecurityPolicy {
