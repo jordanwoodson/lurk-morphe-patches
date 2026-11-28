@@ -94,7 +94,9 @@ case "$cmd" in
         [[ -d "$AVD_DIR" ]] || create_avd
         configure_avd
         if running; then note "already running as $ANDROID_SERIAL"; exit; fi
-        args=(-avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect)
+        # swangle (ANGLE on SwiftShader's Vulkan), not swiftshader_indirect: the legacy SwiftShader GL
+        # renderer makes heap memory executable, which SELinux denies on Fedora (execheap) and QEMU segfaults.
+        args=(-avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -gpu swangle_indirect)
         if [[ -n "$snapshot" ]]; then
             has_snapshot "$snapshot" || die "no snapshot '$snapshot' for $AVD (bin/emu snapshots)"
             args+=(-snapshot "$snapshot" -no-snapshot-save)
