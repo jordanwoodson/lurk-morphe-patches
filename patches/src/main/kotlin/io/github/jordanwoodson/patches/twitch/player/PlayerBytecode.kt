@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
+import io.github.jordanwoodson.patches.shared.requireReferences
 import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.TWITCH_CODE
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
@@ -86,7 +87,8 @@ internal fun MutableMethod.requireUnwritten(register: Int, end: Int, what: Strin
 
 /**
  * Gives an empty extension stub of [PLAYER] a body that calls into obfuscated app code, so the
- * extension never names R8 types.
+ * extension never names R8 types. Like the shared bridge(), it fails when the app lacks a class, method
+ * or field [smali] names.
  */
 context(context: BytecodePatchContext)
 internal fun bridge(name: String, smali: String) {
@@ -95,4 +97,5 @@ internal fun bridge(name: String, smali: String) {
     val code = stub.implementation!!.instructions
     if (code.size != 1 || code[0].opcode != Opcode.RETURN_VOID) throw PatchException("Lurk: $name stub is not empty")
     stub.addInstructions(0, smali)
+    context.requireReferences("the $name bridge of TwitchPlayer", stub.implementation!!.instructions)
 }
