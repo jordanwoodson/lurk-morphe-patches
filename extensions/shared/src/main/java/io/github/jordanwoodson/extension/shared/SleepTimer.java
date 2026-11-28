@@ -39,6 +39,8 @@ public final class SleepTimer {
     /** Advanced by every play callback, including a resume of the same player. Guarded by STARTED. */
     private static long generation;
     private static Runnable scheduledSleep;
+    /** The minutes the last arming used, 0 when it armed nothing. Guarded by STARTED. */
+    private static int armedMinutes;
     private static volatile Consumer<Expiry> pauseAction;
     private static final ReentrantLock DISPATCH = new ReentrantLock();
     /**
@@ -118,8 +120,12 @@ public final class SleepTimer {
             if (playing != generation) return;
             if (scheduledSleep != null) MAIN.removeCallbacks(scheduledSleep);
             int minutes = Settings.getInt(KEY);
+            boolean pending = scheduledSleep != null && armedMinutes > 0;
             scheduledSleep = () -> sleep(playing);
             if (minutes > 0) MAIN.postDelayed(scheduledSleep, minutes * 60_000L);
+            if (minutes > 0) Logger.d("sleep timer: " + minutes + " minutes from now");
+            else if (pending) Logger.d("sleep timer: off, nothing pending any more");
+            armedMinutes = minutes;
         }
     }
 

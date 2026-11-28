@@ -439,10 +439,13 @@ public final class Settings {
         return stateBoolean(AUTO_PAUSED) && pauseRequested();
     }
 
-    /** What tells the user that Lurk paused itself, on the settings screen and when the app is opened. */
+    /**
+     * What tells the user that Lurk paused itself when the app is opened. Short: Android shows two lines of a
+     * toast. The settings screen has the long version.
+     */
     static String autoPauseNotice(Registry registry) {
-        return registry.name + " paused itself after " + registry.app + " stopped " + CRASHES_TO_PAUSE
-                + " times in a row right after starting.";
+        return registry.name + " paused itself after " + CRASHES_TO_PAUSE + " crashes. Turn it back on in "
+                + registry.name + " settings.";
     }
 
     /**
@@ -455,9 +458,7 @@ public final class Settings {
         try {
             // The settings screen has the notice itself.
             if (activity == null || activity instanceof SettingsActivity || !pausedNow() || !autoPaused()) return;
-            Registry registry = registry();
-            Toast.makeText(activity, autoPauseNotice(registry) + " Turn it back on in " + registry.name + " settings.",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, autoPauseNotice(registry()), Toast.LENGTH_LONG).show();
         } catch (RuntimeException e) {
             Logger.d("settings: auto-pause notice: " + e);
         }

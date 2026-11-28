@@ -920,7 +920,7 @@ public class SettingsProbe {
     }
     Access.resumed(first);
     if(kind.equals("auto")){
-      check(shown.size()==1&&shown.get(0).equals("Lurk paused itself after Test stopped 3 times in a row right after starting. Turn it back on in Lurk settings."),"auto-pause notice: "+shown);
+      check(shown.size()==1&&shown.get(0).equals("Lurk paused itself after 3 crashes. Turn it back on in Lurk settings."),"auto-pause notice: "+shown);
     }else check(shown.isEmpty(),kind+": a notice though "+(kind.equals("manual")?"the user paused Lurk":"the settings screen says it itself")+": "+shown);
     Access.resumed(new android.app.Activity());Access.paused(first);Access.resumed(first);
     check(shown.size()==(kind.equals("auto")?1:0),"said more than once per start: "+shown);

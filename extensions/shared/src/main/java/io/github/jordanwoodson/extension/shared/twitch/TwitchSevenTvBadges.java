@@ -476,6 +476,7 @@ final class TwitchSevenTvBadges {
                 if (subscribed != null) open.send(subscription(36, type, subscribed));
                 open.send(subscription(35, type, target));
             }
+            if (subscribed != null) Logger.d("badges: 7TV events moved to channel " + target);
             subscribed = target;
         }
 
