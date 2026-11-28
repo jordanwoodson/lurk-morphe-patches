@@ -101,7 +101,8 @@ final class TwitchThirdParty {
                 try {
                     ACTIVE_REQUEST.set(wanted);
                     if (wanted.getAsBoolean()) task.run();
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    // Out of memory over a list or an image costs that list or image, not the app.
                     Logger.d("third-party: " + what + " failed: " + e);
                 } finally {
                     ACTIVE_REQUEST.remove();

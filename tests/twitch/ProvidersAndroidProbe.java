@@ -55,6 +55,10 @@ public final class ProvidersAndroidProbe {
   check(call("TwitchPronouns","label",labelTypes,labels,"he","they").equals("he/they"),"alternate pronoun label");
   check(call("TwitchPronouns","label",labelTypes,labels,"any",null).equals("any"),"singular pronoun label");
   check(call("TwitchPronouns","label",labelTypes,labels,"unknown",null)==null,"unknown pronoun remains absent");
+  // The label sets the badge bitmap's width: an endless word from the service's list is cut.
+  labels.put("long",new String[]{"x".repeat(5000),"y".repeat(5000),""});
+  check(((String)call("TwitchPronouns","label",labelTypes,labels,"long",null)).length()==24,"an endless pronoun label is cut to 24");
+  check(call("TwitchPronouns","label",labelTypes,labels,"he","they").equals("he/they"),"ordinary labels stay whole");
   cookies();
   ffzCopy(cdnTypes);
   System.out.println("PASS actual Android provider parsers: empty/malformed/truncated payloads, Unicode-safe metadata, modifiers, badge URL/fallback, pronoun nulls,"
