@@ -1345,16 +1345,26 @@ a manifest/file error it logs and uses embedded defaults. `bin/test-kick` checks
 the rebuild for a changed setting, a changed copy and another embedded bundle, and the
 cleanup at defaults on ART.
 
-The edit helpers, all equal-length and fail-closed:
+The edit helpers, all equal-length and fail-closed. They are `patches/shared/hermes/HermesBundle.kt`,
+the class Twitch's bundle goes through too; `kick/shared/Hermes.kt` only names Kick's bytecode
+version (v99, `HermesFormat.V99`) and bundle, under the names the Kick patches import. So the byte
+patterns Twitch's patches use (`findWild`, `functionsWith`, `requireConstantKept`) are there for
+Kick's as well.
 
-- Every bytecode edit, whatever made it, must start and end on instruction boundaries, leave
-  the code after it decoding as before, and keep every jump and switch case out of its changed
-  bytes: a branch landing after the first changed byte and on or before the last one is
-  refused at patch time, since it would run the replacement from its middle or from the
-  Unreachable (`0x00`) padding that aborts the process. Switch cases come from the jump tables,
-  which v99 writes right after a function's declared bytecode, at the next 4-byte boundary:
-  `UIntSwitchImm` has one 32-bit offset per value from its min to its max, `StringSwitchImm` a
-  (string ID, offset) pair per case, both counted from the switch.
+- Every bytecode edit, whatever made it, passes `requireSafeEdit`. It must start and end on
+  instruction boundaries, its replacement must decode to whole instructions whose own jumps land
+  on instructions, and nothing outside it may lead into its changed bytes: no jump, no switch
+  case or default, and no try range or handler of the function's exception table. That would run
+  the replacement from its middle or from the Unreachable (`0x00`) padding that aborts the
+  process, so it is refused at patch time. A landing point inside the edited window is fine when
+  the bytes from it to the window's end are the original's, or the bytes from the window's start
+  up to it are: in both cases what runs from there is what the edit means to run. Edits in one
+  function are also checked against each other, together when they share a setting and in any
+  combination when they don't. Switch cases come from the jump tables, which v99 writes right
+  after a function's declared bytecode, at the next 4-byte boundary: `UIntSwitchImm` has one
+  32-bit offset per value from its min to its max, `StringSwitchImm` a (string ID, offset) pair
+  per case, both counted from the switch. The exception table follows the function's large
+  header (36 bytes in v99): a start, end and handler offset per try range.
 - `returnNull` / `returnAtEntry`: return null, undefined or false as a function's first
   instruction. `returnAtEntry` takes any prologue of environment, global, parameter and
   property loads, decoded with the v99 instruction lengths; both refuse a function that
@@ -1434,10 +1444,12 @@ version bump edits them in `Hermes.kt` and `Constants.kt` only.
 - `tests/kick/HermesProbe.kt`: actual-bundle parsing, negative controls for every
   helper, uniqueness, overlap rejection, preview literals, unique literal windows and
   exact restoration. It decodes every function of the bundle and requires every jump and
-  switch case (19 `UIntSwitchImm` and 117 `StringSwitchImm` in 40.34.0 and 40.35.4) to land on an
-  instruction boundary, and checks that an edit whose changed bytes span a jump's or a switch
-  case's landing point is refused while the same window changed only after it is accepted. It
-  runs on the JVM, compiled with `kick/shared/Hermes.kt`.
+  switch case (19 `UIntSwitchImm` and 117 `StringSwitchImm` in 40.34.0 and 40.35.4, 20 and 116 in
+  40.35.7) to land on an instruction boundary and every try range of the exception tables (6079 in
+  40.35.7) to start and end on one with a `Catch` as its handler, and checks that an edit whose
+  changed bytes span a jump's, a switch case's or an exception handler's landing point is refused
+  while the same window changed only after it is accepted. It runs on the JVM, compiled with
+  `patches/shared/hermes/` and `kick/shared/Hermes.kt`.
 - `tests/kick/test_hermes.py`: independent instruction/branch decoding of emitted
   edits; all-on, all-off, each switch alone and each choice value (plus 0 and an
   unknown value); SHA checks.

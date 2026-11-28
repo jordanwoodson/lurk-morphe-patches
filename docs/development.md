@@ -45,6 +45,7 @@ directories of worktrees that no longer exist; delete those, and old `out/` APKs
 |---|---|
 | `patches/src/main/kotlin/io/github/jordanwoodson/patches/<app>/` | Patches for one app, one folder per feature with `<Name>Patch.kt` and its `Fingerprints.kt`. `shared/Constants.kt` holds the app's package, target versions and pinned signing cert. |
 | `patches/.../patches/shared/` | Code shared across apps: extension paths, the settings screen builders, and the helpers every patch inserts code with (`Smali.kt`, `Registers.kt`, `RegisterFlow.kt`, `Bridge.kt`, `Locators.kt`). |
+| `patches/.../patches/shared/hermes/` | The Hermes bytecode layer of the React Native apps (Twitch, Kick): `HermesBundle.kt` finds code in a bundle and registers checked, equal-length edits; `HermesFormat.kt` has what differs between bytecode versions. Each app's `shared/Hermes.kt` names its version and bundle. |
 | `patches/.../patches/shared/apps/` | The patches every app has (its hidden settings patch and React Native bundle loader, Lurk icon, Clone app, Change app name, Remove tracking permissions), built from one `LurkApp` per app in `Apps.kt`. The app's folder still declares each of them with its name, description and default; what differs between apps is a `LurkApp` field or a builder parameter. |
 | `extensions/shared/` | Java injected into patched apps (`extensions/shared.mpe`): the Lurk settings screen, `Logger` (tag `lurk`), per-app helpers under `twitch/` and `kick/`. Add `extensions/<app>/` when an app needs its own module. |
 | `tests/<app>/` | Output checks and on-device probes, run through `bin/test-<app>*`. See [Testing](#testing). |
@@ -101,6 +102,23 @@ all-ABI bundle patches to a 300 MB APK, a one-ABI one-density build to about 120
 All three apps ship on APKMirror as `.apkm` bundles. Kick is React Native: most of its logic is
 Hermes bytecode in `assets/index.android.bundle`. Patch it with `hermesPatch` from
 morphe-patches-library (already a dependency); its native side (dex) patches like any other app.
+Twitch has a React Native bundle too, next to its native code.
+
+Both go through one class, `patches/shared/hermes/HermesBundle.kt`: it parses the bundle, finds code
+(by function name, by the properties a function reads and the strings it loads, by runs of decoded
+instructions with register flow, by byte patterns with `??` wildcards), registers equal-length edits
+and writes the manifest the app's runtime loader switches them with. Every edit of a function's code
+passes its `requireSafeEdit`: the edit starts and ends on instructions, the replacement decodes to
+whole instructions, and no jump, switch case or exception range leads into the changed bytes. What
+differs between Twitch's Hermes v98 and Kick's v99 is in `HermesFormat.kt` beside it: the opcode
+numbering with the instruction lengths, and the size of the large function header. `HermesOp` names
+the instructions in v99's numbers; a decoded instruction's `op` is its `HermesOp` whatever the
+version, and `format.opcode(op)` is the byte a version writes for one. Each app's `shared/Hermes.kt`
+is its side of it: a `HermesBundle` subclass that names the format and the one bundle the patches are
+written for (`SOURCE_SHA256`), under the names the app's patches import. Twitch's also holds its one
+append, the compiled delayed-moderation predicate. A third React Native app gets the same: a
+`shared/Hermes.kt` with its format and hash, and a format in `HermesFormat.kt` when its bytecode
+version is a new one.
 
 ## Workflow
 
@@ -173,8 +191,8 @@ val disableAnalyticsPatch = bytecodePatch(
 
 Fingerprints match on strings, signatures and instruction patterns rather than class names,
 since R8 renames classes between versions. Each app's `shared/` folder has match helpers
-(`Bytecode.kt`, `Hermes.kt`) that require exactly one match and throw a `PatchException`
-otherwise, so a new app version fails to patch instead of patching the wrong method. Give each string in a
+(`Bytecode.kt`, and `Hermes.kt` for the shared Hermes class) that require exactly one match and throw a
+`PatchException` otherwise, so a new app version fails to patch instead of patching the wrong method. Give each string in a
 fingerprint's `strings` whole, never a prefix: Morphe Patcher 2.0 compares them exactly whenever a bundle built
 for it is in the same run (Morphe Manager 2.x with Morphe Patches selected), even though Lurk's bundle and
 Morphe Desktop 1.18 still match a part. `tests/verify_fingerprint_strings.py` (in `bin/test-host`) checks them

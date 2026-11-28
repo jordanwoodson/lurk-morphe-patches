@@ -196,9 +196,10 @@ fun main(args: Array<String>) {
 }
 
 /**
- * Switch decoding over the whole bundle, and the edit check that keeps branches out of replaced bytes: a jump or a
- * switch case landing inside an edit's changed bytes is refused, an edit that changes only bytes after the landing
- * point is allowed, and returnNull refuses a function that jumps into its replaced prologue.
+ * Switch and exception table decoding over the whole bundle, and the edit check that keeps branches out of replaced
+ * bytes: a jump, a switch case or an exception handler landing inside an edit's changed bytes is refused, an edit that
+ * changes only bytes after the landing point is allowed, and returnNull refuses a function that jumps into its
+ * replaced prologue.
  */
 private fun branchChecks(original: ByteArray) {
     val bundle = HermesBundle(original)
@@ -207,15 +208,25 @@ private fun branchChecks(original: ByteArray) {
         .associateWith { bundle.instructions(it) }
     var uintSwitches = 0
     var stringSwitches = 0
-    for ((_, instructions) in decoded) {
+    var tryRanges = 0
+    for ((function, instructions) in decoded) {
         val boundaries = instructions.map { it.offset }.toSet()
         for (instruction in instructions) {
             if (instruction.opcode == 0xa7) uintSwitches++
             if (instruction.opcode == 0xa8) stringSwitches++
             for (target in instruction.targets()) check(target in boundaries) { "branch to a non-boundary $target" }
         }
+        // The exception table follows v99's 36-byte large function header: a try range starts and ends on
+        // instructions and its handler is a Catch, which only holds when the table is read from the right place.
+        for ((from, to, handler) in bundle.exceptionHandlers(function)) {
+            tryRanges++
+            check(from in boundaries && (to in boundaries || to == function.body.size) &&
+                instructions.firstOrNull { it.offset == handler }?.opcode == 0x77) {
+                "${function.label}: try range $from-$to with its handler at $handler is off the instructions"
+            }
+        }
     }
-    check(uintSwitches > 0 && stringSwitches > 0)
+    check(uintSwitches > 0 && stringSwitches > 0 && tryRanges > 0)
 
     // Flip a register operand on each side of a landing point: the changed bytes then span it.
     fun flipped(bytes: ByteArray, vararg at: Int) = bytes.copyOf().also { for (i in at) it[i] = (it[i].toInt() xor 1).toByte() }
@@ -237,9 +248,27 @@ private fun branchChecks(original: ByteArray) {
         val error = message {
             HermesBundle(original).replace(function, "probe", window, flipped(window, 1, before.bytes.size + 1))
         }
-        check("lands inside the edited bytes" in error) { "${if (switch) "switch case" else "jump"} into an edit: $error" }
+        check("jumps into the edited bytes" in error) { "${if (switch) "switch case" else "jump"} into an edit: $error" }
         // Control: changing only the instruction at the landing point keeps the landing point an unchanged boundary.
         HermesBundle(original).replace(function, "probe", window, flipped(window, before.bytes.size + 1))
+    }
+    // The same for an exception handler, which nothing jumps to: the try range's table names it.
+    decoded.firstNotNullOf { (function, instructions) ->
+        val reached = instructions.flatMap { it.targets() }.toSet()
+        bundle.exceptionHandlers(function).map { it[2] }.filter { it !in reached }.firstNotNullOfOrNull { handler ->
+            val index = instructions.indexOfFirst { it.offset == handler }
+            if (index < 1) return@firstNotNullOfOrNull null
+            listOf(instructions[index - 1], instructions[index]).takeIf { (before, _) ->
+                before.bytes.size >= 2 && before.targets().isEmpty()
+            }?.let { function to it }
+        }
+    }.let { (function, run) ->
+        val window = run[0].bytes + run[1].bytes
+        val error = message {
+            HermesBundle(original).replaceInstructions(function, "probe", run, flipped(window, 1, run[0].bytes.size + 1))
+        }
+        check("jumps into the edited bytes" in error) { "exception handler in an edit: $error" }
+        HermesBundle(original).replaceInstructions(function, "probe", run, flipped(window, run[0].bytes.size + 1))
     }
 
     // returnNull pads its prologue with Unreachable: a function that jumps into it is refused.
@@ -254,7 +283,7 @@ private fun branchChecks(original: ByteArray) {
             runCatching { bundle.function(function.name) }.isSuccess
     }
     for (function in jumpsIn) check("branches into its prologue" in message { HermesBundle(original).returnNull(function.name, "probe") })
-    println("PASS: ${decoded.size} functions decoded with $uintSwitches UInt and $stringSwitches string switches, every " +
-        "branch on an instruction boundary; jumps and switch cases into edited bytes refused, ${jumpsIn.size} " +
-        "returnNull prologues with a jump into them refused")
+    println("PASS: ${decoded.size} functions decoded with $uintSwitches UInt and $stringSwitches string switches and " +
+        "$tryRanges try ranges, every branch and handler on an instruction boundary; jumps, switch cases and exception " +
+        "handlers into edited bytes refused, ${jumpsIn.size} returnNull prologues with a jump into them refused")
 }

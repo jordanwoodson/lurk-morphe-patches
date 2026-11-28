@@ -1951,17 +1951,23 @@ opens Lurk settings. Reaching it the normal way, signed in, needs an account and
 The original Hermes v98 bundle SHA-256 is
 `f3508182cc0581604ba637179d6f34e9bd93cb64c90b11d861f452930592b163` (32.1.0).
 Patch-time parsing pins that hash/version, verifies function boundaries and unique
-instruction patterns, and permits only equal-length non-overlapping edits. Every edit also passes
+instruction patterns, and permits only equal-length non-overlapping edits. The parser and the edits
+are `patches/shared/hermes/HermesBundle.kt`, the class Kick's bundle goes through too;
+`twitch/shared/Hermes.kt` names Twitch's bytecode version (`HermesFormat.V98`) and bundle and holds
+the one append, the compiled delayed-moderation predicate. So Kick's matching is there for Twitch's
+patches as well: `instructions`, `sequence`, `reads`, `creates`, `functionUsing` and `closureUsing`,
+with a decoded instruction's `op` named by `HermesOp` whatever the version. Every edit also passes
 `HermesBundle.requireSafeEdit`, which decodes the function with the v98 instruction lengths
-(generated from hermes-dec's hbc98 definitions) and reads its jumps, `UIntSwitchImm` jump tables and
-catch table. An edit must start and end on instructions and its replacement must decode to whole
-instructions. Nothing outside the edit may jump into its interior, since the helpers pad with
-`Unreachable` (0x00), which aborts the app. The one exception is a landing instruction from which the
-replacement keeps the original bytes: Hide subscription upsells' cache-hit path still reaches the
-same `Ret`. Edits in one function are also checked pairwise, together when they share a setting and in
-any combination when they don't. A function with a `StringSwitchImm` is refused, since its table isn't
-decoded. `bin/test-twitch-interface-hermes` runs `HermesEditSafetyProbe.kt`: every function of the
-stock bundle must decode, and padding over a real jump target must be refused. The
+(generated from hermes-dec's hbc98 definitions) and reads its jumps, its `UIntSwitchImm` and
+`StringSwitchImm` jump tables and its catch table. An edit must start and end on instructions and its
+replacement must decode to whole instructions. Nothing outside the edit may jump into its interior,
+since the helpers pad with `Unreachable` (0x00), which aborts the app. The exceptions are a landing
+instruction from which the replacement keeps the original bytes (Hide subscription upsells' cache-hit
+path still reaches the same `Ret`) and one up to which it keeps them, where the changed code begins.
+Edits in one function are also checked pairwise, together when they share a setting and in
+any combination when they don't. `bin/test-twitch-interface-hermes` runs `HermesEditSafetyProbe.kt`:
+every function of the stock bundle must decode with every jump, switch case and try range on an
+instruction, and padding over a real jump target must be refused. The
 runtime loader snapshots switches. When every switch is at its patch-time default it
 loads the embedded asset as is and deletes any earlier private copy; otherwise it
 validates the embedded hash and edit manifest, applies original/replacement bytes,
