@@ -35,7 +35,9 @@ first. CONTRIBUTING.md has the rules contributors see; keep the two in line with
   must pass first; until then keep the bump on a branch.
 - Fingerprint on strings, method signatures and instruction patterns, not obfuscated class names.
   Fingerprint strings must be whole dex strings: Morphe Patcher 2.0 compares them exactly when a 2.0-built
-  bundle is in the run (`tests/verify_fingerprint_strings.py`, part of `bin/test-host`).
+  bundle is in the run (`tests/verify_fingerprint_strings.py`, part of `bin/test-host`). After adding or
+  changing a fingerprint string, run it with `--update` and commit `tests/<app>/fingerprint-strings.json`:
+  CI has no APK and checks against that list.
 - Java that runs inside the app goes in `extensions/` (`extensions/shared` has `Logger`, tag `lurk`).
   `patches/.../shared/Extensions.kt` has the extension paths and the Logger descriptor.
 - Kick is React Native: logic is Hermes bytecode in `assets/index.android.bundle`. Use `hermesPatch`
@@ -69,7 +71,9 @@ first. CONTRIBUTING.md has the rules contributors see; keep the two in line with
 `bin/scan <app>`, `bin/decompile <app>`, `bin/patch <app> [--no-build] [--abi=x86_64] [--install=emulator-5580]`,
 `bin/emu [--port N] start [SNAPSHOT]|stop|restart|save|load|snapshots|status|shot`, `bin/ui <command>`,
 `bin/test-host`, `bin/test-<app>*`, `bin/verify-hooks <app> <apk>`, `bin/new-app`, `bin/refs`,
-`bin/app-icon <app> <artwork.png>`, `bin/manager-link [app [version]]`. Version bumps: `bin/bump <app> <version> [file] [--pin]` (patches with
+`bin/app-icon <app> <artwork.png>`, `bin/manager-link [app [version]]`, `bin/hermes-find <app> ...`
+(search a Hermes bundle: byte patterns with `??` wildcards, a function's disassembly, strings),
+`bin/morphe-versions` (pinned against published Morphe artifacts). Version bumps: `bin/bump <app> <version> [file] [--pin]` (patches with
 every patch forced on and groups the failures by cause), `bin/hermes-pin <app> [version]` (rewrites the
 Hermes bundle SHA gate), then `bump(<app>): support <App> <version>` as the commit.
 
@@ -92,7 +96,9 @@ The emulator is cheap to use when it is used this way (numbers measured on a KVM
   walks: they run the patched code on ART without a UI.
 - A second emulator for parallel work: `bin/emu --port 5582 start`, then `--install=emulator-5582`
   and `export ANDROID_SERIAL=emulator-5582` for the test scripts. Worktrees share the main checkout's
-  `apks/` and `tools/`.
+  `apks/` and `tools/`, and each gets its own work directory (`~/build/lurk-morphe-patches/worktrees/<name>/`)
+  with the decompiled trees linked in, so parallel builds don't overwrite each other. An emulator stop
+  saves about 2 GB of state and a new AVD needs 12 GB free: watch the disk when running several.
 - Emulator installs pick a stored x86_64 variant of the version when there is one (`bin/apk-info
   <app>` lists them); otherwise ARM code runs through the emulator's translation layer, which is slow
   and needs the native-library workaround in `docs/kick.md`. Store an x86_64 or universal build of
