@@ -22,6 +22,7 @@ import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "show_deleted_messages"
 
@@ -70,7 +71,7 @@ val showDeletedMessagesPatch = bytecodePatch(
                 // A row lambda: the entity is a captured field.
                 entityRegister = method.overwrittenNext(insert)
                 load = """
-                    move-object/from16 v$entityRegister, p0
+                    move-object/from16 v$entityRegister, v${method.thisRegister()}
                     iget-object v$entityRegister, v$entityRegister, ${match.classDef.type}->${entityField.name}:${entity.type}
                 """
             } else {

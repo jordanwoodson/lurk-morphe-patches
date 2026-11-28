@@ -9,14 +9,14 @@ import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUM
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PRIVACY
 import io.github.jordanwoodson.patches.rumble.shared.kotlinObject
-import io.github.jordanwoodson.patches.shared.compose.newInstanceTypes
-import io.github.jordanwoodson.patches.shared.compose.parameters
 import io.github.jordanwoodson.patches.rumble.shared.singleMethod
-import io.github.jordanwoodson.patches.shared.compose.staticFieldReads
 import io.github.jordanwoodson.patches.rumble.shared.unitReference
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.argumentRegister
+import io.github.jordanwoodson.patches.shared.compose.newInstanceTypes
+import io.github.jordanwoodson.patches.shared.compose.parameters
+import io.github.jordanwoodson.patches.shared.compose.staticFieldReads
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.addInstructionsIfEnabled
@@ -81,13 +81,13 @@ val disableAnalyticsPatch = bytecodePatch(
         // Rumble batches watch progress with the other events. While it's kept, only the watch progress events
         // of a batch go out; a batch without any is answered with Success. The method hands its arguments
         // straight to a coroutine (no state machine), so replacing the list parameter is safe.
-        val events = sendEvents.parameterRegister(1)
+        val events = sendEvents.argumentRegister(0, "Ljava/util/List;")
         sendEvents.addInstructionsIfEnabled(
             KEY,
             """
                 ${isEnabled(KEEP_WATCH_PROGRESS_KEY, "v0")}
                 if-eqz v0, :skip
-                move-object/from16 v0, p1
+                move-object/from16 v0, v$events
                 const-class v1, $watchProgress
                 ${invokeStatic("$RUMBLE_PRIVACY->watchProgressOnly(Ljava/util/List;Ljava/lang/Class;)Ljava/util/List;", 0, 1)}
                 move-result-object v0

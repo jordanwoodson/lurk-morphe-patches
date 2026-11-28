@@ -5,9 +5,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.AccessFlags
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.localCount
 import java.net.URLDecoder
 import java.util.jar.JarFile
 
@@ -235,9 +235,7 @@ internal fun MutableMethod.addInstructionsIfEnabled(key: String, smali: String, 
 
 /** Fails unless the method has [count] local registers, so v0 up to v(count - 1) can't be a parameter. */
 internal fun MutableMethod.requireLocals(count: Int) {
-    val parameters = parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum() +
-        if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
-    val locals = implementation!!.registerCount - parameters
+    val locals = localCount()
     if (locals < count) {
         throw PatchException("$definingClass->$name has $locals local registers, the patch needs $count")
     }

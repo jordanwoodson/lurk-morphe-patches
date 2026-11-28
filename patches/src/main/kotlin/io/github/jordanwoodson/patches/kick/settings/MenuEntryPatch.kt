@@ -19,8 +19,9 @@ import io.github.jordanwoodson.patches.kick.shared.kickHermes
 import io.github.jordanwoodson.patches.kick.shared.kickHermesPatch
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.localCount
 import io.github.jordanwoodson.patches.shared.requireLowParameterRegisters
 import io.github.jordanwoodson.patches.shared.settings.SETTINGS_CLASS
 import io.github.jordanwoodson.patches.shared.settings.Section
@@ -47,17 +48,20 @@ val lurkMenuEntryPatch = bytecodePatch(
         val openUrl = OpenUrlFingerprint.kickMatch("Linking.openURL").method
         Locators.record("kick.lurk_menu_entry.open_url", openUrl)
         openUrl.requireLowParameterRegisters("Lurk in account menu")
-        if (openUrl.implementation!!.registerCount - 3 < 1) throw PatchException("Kick: openURL has no local register")
+        if (openUrl.localCount() < 1) throw PatchException("Kick: openURL has no local register")
+        // (url, promise)
+        val url = openUrl.argumentRegister(0, "Ljava/lang/String;")
+        val promise = openUrl.argumentRegister(1, "Lcom/facebook/react/bridge/Promise;")
         openUrl.addInstructionsWithLabels(
             0,
             """
-                ${invokeStatic("$SETTINGS_CLASS->openLink(Ljava/lang/String;)Z", openUrl.parameterRegister(1))}
+                ${invokeStatic("$SETTINGS_CLASS->openLink(Ljava/lang/String;)Z", url)}
                 move-result v0
                 if-eqz v0, :lurk_original
                 const/4 v0, 0x1
                 invoke-static { v0 }, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
                 move-result-object v0
-                invoke-interface { p2, v0 }, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
+                invoke-interface { v$promise, v0 }, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
                 return-void
             """,
             ExternalLabel("lurk_original", openUrl.getInstruction(0)),

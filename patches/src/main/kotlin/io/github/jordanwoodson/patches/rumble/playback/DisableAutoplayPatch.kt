@@ -17,6 +17,7 @@ import io.github.jordanwoodson.patches.rumble.shared.preferenceDefault
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.replaceInstruction
 import io.github.jordanwoodson.patches.shared.settings.SETTINGS_CLASS
 import io.github.jordanwoodson.patches.shared.settings.Section
@@ -95,12 +96,14 @@ val disableAutoplayPatch = bytecodePatch(
         // Home asks for its featured video to play even when feed playback is off. While previews are off,
         // let Rumble's setting decide.
         FeaturedVideoPlayerFingerprint.single("featured video player").method.apply {
+            // (video, screenId, play, ...): whether to play. Every form below takes an eight-bit register.
+            val play = argumentRegister(2, "Z")
             addInstructionsWithLabels(
                 0,
                 """
-                    if-eqz p3, :keep
-                    ${isEnabled(FEED_PREVIEWS_KEY, "p3")}
-                    xor-int/lit8 p3, p3, 0x1
+                    if-eqz v$play, :keep
+                    ${isEnabled(FEED_PREVIEWS_KEY, "v$play")}
+                    xor-int/lit8 v$play, v$play, 0x1
                 """,
                 ExternalLabel("keep", getInstruction(0)),
             )

@@ -25,7 +25,7 @@ internal fun BytecodePatchContext.bridge(extensionClass: String, name: String, s
             code[1].opcode in setOf(Opcode.RETURN, Opcode.RETURN_OBJECT))
     if (!empty) throw PatchException("Lurk: $name stub is not empty")
 
-    val parameterRegisters = stub.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum()
+    val parameterRegisters = stub.parameterRegisterCount()
     classDef.methods.remove(stub)
     classDef.methods.add(
         ImmutableMethod(
