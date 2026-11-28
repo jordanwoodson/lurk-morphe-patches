@@ -1816,6 +1816,41 @@ alternated Column Chat and No Chat, and in Column Chat the button showed the No 
 on: no button and no tooltip, and a double-tap still changed the mode. Not checked: a signed-in account (the
 controls are the same view) and the switches taking effect while a stream stays open (the checks restarted Twitch).
 
+### Compact stream info
+
+In landscape the native player shows a bar under the video whenever its controls are up (issue 114): the avatar,
+the channel name, the title and the category, and below them a row of buttons (Follow or the heart, the
+notifications bell, Gift A Sub, Subscribe). It is `player_metadata_view_extended`, one layout for both
+orientations: a `ConstraintLayout` with the text block (`metadata_info`) at the top, the buttons' `ComposeView`
+(`metadata_buttons_container`) under it across the whole width, and an empty `FrameLayout`
+(`collapsed_follow_sub_button_container`) pinned to the top right, which the text block already ends at. On the
+emulator's 1464×720 landscape screen the bar is 220 px high with Follow alone and 233 px with four buttons, a third
+of the screen.
+
+*Compact stream info* (`compact_stream_info`, off by default) moves the button row into that empty container
+while the phone is in landscape, so the buttons sit beside the text and the bar is as high as the text. The view
+delegate's constructor (found by the three view IDs it looks up) hands the inflated bar to
+`TwitchStreamInfo.attach`, which watches the window's layout passes while the bar is attached. With the switch on
+and the configuration in landscape it takes the `ComposeView` out of the `ConstraintLayout` and puts it into the
+container inside a `HorizontalScrollView`: Twitch's row fills the width it is offered and puts its buttons at the
+end, and a scroll view offers its child no limit, so the row becomes as wide as its buttons (and would scroll if
+they ever didn't fit). The container is shifted down to the middle of the text. In portrait, or once the switch is
+off, the row goes back to its place with the layout parameters it had. Twitch's video player moves the same row
+into its own controls in some landscape states and back; the extension only moves the row when it is where it
+last left it. The child switch *Hide category* (`compact_stream_info_category`) sets the category line's height to
+0 while the bar is compact, leaving its text and visibility to Twitch. Nothing else in the bar changes, and the
+React Native theatre has its own bar, which isn't touched.
+
+Checked on the emulator, signed out, on a live channel in landscape with Column Chat (a 1025 px wide bar). Switch
+off: the bar is laid out as in the stock app (220 px, buttons at 14,149–1011,206, the container empty). Switch on:
+149 px, Follow beside the title, and the video 71 px taller. A throwaway build (not part of the bundle) that made
+the signed-out viewer a follower who can subscribe showed the row of the issue (heart, bell, Gift A Sub,
+Subscribe): 233 px stock, 179 px compact with the title wrapped to two lines beside the 457 px row, 143 px with
+*Hide category* too; a tap on Gift A Sub in the moved row opened its sheet; turning to portrait put the row back
+(log line, and the views at their stock positions) and landscape moved it again. A past broadcast in landscape got
+the same compact bar. Not checked: a real signed-in account, tablets, and the switch changing while a stream stays
+open (it is applied at the next layout pass; the checks restarted Twitch).
+
 ### Declined
 
 These features appear in other Twitch bundles and mods but are deliberately not built:

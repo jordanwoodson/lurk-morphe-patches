@@ -312,3 +312,6 @@ TwitchVod.vodLoaded
 # if hide_chat_mode_button
 TwitchChatMode.buttonModes
 TwitchChatMode.buttonVisible
+
+# if compact_stream_info
+TwitchStreamInfo.attach
