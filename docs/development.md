@@ -331,7 +331,9 @@ bump on a branch.
 `bin/manager-link --newer [app]` looks the other way: it tries the likely version numbers after each target
 and prints those Manager can already download. The API has no list of versions, so it is a guess at the
 numbering (next patch, minor and major releases), not a complete answer. `version-watch.yml` runs it every
-Monday and opens an issue for each version found.
+Monday and opens an issue for each version found. Morphe's API answers every lookup with a redirect, to a
+web search for a version it doesn't know; when it answers anything else, `bin/manager-link` exits 2 and
+the weekly run fails instead of reporting nothing.
 
 ```sh
 bin/bump twitch 31.8.0 ~/Downloads/<file>.apkm   # store it (bin/apk-add), patch, sort the failures
@@ -416,11 +418,24 @@ What the build and the release pipeline pull in, and how each is kept honest:
 | Dependency | Pinned by | Updated by |
 |---|---|---|
 | GitHub Actions in `.github/workflows/` | Commit SHA, with the release in a comment | Dependabot (monthly, into `dev`) |
-| Gradle plugins and libraries (`gradle/libs.versions.toml`, `settings.gradle.kts`) | Version | Dependabot |
+| gson (`gradle/libs.versions.toml`) and the Gradle wrapper | Version (the wrapper's distribution by SHA-256 too) | Dependabot |
+| Morphe's Gradle plugin (`settings.gradle.kts`), `morphe-patcher` and `morphe-patches-library` (`gradle/libs.versions.toml`) | Version | By hand. `bin/morphe-versions` lists the ones that are behind; `version-watch.yml` runs it weekly and keeps an issue |
+| OkHttp (`gradle/libs.versions.toml`) | The version Kick ships | By hand, when Kick ships another one. Dependabot is told to ignore it |
 | The host checks' Python package (`tests/requirements-host.txt`) | Exact version | Dependabot |
-| Morphe Desktop and apktool (`bin/lib/common.sh`) | Version and SHA-256, checked by `bin/bootstrap` | By hand |
+| Morphe Desktop and apktool (`bin/lib/common.sh`) | Version and SHA-256, checked by `bin/bootstrap` | By hand. `bin/morphe-versions` covers Morphe Desktop |
 | jadx, apkeep, hermes-dec, uv (`mise.toml`) | Version | By hand |
 | The two `hermes-compiler` npm packages (`mise.toml`, the workflows' `install_args`) | Version, and each platform's `hermesc` SHA-256 in `bin/lib/compile-hermes.py` | By hand, when an app moves to a new Hermes bytecode version |
+
+Dependabot can't see the three Morphe artifacts: they are published only on GitHub Packages
+(`maven.pkg.github.com/MorpheApp/registry`), which wants a token even to read, and `dependabot.yml`
+gives it none. `bin/morphe-versions` reads the registry with the token the build uses and prints, for
+each artifact and for Morphe Desktop, the pinned version, the newest one and the newest one with the same
+major version. The bundle is built with the 1.x plugin, patcher and library and patched here with Morphe
+Desktop 1.x, while Morphe publishes 2.x of all four; moving to a new major version is a migration (see the
+fingerprint strings in [Writing a patch](#writing-a-patch)), not a version edit.
+
+OkHttp is `compileOnly`: Kick's 7TV interceptor is compiled against it and runs on the copy inside Kick
+(`okhttp/4.12.0` in Kick's dex strings), so the pinned version follows the app, not OkHttp's releases.
 
 Dependabot doesn't read `mise.toml`. The Hermes compilers are pinned on purpose to the bytecode
 versions the apps ship (98 for Twitch, 99 for Kick); a newer compiler is not an improvement unless the
