@@ -169,9 +169,13 @@ bump(rumble): support Rumble 3.22.0
 chore(rumble): document the tipping hooks
 ```
 
-`feat`, `fix` and `bump` on `dev` publish a pre-release automatically; `chore`, `docs` and
-`test` don't. Use `bump(<app>): support <App> <version>` for a commit that moves an app to a
-new version: it gets its own "Updated App Support" section in the release notes.
+`feat`, `fix`, `perf`, `bump` and `revert` on `dev` publish a pre-release automatically, and so
+does `git revert` of such a commit with the subject Git writes (`Revert "fix(kick): ..."`);
+`build`, `chore`, `ci`, `docs`, `refactor`, `style` and `test` don't. Use
+`bump(<app>): support <App> <version>` for a commit that moves an app to a new version: it
+releases by itself and gets its own "Updated App Support" section in the release notes. The type
+is lowercase and directly followed by the scope or the colon: `Fix(kick): ...` or
+`fix (kick): ...` is no conventional commit, releases nothing, and the release run warns about it.
 
 The subjects become the release notes Manager shows, grouped by the app in the scope (no
 scope, or a scope that isn't an app, lands under "Shared"). Write them for users: say what
@@ -182,9 +186,11 @@ subject under about 70 characters and explain the why in the body when the diff 
 
 ## Releases
 
-The maintainer merges `dev` into `main` without squashing; the release workflow builds the
+The maintainer merges `dev` into `main` with a merge commit; the release workflow builds the
 bundle, writes the changelog and patch list, and publishes the GitHub release that Manager
-picks up. Pre-releases come from `dev` the same way.
+picks up. Pre-releases come from `dev` the same way. A squash or rebase merge of `dev` gives
+`main` the files without the commits the release is made from: the workflow refuses it and
+prints the one merge that repairs it.
 
 ## Licensing
 

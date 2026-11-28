@@ -377,11 +377,19 @@ section names, and commit as `bump(<app>): support <App> <version>`.
 ## Releasing
 
 - Work on the `dev` branch. Pushing `feat:` or `fix:` commits there makes `release.yml` publish a
-  pre-release; `chore:` commits don't release but still build. Merge `dev` into `main` (no squash)
-  for a stable release; `open_pull_request.yml` keeps a `dev` → `main` PR open for that.
+  pre-release; `chore:` commits don't release but still build. Merge `dev` into `main` with a merge
+  commit for a stable release; `open_pull_request.yml` keeps a `dev` → `main` PR open for that.
+- Never squash or rebase that pull request. Either gives `main` dev's files under new commits, so dev's
+  commits and pre-release tags, which the notes and the version come from, aren't in `main`.
+  `release.py` notices (`main` has exactly the files of a dev commit it doesn't contain), fails the run
+  before anything is published and prints the repair: one merge commit of that dev commit, which changes
+  no file, after which the release runs as usual. Fast-forwarding `main` to `dev` is fine.
 - `release.yml` runs `.github/scripts/release.py`. The version comes from the commits since the last
-  release tag on the branch: `feat` is a minor release, `fix`, `perf` and `bump` a patch, `feat!:` or a
-  `BREAKING CHANGE:` footer a major one; `dev` adds `-dev.N`. The script writes the generated files,
+  release tag on the branch: `feat` is a minor release, `fix`, `perf`, `bump` and `revert` a patch, `feat!:` or a
+  `BREAKING CHANGE:` footer a major one; `dev` adds `-dev.N`. `git revert`'s own subject
+  (`Revert "fix(kick): ..."`) counts as a revert of that commit. A subject that is no conventional commit
+  (`Fix(kick): ...`, `fix (kick): ...`, free text) releases nothing; the run lists those in a warning, so
+  a typo in the type doesn't pass for "nothing to release". The script writes the generated files,
   builds the bundle, pushes the release commit and its tag together, then creates the GitHub release with
   the `.mpp`. If that last step fails, the next run (or "Run workflow" on the Release workflow) publishes
   the missing release. Recovery looks for the newest release commit of the branch's own kind, so a newer
@@ -393,12 +401,17 @@ section names, and commit as `bump(<app>): support <App> <version>`.
   `git fetch && python3 .github/scripts/release.py --dry-run --branch dev`.
 - The release notes are the changelog entry, the GitHub release text and the description Manager shows
   (without commit links there). They group commits by app, from the scope, with everything else under
-  "Shared", then by type: New Features, Updated App Support (`bump`), Bug Fixes, Improvements (`perf`).
+  "Shared", then by type: New Features, Updated App Support (`bump`), Bug Fixes, Improvements (`perf`),
+  Reverts.
   A patch name in the subject is set in bold, and a subject that starts with `<Patch name>:` gets it as
   a label. Patch and app names are read from the sources, so new patches are recognized in the release
   that adds them.
 - Moving an app to a new version is a `bump(<app>): support <App> <version>` commit (see
-  [Version bumps](#version-bumps)).
+  [Version bumps](#version-bumps)). It publishes a patch release by itself: the target is the version
+  Manager offers, so a new one is a change for users even when no patch changed.
+- Release and backmerge commits carry no `[skip ci]` (they did up to v1.21.0): pushes made with the
+  workflow's token start no workflow anyway, and GitHub skips every workflow for a branch whose tip
+  carries the marker, which is what `main` got when `dev` was fast-forwarded or rebased onto it.
 - Non-dry release runs require an index with no staged changes, including recovery of an older release.
   Commit or stash staged work first; the script rejects it before changing the checkout or publishing.
 - Use semantic commit messages: `feat(twitch): ...`, `fix(kick): ...`, `bump(rumble): ...`, `chore: ...`.
