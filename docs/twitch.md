@@ -2149,7 +2149,7 @@ fragment (not part of the bundle): the row draws with the ghost icon after Priva
 opens Lurk settings. Reaching it the normal way, signed in, needs an account and wasn't checked.
 
 The original Hermes v98 bundle SHA-256 is
-`f3508182cc0581604ba637179d6f34e9bd93cb64c90b11d861f452930592b163` (32.1.0).
+`c846adc35d6068ca3527cbcd75bf014ea87e32f23ed1f73ba934514a13265cb1` (32.2.0).
 Patch-time parsing pins that hash/version, verifies function boundaries and unique
 instruction patterns, and permits only equal-length non-overlapping edits. The parser and the edits
 are `patches/shared/hermes/HermesBundle.kt`, the class Kick's bundle goes through too;
