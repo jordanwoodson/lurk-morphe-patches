@@ -29,6 +29,7 @@ internal fun HermesBundle.hideHomeLiveTab() {
     hideLivePage()
     remapFeedIndexes()
     hideLiveButtons()
+    hideLiveCover()
 }
 
 private fun fail(what: String): Nothing = throw PatchException("Twitch: unexpected $what for Hide Live tab")
@@ -289,4 +290,30 @@ private fun HermesBundle.hideLiveButtons() {
             findAllWild(content, "84 ?? $env %02x %02x".format(it.id and 255, it.id ushr 8)).size == 1
     } ?: fail("onNavigateToLive")
     replaceAt(navigate, HIDE_LIVE_TAB, 7, hex("8b 00 01"), hex("8b 00 00"), defaultEnabled = false)
+}
+
+/**
+ * The placeholder shown while the feed loads marks `FEED_TAB_INDEX[initialTab ?? "live"]` in its tab row, and a plain
+ * launch passes initialTab "live". With Live gone that is no tab at all, so it marks following: the jump skips taking
+ * initialTab (a requested Clips tab shows Following marked until the feed is there).
+ */
+private fun HermesBundle.hideLiveCover() {
+    val cover = function("FeedCoverPlaceholder")
+    val tab = coverTab(cover)
+    val body = cover.body
+    val name = "%02x".format(body[tab + 1].toInt() and 255)
+    replaceAt(cover, HIDE_LIVE_TAB, tab, body.copyOfRange(tab, tab + 11),
+        join(hex("90 $name ${id16("following")} ae 07 00 00"), body.copyOfRange(tab + 8, tab + 11)), defaultEnabled = false)
+}
+
+/**
+ * FeedCoverPlaceholder's `tab = initialTab ?? "live"`, 11 bytes: `LoadConstString tab, "live"; JStrictEqual +7,
+ * initialTab, undefined; Mov tab, initialTab`.
+ */
+internal fun HermesBundle.coverTab(cover: HermesFunction): Int {
+    val at = findWild(cover, "90 ?? ${id16("live")} d3 07 ?? ?? 10 ?? ??")
+    val body = cover.body
+    if (body[at + 9] != body[at + 1] || body[at + 10] != body[at + 6]) fail("loading placeholder's tab")
+    findWild(cover, "45 %02x ?? ?? ${id16("initialTab")}".format(body[at + 6].toInt() and 255)) // The moved register is the prop.
+    return at
 }
