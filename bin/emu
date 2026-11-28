@@ -115,13 +115,18 @@ case "$cmd" in
     stop)
         running || { echo "not running"; exit; }
         pid="$(qemu_pid)"
+        # Started from a named snapshot (start NAME passes -no-snapshot-save), it keeps nothing at exit.
+        kept="state saved for the next start"
+        if [[ -n "$pid" ]] && ps -ww -o args= -p "$pid" 2>/dev/null | grep -qE -- ' -no-snapshot-save( |$)'; then
+            kept="changes since the snapshot it was started from are dropped"
+        fi
         emu kill >/dev/null
         t0=$SECONDS
         while [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; do
             (( SECONDS - t0 < 120 )) || die "emulator did not exit in 120 s"
             sleep 1
         done
-        note "stopped (state saved for the next start) in $(( SECONDS - t0 )) s"
+        note "stopped ($kept) in $(( SECONDS - t0 )) s"
         ;;
     restart)
         "$0" --port "$PORT" stop

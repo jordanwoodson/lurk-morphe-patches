@@ -36,8 +36,9 @@ What Lurk does that other Morphe patch bundles don't (as of October 2026):
   stream, *Avoid stitched ads* plays the stream from an ad-free picture-by-picture session, at 360p at
   most, until the break is over, then goes back to your quality. When no such session is available,
   *Mute stitched ads* mutes the break and covers it.
-- **Kick, with 26 patches**: its analytics off, 7TV emotes in chat and the emote picker, background
-  audio, a sleep timer, a quieter chat and Home. Other bundles go no further than a Kick theme.
+- **Kick, patched throughout** (the [list below](#patches) has every patch): its analytics off, 7TV
+  emotes in chat and the emote picker, background audio, a sleep timer, a quieter chat and Home. Other
+  bundles go no further than a Kick theme.
 - **Rumble Premium and ad blocking.** *Unlock Premium* turns on Rumble's local premium state (ad-free
   playback, no upsells) once you sign in; *Block ads* stops the app requesting ads, signed in or not.
 - **Switches in the app.** Every patch that changes how an app behaves has its own setting on a Lurk
