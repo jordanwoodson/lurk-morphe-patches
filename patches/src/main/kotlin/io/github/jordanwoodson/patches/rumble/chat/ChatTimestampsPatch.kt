@@ -16,6 +16,7 @@ import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_CHAT
 import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.rumble.shared.toStringGetter
+import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.calls
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
@@ -54,8 +55,9 @@ val chatTimestampsPatch = bytecodePatch(
         }
         if (rows.size != 2) throw RUMBLE.error("expected two chat rows with a message entity, found ${rows.size}")
 
-        rows.forEach { (classDef, row) ->
+        rows.forEachIndexed { index, (classDef, row) ->
             val method = mutableTwin(classDef, row)
+            Locators.record("rumble.chat_timestamps.row_$index", method)
             val code = method.implementation!!.instructions.toList()
             val call = code.indices.single {
                 code[it].opcode == Opcode.INVOKE_STATIC_RANGE &&

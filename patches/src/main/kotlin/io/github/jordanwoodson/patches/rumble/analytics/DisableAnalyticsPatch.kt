@@ -6,9 +6,9 @@ import app.morphe.patcher.patch.bytecodePatch
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PRIVACY
 import io.github.jordanwoodson.patches.rumble.shared.kotlinObject
+import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.rumble.shared.singleMethod
 import io.github.jordanwoodson.patches.rumble.shared.unitReference
 import io.github.jordanwoodson.patches.shared.Locators
@@ -47,9 +47,7 @@ val disableAnalyticsPatch = bytecodePatch(
     )
 
     execute {
-        val repository = EventRepositoryFingerprint.matchAllOrNull()?.singleOrNull()?.classDef
-            ?: throw PatchException("Rumble: expected exactly one event repository. " +
-                "This patch targets Rumble ${RUMBLE.version}; recheck the analytics code before updating compatibility.")
+        val repository = EventRepositoryFingerprint.single("event repository").classDef
 
         // send(events: List, ...6 strings, continuation): every e.rumble.com upload.
         val sendEvents = repository.singleMethod("event upload") { method ->
@@ -73,8 +71,7 @@ val disableAnalyticsPatch = bytecodePatch(
             "Success",
             among = upload.methods.flatMap { it.staticFieldReads() }.map { it.definingClass }.toSet(),
         )
-        val watchProgress = WatchProgressEventToStringFingerprint.matchAllOrNull()?.singleOrNull()?.classDef?.type
-            ?: throw PatchException("Rumble: expected exactly one WatchProgressEvent class")
+        val watchProgress = WatchProgressEventToStringFingerprint.single("WatchProgressEvent class").classDef.type
         Locators.record("rumble.disable_analytics.repository", repository.type)
         Locators.record("rumble.disable_analytics.watch_progress_event", watchProgress)
 

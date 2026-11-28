@@ -19,6 +19,7 @@ import io.github.jordanwoodson.patches.rumble.shared.overwrittenNext
 import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.requireUnwritten
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -46,8 +47,9 @@ val showDeletedMessagesPatch = bytecodePatch(
             throw PatchException("Rumble: expected the deleted message and Rant rows to draw the deleted label, " +
                 "found ${sites.size}")
         }
-        sites.forEach { match ->
+        sites.forEachIndexed { site, match ->
             val method = match.method
+            Locators.record("rumble.show_deleted.label_site_$site", method)
             val code = method.implementation!!.instructions.toList()
             val literal = code.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == label }
             // stringResource(id, composer, changed)
