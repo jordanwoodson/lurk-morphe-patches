@@ -11,8 +11,15 @@ import java.security.MessageDigest
 fun main(args: Array<String>) {
     val original = File(args[0]).readBytes()
     val bundle = HermesBundle(original)
-    check(bundle.function("KicksShopButton").offset == 0x8b5f04)
-    check(bundle.function("preferencesSettingsSlice").body.size == 97)
+    // A function's header gives the right place: the shop button's body starts with the prologue returnNull replaces,
+    // its instructions end exactly at its last byte, in a Ret, and no other function's bytes overlap it.
+    val shop = bundle.function("KicksShopButton")
+    val shopCode = bundle.instructions(shop)
+    check(original.copyOfRange(shop.offset, shop.offset + shop.body.size).contentEquals(shop.body))
+    check(shopCode.first().opcode == 0x34 && shopCode.last().let { it.opcode == 0x76 && it.offset + it.bytes.size == shop.body.size })
+    check(bundle.functions.none { it.offset != shop.offset && it.body.isNotEmpty() &&
+        it.offset < shop.offset + shop.body.size && shop.offset < it.offset + it.body.size })
+    val slice = bundle.function("preferencesSettingsSlice").body.size
     fun rejects(block: () -> Unit) = check(runCatching(block).isFailure)
     rejects { HermesBundle(original.copyOf().also { it[8] = 98 }) }
     rejects { HermesBundle(original.copyOf().also { it[500] = (it[500].toInt() xor 1).toByte() }) }
@@ -33,22 +40,27 @@ fun main(args: Array<String>) {
     }
     rejects { bundle.returnNull("KicksShopButton", "overlap") }
     // A whole-body replacement must keep the body's length (Disable autoplay's edit; test_hermes.py checks it).
-    rejects { bundle.replaceBody("preferencesSettingsSlice", "invalid", ByteArray(96)) }
+    rejects { bundle.replaceBody("preferencesSettingsSlice", "invalid", ByteArray(slice - 1)) }
 
     // The decoder walks every function body exactly, including ones with switch tables.
-    val decoded = bundle.instructions(bundle.function("handleBanUserEvent"))
-    check(decoded.last().offset == 0x122 && decoded.last().bytes.contentEquals(byteArrayOf(0x76, 1)))
-    check(decoded.count { it.target() != null } == 5)
+    val ban = bundle.function("handleBanUserEvent")
+    val decoded = bundle.instructions(ban)
+    check(decoded.last().let { it.opcode == 0x76 && it.offset + it.bytes.size == ban.body.size }) // Ends in its Ret.
+    check(decoded.zipWithNext().all { (a, b) -> a.offset + a.bytes.size == b.offset })
+    val boundaries = decoded.map { it.offset }.toSet()
+    check(decoded.count { it.target() != null } >= 2 && decoded.mapNotNull { it.target() }.all { it in boundaries })
     branchChecks(original)
 
     // Object literal keys come from the shape table, in the slot order PutOwnBySlotIdx fills.
     val chatConfig = bundle.functionUsing("web chat config", reads = listOf("searchParams", "getRequestBaseHeaders"),
         loads = listOf("https://chat.mobile.kick.com"))
-    val literals = bundle.instructions(chatConfig).filter { it.opcode == 2 } // NewObjectWithBufferLong
-    check(bundle.objectKeys(literals[0]).take(3) == listOf("chatroomId", "subscriberBadges", "userCanModerate"))
-    check(bundle.objectKeys(literals[0]).size == 12) // With channelLanguage, which 40.32.1 lacked.
-    check(bundle.objectKeys(literals[1]) == listOf("id", "slug", "username"))
-    check(bundle.objectKeys(literals[2]) == listOf("uri"))
+    // NewObjectWithBuffer and its Long form; which one a literal gets is the compiler's choice for the version.
+    val literals = bundle.instructions(chatConfig).filter { it.opcode == 1 || it.opcode == 2 }.map { bundle.objectKeys(it) }
+    val config = literals.single { it.containsAll(listOf("token", "selfUser", "headers")) }
+    check(config.take(3) == listOf("chatroomId", "subscriberBadges", "userCanModerate")) { "chat config keys $config" }
+    // Kick adds keys over time (channelLanguage in 40.35, retries in 40.35.7): each key once, none empty.
+    check(config.size >= 12 && config.toSet().size == config.size && config.none { it.isNullOrEmpty() }) { "chat config keys $config" }
+    check(literals.count { it == listOf("id", "slug", "username") } == 1 && literals.count { it == listOf("uri") } == 1) { "chat config literals $literals" }
     rejects { bundle.objectKeys(bundle.instructions(chatConfig).first()) }
 
     // returnAtEntry covers prologues returnNull rejects, and returns the requested constant.
@@ -111,10 +123,20 @@ fun main(args: Array<String>) {
     check(skipValues[2].offset == skip + 4)
     val skipReaders = listOf(skipScale)
     check(bundle.literalsReading(skip, skip + 8) == skipReaders)
-    // The live edge value [60] shares its bytes with an unrelated object: editing it is refused.
-    val live = skipValues[0].offset
-    check(bundle.literalsReading(live, live + 4).size > 1)
-    rejects { bundle.dataChoice(live, "invalid", bundle.literal(live, 4), mapOf("1" to hex("3d000000")), skipReaders) }
+    // Hermes stores equal runs of literal values once, so two literals can read the same bytes. The first value that
+    // a second literal reads too: editing it for one reader is refused, for all of its readers accepted.
+    val (shared, oneReader) = bundle.literals.sortedBy { it.start }.zipWithNext().firstNotNullOf { (a, b) ->
+        if (b.start >= a.end) null
+        else bundle.literalValues(a).firstOrNull { it.width > 0 && it.offset >= b.start && it.offset + it.width <= b.end }?.let { it to a }
+    }
+    val sharedReaders = bundle.literalsReading(shared.offset, shared.offset + shared.width)
+    check(sharedReaders.size > 1 && oneReader in sharedReaders)
+    val other = mapOf("1" to ByteArray(shared.width) { 0x3d })
+    rejects { bundle.dataChoice(shared.offset, "invalid", bundle.literal(shared.offset, shared.width), other, listOf(oneReader)) }
+    HermesBundle(original).let { control ->
+        control.dataChoice(shared.offset, "probe", control.literal(shared.offset, shared.width), other,
+            control.literalsReading(shared.offset, shared.offset + shared.width))
+    }
 
     // Literal edits: exact original bytes, only their own readers, unique windows, choices with their own bytes.
     check(bundle.literal(skip, 8).contentEquals(hex("0a000000 0a000000")))
