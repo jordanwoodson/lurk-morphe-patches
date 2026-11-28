@@ -821,6 +821,14 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertEqual(text.count("keep the **Sleep timer** running"), 1)
         self.assertIn("[aaaaaaa]", text)
 
+    def test_manager_notes_end_with_the_star_line_and_nothing_else_carries_it(self):
+        line = release.star_line("owner/repo")
+        self.assertTrue(line.startswith("\n\n---\n\n"))
+        self.assertIn("https://github.com/owner/repo ", line)
+        self.assertNotIn("\n", line.strip("\n").split("---")[1].strip())
+        text = self.notes(self.commit("fix(twitch): keep the Sleep timer running", "a"))
+        self.assertNotIn("star", text.lower())
+
     def test_manager_description_drops_commit_links_only(self):
         text = self.notes(self.commit("fix(twitch): close #12 for the Sleep timer", "a"))
         description = release.manager_description(text)
