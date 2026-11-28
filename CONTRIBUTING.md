@@ -73,6 +73,26 @@ the test probes and how releases work. Read it first, then:
   the phone (Don't save searches), nags (rating prompts) and restoring behavior users expect
   (resuming videos when signed out). A patch with the same name in another app takes the same
   defaults.
+
+  Not every existing patch follows this. They keep the defaults they shipped with, because a
+  changed default changes the app for everyone who already uses the patch; follow the rule for a
+  new patch and don't copy these:
+  - Twitch's older patches that hide things are not selected by default, and their switch is on
+    once the patch is included: *Hide Clips*, *Hide chat highlights*, *Hide Home sections* (its
+    Stories and Recommended switches; the others start off), *Hide subscription upsells*, *Hide
+    Bits tipping*, *Hide player buttons* (not Cast) and *Show video stats*. Kick's and Rumble's
+    patches of those names are selected with the switch off. Twitch's *Hide mature content
+    warning* is not selected either, and its switch starts off.
+  - *Chat keywords* and *Chat timestamps* start on in Twitch and Rumble and off in Kick. *Disable
+    autoplay* starts on in Twitch and Kick and off in Rumble. *Default video quality* is not
+    selected by default in Twitch and Kick and is selected in Rumble, where it starts at Rumble's
+    own default.
+  - Other switches start on today as well: *Disable analytics*, *Block cookie notice*, *Clean
+    share links*, *Refresh stream* and *Show deleted messages* in every app that has them,
+    Twitch's ad patches (not *Playlist proxy*) and Rumble's *Block ads*, Twitch's fixes, *Watch
+    without signing in*, *VOD chapters*, *Keep Drops banner*, *Chat
+    appearance* and *Use native player*, Kick's *Background audio* and *Lurk in account menu*, and
+    Rumble's *Unlock Premium*, *Hide Premium upsells* and *Remote control*.
 - **Never rename a settings key.** Users' values are stored under it, and a renamed key resets
   them on the next update without a word. Change the title and summary as you like; the key
   stays.
@@ -80,10 +100,17 @@ the test probes and how releases work. Read it first, then:
   register is above v15 without an error: the patch applies and the call is missing. Use
   `invokeStatic()` (or `invoke()`) from `patches/shared/Registers.kt`, which emits the `/range`
   form when it has to, and guard a hand-written `invoke-static { p0, p1 }` with
-  `requireLowRegisters()` or `requireLowParameterRegisters()`. List each new hook in
+  `requireLowRegisters()` or `requireLowParameterRegisters()`. Insert smali with the
+  `addInstructions`, `addInstructionsWithLabels` and `replaceInstruction` of
+  `patches/shared/Smali.kt`, never Morphe's own: they fail the patch when a line doesn't compile
+  (`tests/verify_smali_imports.py` checks the imports). Name a parameter with
+  `argumentRegister(i)` rather than a literal `pN`, which means another parameter once R8 makes
+  the method static. List each new hook in
   `tests/<app>/expected-hooks.txt` (`Class.method`, one per line); `bin/verify-hooks` checks
   that a patched APK calls every one.
-- **Record what you matched.** When a fingerprint resolves an obfuscated class or method, record
+- **Record what you matched.** The apps' match helpers (`twitchMatch`, `kickMatch`, Rumble's
+  `single`) record the method a fingerprint matched as `<app>.match.<fingerprint>`. When a patch
+  finds an obfuscated class or method any other way, record
   it with `Locators.record("<app>.<patch>.<what>", ...)` from `patches/shared/Locators.kt`. The
   app's settings patch writes the records into the patched APK as `assets/lurk/locators.json`,
   and probes read names from there instead of hard-coding R8's, so the next app version doesn't

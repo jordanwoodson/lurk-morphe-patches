@@ -130,9 +130,10 @@ getter and mapper on `emulator-5580` using free and paid fixtures, including abs
 metadata. It also checks unrelated account state. No probe uses a Rumble account or sends API
 requests.
 
-The probes reach obfuscated classes, methods and fields through locators: while patching, each patch records
-what it matched with `Locators.record("rumble.<patch>.<what>", …)` (79 entries with the default patches:
-classes as `Lpkg/A;`, methods as `Lpkg/A;->name(…)R`, fields as `Lpkg/A;->name:T`), and the settings patch
+The probes reach obfuscated classes, methods and fields through locators: while patching, `single()` records
+the method each fingerprint matched as `rumble.match.<fingerprint>`, and each patch records what else it
+found with `Locators.record("rumble.<patch>.<what>", …)` (157 entries in 3.24.0 with every patch, 67 of them
+`rumble.match.*`: classes as `Lpkg/A;`, methods as `Lpkg/A;->name(…)R`, fields as `Lpkg/A;->name:T`), and the settings patch
 writes them into the patched APK as `assets/lurk/locators.json`. `ProbeSupport.locate`, `type`, `method` and `fieldName` read that
 file from the APK on the probe's classpath and fall back to the names of the version the probe was written
 against while it is absent (the stock APK, or a build from before the asset). A new Rumble version then needs

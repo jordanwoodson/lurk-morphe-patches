@@ -33,7 +33,7 @@ Everything regenerable (decompiled code, patched APKs, the emulator, logs) goes 
 | Path | What |
 |---|---|
 | `patches/src/main/kotlin/io/github/jordanwoodson/patches/<app>/` | Patches for one app, one folder per feature with `<Name>Patch.kt` and its `Fingerprints.kt`. `shared/Constants.kt` holds the app's package, target versions and pinned signing cert. |
-| `patches/.../patches/shared/` | Code shared across apps: extension paths, the settings screen builders. |
+| `patches/.../patches/shared/` | Code shared across apps: extension paths, the settings screen builders, and the helpers every patch inserts code with (`Smali.kt`, `Registers.kt`, `RegisterFlow.kt`, `Bridge.kt`, `Locators.kt`). |
 | `patches/.../patches/shared/apps/` | The patches every app has (its hidden settings patch and React Native bundle loader, Lurk icon, Clone app, Change app name, Remove tracking permissions), built from one `LurkApp` per app in `Apps.kt`. The app's folder still declares each of them with its name, description and default; what differs between apps is a `LurkApp` field or a builder parameter. |
 | `extensions/shared/` | Java injected into patched apps (`extensions/shared.mpe`): the Lurk settings screen, `Logger` (tag `lurk`), per-app helpers under `twitch/` and `kick/`. Add `extensions/<app>/` when an app needs its own module. |
 | `tests/<app>/` | Output checks and on-device probes, run through `bin/test-<app>*`. See [Testing](#testing). |
@@ -183,8 +183,9 @@ update prompts). Code that runs inside the app is plain Java in `extensions/shar
 from injected smali; `Logger.d(...)` (tag `lurk`) is the quickest way to confirm a hook fires,
 once Lurk settings > Advanced > Debug logging is on. `Logger.i`, `w` and `blocked` always write.
 
-Three things that bite: Morphe silently drops a non-range `invoke-*` whose register is above
-v15 (use `/range` forms and check with `dexdump`); a snippet that defines a label of its own must go in
+Three things that bite: Morphe's inline smali compiler silently drops a line it rejects, most often a
+non-range `invoke-*` or another four-bit form whose register is above v15 (the checked insertions below turn
+that into a failed patch); a snippet that defines a label of its own must go in
 through `addInstructionsWithLabels`, since plain `addInstructions` keeps the label's address relative to
 the snippet, which only works at index 0 (`bin/verify-hooks` runs `tests/verify_branch_targets.py` to
 catch the result, a class ART's verifier rejects); and the extension must not pull the Kotlin
@@ -195,17 +196,44 @@ standard library into the patched app (`extensions/shared/build.gradle.kts` excl
 [CONTRIBUTING.md](../CONTRIBUTING.md#rules) has the full list; these are the ones the tooling
 relies on:
 
+- **Injected smali**: insert it with `addInstructions`, `addInstruction`, `addInstructionsWithLabels`,
+  `replaceInstruction` and `addInstructionsIfEnabled` from `patches/shared/Smali.kt` and
+  `shared/settings/Settings.kt` (Twitch's patches import the same functions from `twitch/shared/`). They
+  compile the smali, count the instructions that came out and fail the patch when a line is missing.
+  Morphe's own functions of those names don't, and `tests/verify_smali_imports.py` (in `bin/test-host`)
+  fails on an import of them.
 - **Injected calls**: build them with `invokeStatic(method, registers...)` or
   `invoke(kind, method, registers...)` from `patches/shared/Registers.kt`. Below v16 they emit the
   plain form, above it the `/range` form, and they fail with a message when the registers aren't
-  contiguous instead of emitting a call that would vanish. `parameterRegister(i)` gives a
-  parameter's v register. Guard any hand-written invoke on `p` registers with
+  contiguous instead of emitting a call that would vanish. Guard any other four-bit form with
   `requireLowRegisters(what, registers...)` or `requireLowParameterRegisters(what)`, so a later app
-  version that adds locals fails to patch rather than losing the call.
+  version that adds locals fails with a message that names the hook.
+- **Parameters**: `argumentRegister(i)` is the register of the method's declared parameter `i` (0 is the
+  first one in the signature), whether the method is static or not and however wide the parameters before
+  it are; `argumentRegister(i, "Ljava/lang/String;")` also fails unless the parameter has that type.
+  `thisRegister()` fails for a static method. Use them instead of a literal `pN`, which names another
+  parameter once R8 makes the method static and still compiles. `parameterRegister(i)` counts as smali
+  does (0 is `this` in an instance method) and is for code that walks the `p` registers; `localCount()` is
+  the number of locals.
+- **Registers a hook may use**: `patches/shared/RegisterFlow.kt` proves what a comment would only claim,
+  under the same names in each app's `shared/Registers.kt`: `freeRegister` and `requireFreeRegister` (a
+  local nothing reads again on any path), `requireKept` and `requireUnwritten` (a value is still in its
+  register), `requireNoBranchTo` (nothing jumps past the inserted code), `lowParameters` (parameters
+  copied below v16) and `fieldGetter` (the method is `iget-object; return-object` and nothing else).
+  dexlib2's `Opcode.name` is the smali mnemonic (`add-int/2addr`), not the enum constant's name: compare
+  it in lower case, or compare the `Opcode` itself.
+- **Bridges**: `bridge(extensionClass, name, smali)` from `patches/shared/Bridge.kt` gives an empty
+  extension stub a body that calls obfuscated app code. It checks every class, method and field the smali
+  names against the app (`requireReferences`): the member must exist with that exact descriptor in the
+  named class or one it inherits from, static or not as the instruction needs. A bridge to something the
+  new app version dropped fails the patch instead of throwing `NoSuchMethodError` in the app.
 - **Expected hooks**: each app's `tests/<app>/expected-hooks.txt` lists the extension methods its
   patches call (`Class.method`, `#` comments). Add new hooks to it; `bin/verify-hooks` checks a
   patched APK against it.
-- **Locators**: record every obfuscated name a fingerprint resolves with
+- **Locators**: each app's match helper (`twitchMatch`, `kickMatch`, Rumble's `single`) records the
+  method a fingerprint matched as `<app>.match.<name>`: a named fingerprint object's name without
+  "Fingerprint" in snake case (`rumble.match.count_formatter`), a composable's name, or for a fingerprint
+  made in place the `what` it was matched with. Record any other obfuscated name a patch finds with
   `Locators.record("<app>.<patch>.<what>", typeOrMethod)` from `patches/shared/Locators.kt`. The app's
   settings patch writes them into the patched APK as `assets/lurk/locators.json`; probes look names up
   there instead of pinning R8's output.
@@ -213,7 +241,10 @@ relies on:
   `COMPATIBILITY_<APP>.targets` (see [Version bumps](#version-bumps)).
 - **Settings**: a new patch is selected by default with its switch off, except lockout protection,
   privacy that stays on the phone, nags and restoring expected behavior, and a same-named patch in
-  another app takes the same defaults. Patch-time-only changes (icon, name, clone, permissions) have no
+  another app takes the same defaults. Existing patches that differ (Twitch's older hiding patches, which
+  are not selected by default and switched on once included, and a few same-named patches whose defaults
+  differ between apps) keep the defaults they shipped with; [CONTRIBUTING.md](../CONTRIBUTING.md#rules)
+  lists them. Patch-time-only changes (icon, name, clone, permissions) have no
   switch and say so. The exception is Lurk icon's App icon choice: the patch adds two launcher aliases of
   the launcher activity, one with Lurk's icon and one with the app's own, and the choice enables one and
   disables the other (`extensions/shared/.../settings/AppIcon.java`); on a root mount install, which keeps

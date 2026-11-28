@@ -41,10 +41,14 @@ first. CONTRIBUTING.md has the rules contributors see; keep the two in line with
 - Kick is React Native: logic is Hermes bytecode in `assets/index.android.bundle`. Use `hermesPatch`
   from morphe-patches-library for it; `bin/decompile kick` writes a disassembly and decompiled JS.
 - Injected calls go through `invokeStatic()`/`requireLowRegisters()` from `patches/shared/Registers.kt`:
-  Morphe drops a non-range invoke whose register is above v15 without an error. Every extension method a
+  Morphe drops a non-range invoke whose register is above v15 without an error. Insert smali only with the
+  checked `addInstructions*`/`replaceInstruction` from `patches/shared/Smali.kt` (a host check fails on
+  Morphe's own), and name a parameter with `argumentRegister(i)`, not a literal `pN`. Every extension method a
   patch calls is listed in `tests/<app>/expected-hooks.txt`; `bin/verify-hooks <app> <apk>` checks they survived.
-- Record every obfuscated name a patch matched with `Locators.record("<app>.<patch>.<what>", ...)`; the
-  settings patch writes them to `assets/lurk/locators.json` and probes read that instead of pinning R8 names.
+- Each app's match helper (`twitchMatch`, `kickMatch`, Rumble's `single`) records what a fingerprint matched
+  as the locator `<app>.match.<fingerprint>`. Record every other obfuscated name a patch found with
+  `Locators.record("<app>.<patch>.<what>", ...)`; the settings patch writes them to
+  `assets/lurk/locators.json` and probes read that instead of pinning R8 names.
 - No version literals outside `shared/Constants.kt` (a host check fails on new ones). Never rename a
   settings key: users' saved choices would reset.
 - Switch defaults: a new patch is selected by default and its switch starts off, except lockout
@@ -52,6 +56,12 @@ first. CONTRIBUTING.md has the rules contributors see; keep the two in line with
   apps; patch-time-only changes (icon, name, clone, permissions, manifest) have no switch and say so. The
   one exception is Lurk icon's App icon choice (Lurk or the app's own icon), which switches between two
   launcher aliases the patch adds and does nothing on a root mount install.
+- Existing patches don't all follow that, and they keep the defaults they shipped with: changing one changes
+  the app for everyone who already uses the patch, so it is Jordan's decision, never a side effect. Twitch's
+  older hiding patches are not selected by default and their switch is on once included (Hide Clips, Hide
+  chat highlights, Hide Home sections, Hide subscription upsells, Hide Bits tipping, Hide player buttons,
+  Show video stats), and some same-named patches differ between apps (Chat keywords, Chat timestamps,
+  Disable autoplay, Default video quality). CONTRIBUTING.md lists them. Don't copy them for a new patch.
 
 ## Commands
 

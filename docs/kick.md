@@ -1362,9 +1362,10 @@ ANDROID_SERIAL=emulator-5580 bin/test-kick "$MORPHE_WORK/out/kick-<version>-patc
 ANDROID_SERIAL=emulator-5580 bin/test-kick-chat "$MORPHE_WORK/out/kick-<version>-patched.apk"
 ```
 
-Probes that call Kick's own methods take their names from the patched APK where they can: the
-patches record what they matched with `Locators.record` (`patches/shared/Locators.kt`), and the
-settings patch writes the records into `assets/lurk/locators.json`. Kick records the Disable
+Probes that call Kick's own methods take their names from the patched APK where they can: `kickMatch`
+records the method each fingerprint matched as `kick.match.<fingerprint>` (`kick.match.insider_event`),
+the patches record what else they need with `Locators.record` (`patches/shared/Locators.kt`), and the
+settings patch writes the records into `assets/lurk/locators.json`. Kick also records the Disable
 analytics hooks (`kick.disable_analytics.firebase_log_event`, `datadog_initialize`,
 `pal_generate_nonce`, `insider_session_upload_job`, `insider_amplification_job`,
 `fingerprintjs_visitor_data`, `fingerprintjs_visitor_id`, each a full method reference) and Fill
