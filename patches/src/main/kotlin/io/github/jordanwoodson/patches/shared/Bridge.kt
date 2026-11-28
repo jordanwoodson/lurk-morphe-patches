@@ -57,7 +57,8 @@ internal fun BytecodePatchContext.bridge(extensionClass: String, name: String, s
  * interface where the call is an invoke-interface. [what] names the code in the error.
  *
  * Classes of the Android runtime aren't in the APK, so a member that could come from one of them (the
- * named class is one, or inherits from one) is taken on trust.
+ * named class is one, or inherits from one) is taken on trust, except for the runtime interfaces whose
+ * methods are known here (Serializable, Parcelable and the like), which nearly every data class implements.
  */
 internal fun BytecodePatchContext.requireReferences(what: String, instructions: Iterable<Instruction>) {
     fun fail(reference: Any, why: String): Nothing =
@@ -81,8 +82,9 @@ internal fun BytecodePatchContext.requireReferences(what: String, instructions: 
                     fail(reference, "$owner is ${if (interfaceCall) "not an interface" else "an interface"}")
                 }
                 val parameters = reference.parameterTypes.map { it.toString() }
-                val found = member(ownerDef, inherited = reference.name != "<init>", objectMember = {
-                    "${reference.name}(${parameters.joinToString("")})${reference.returnType}" in OBJECT_METHODS
+                val signature = "${reference.name}(${parameters.joinToString("")})${reference.returnType}"
+                val found = member(ownerDef, inherited = reference.name != "<init>", runtimeMember = { type ->
+                    RUNTIME_METHODS[type]?.contains(signature)
                 }) { classDef ->
                     classDef.methods.firstOrNull {
                         it.name == reference.name && it.returnType == reference.returnType &&
@@ -100,7 +102,9 @@ internal fun BytecodePatchContext.requireReferences(what: String, instructions: 
                 val owner = reference.definingClass
                 if (isMissing(owner)) fail(reference, "the app has no class $owner")
                 val ownerDef = classDefByOrNull(owner) ?: continue
-                val found = member(ownerDef, inherited = true, objectMember = { false }) { classDef ->
+                val found = member(ownerDef, inherited = true, runtimeMember = { type ->
+                    if (type in RUNTIME_METHODS) false else null
+                }) { classDef ->
                     classDef.fields.firstOrNull { it.name == reference.name && it.type == reference.type }
                         ?.let { AccessFlags.STATIC.isSet(it.accessFlags) }
                 }
@@ -120,13 +124,14 @@ private enum class Member { STATIC, INSTANCE, MISSING, UNKNOWN }
 
 /**
  * Looks a member up in [owner] and, with [inherited], the classes and interfaces it inherits from. [find]
- * returns whether the member it found in a class is static, or null. A class outside the APK ends that
- * branch as unknown, except Object, whose members [objectMember] knows.
+ * returns whether the member it found in a class is static, or null. For a class outside the APK,
+ * [runtimeMember] says whether it has the member, or null when its members aren't known here, which ends
+ * that branch as unknown.
  */
 private fun BytecodePatchContext.member(
     owner: ClassDef,
     inherited: Boolean,
-    objectMember: () -> Boolean,
+    runtimeMember: (String) -> Boolean?,
     find: (ClassDef) -> Boolean?,
 ): Member {
     var unknown = false
@@ -137,7 +142,11 @@ private fun BytecodePatchContext.member(
         if (!seen.add(type)) continue
         val classDef = classDefByOrNull(type)
         if (classDef == null) {
-            if (type == OBJECT) { if (objectMember()) return Member.INSTANCE } else unknown = true
+            when (runtimeMember(type)) {
+                true -> return Member.INSTANCE
+                false -> Unit
+                null -> unknown = true
+            }
             continue
         }
         find(classDef)?.let { return if (it) Member.STATIC else Member.INSTANCE }
@@ -159,10 +168,25 @@ private fun BytecodePatchContext.isMissing(type: String): Boolean {
 
 private const val OBJECT = "Ljava/lang/Object;"
 
-/** Object's methods, which every class and interface has without declaring them. */
-private val OBJECT_METHODS = setOf(
-    "equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;", "getClass()Ljava/lang/Class;",
-    "notify()V", "notifyAll()V", "wait()V", "wait(J)V", "wait(JI)V", "clone()Ljava/lang/Object;", "finalize()V",
+/**
+ * The instance methods (and no fields) of runtime types that app classes inherit from all the time: Object,
+ * which every class and interface has without declaring it, and the common interfaces of data classes. A
+ * class that only inherits from these and the APK's own classes can be checked completely.
+ */
+private val RUNTIME_METHODS: Map<String, Set<String>> = mapOf(
+    OBJECT to setOf(
+        "equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;", "getClass()Ljava/lang/Class;",
+        "notify()V", "notifyAll()V", "wait()V", "wait(J)V", "wait(JI)V", "clone()Ljava/lang/Object;", "finalize()V",
+    ),
+    "Ljava/io/Serializable;" to emptySet(),
+    "Ljava/lang/Cloneable;" to emptySet(),
+    "Ljava/util/RandomAccess;" to emptySet(),
+    "Ljava/util/EventListener;" to emptySet(),
+    "Landroid/os/Parcelable;" to setOf("describeContents()I", "writeToParcel(Landroid/os/Parcel;I)V"),
+    "Ljava/lang/Comparable;" to setOf("compareTo(Ljava/lang/Object;)I"),
+    "Ljava/lang/Runnable;" to setOf("run()V"),
+    "Ljava/io/Closeable;" to setOf("close()V"),
+    "Ljava/lang/AutoCloseable;" to setOf("close()V"),
 )
 
 /**

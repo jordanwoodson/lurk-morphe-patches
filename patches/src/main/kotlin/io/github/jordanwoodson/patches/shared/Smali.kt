@@ -34,7 +34,8 @@ internal fun MutableMethod.compileChecked(smali: String): List<BuilderInstructio
         throw PatchException(
             "Lurk: ${expected - compiled.size} of $expected injected instructions in $definingClass->$name did not " +
                 "compile, most likely a register above v15 in a four-bit form (use /range, /from16 or " +
-                "invokeStatic()):\n${smali.trimIndent()}",
+                // On one line: bin/bump shows the last line of a failure's message.
+                "invokeStatic()): " + smali.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; "),
         )
     }
     return compiled
