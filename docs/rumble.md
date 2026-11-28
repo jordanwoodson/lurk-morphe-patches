@@ -1,19 +1,19 @@
-# Rumble 3.22.0
+# Rumble 3.24.0
 
-The Rumble patches target `com.rumble.battles` **3.22.0 / versionCode 913**, with the signing certificate pinned
-in `rumble/shared/Constants.kt`. Google Play released it on 2026-11-04; APKMirror now lists it too, as a universal
-APKM (all four architectures, 120-640dpi, Android 8.0+) whose base APK is byte-identical to Google Play's. The
-patches were written against 3.21.0 (versionCode 887, APKMirror's APKM), moved to 3.22.0 on 2026-11-04 on Google
-Play's arm64-v8a xxhdpi split APKs, and checked again on APKMirror's APKM on 2026-11-18 (see [Validation on
-2026-11-18](#validation-on-2026-11-18-rumble-3220)). Notes below that name 3.21.0 were traced or checked on it.
+The Rumble patches target `com.rumble.battles` **3.24.0 / versionCode 930** (APKMirror's universal APKM: all four
+architectures, 120-640dpi, Android 8.0+), with the signing certificate pinned in `rumble/shared/Constants.kt`. The
+patches were written against 3.21.0 (versionCode 887, APKMirror's APKM), moved to 3.22.0 (versionCode 913) on
+2026-11-04 on Google Play's arm64-v8a xxhdpi split APKs, checked again on APKMirror's APKM on 2026-11-18 (see [Validation on
+2026-11-18](#validation-on-2026-11-18-rumble-3220)).
 
-Morphe Manager's download link for 3.22.0 doesn't reach APKMirror yet: as of 2026-11-18 Morphe's API sends it to
-apkcube.com and `bin/manager-link rumble 3.22.0` fails, so the move stays on a branch until it passes.
-
-3.24.0 (versionCode 930, APKMirror's universal APKM) needs no patch changes: `bin/bump rumble 3.24.0` applies 43 of
-43, and `bin/verify-hooks`, `bin/test-rumble` and the emulator start pass (the profile mapper `PremiumProbe` runs
-is `Ve.a.t` there; the probe has since stopped pinning its name and finds it by its signature, which has not been
-run on a device yet). `bin/manager-link rumble 3.24.0` fails the same way, so the target stays where it is.
+The move to 3.24.0 on 2026-11-28 needed no patch changes: `bin/bump rumble 3.24.0` applies every patch, and
+`bin/verify-hooks`, `bin/test-rumble` (every probe, `PremiumProbe` included, which finds the profile mapper by its
+signature instead of pinning its name) and the emulator start pass on it. 3.22.0 was no longer at hand then, so the
+patch-time checks added that day were only ever run on 3.24.0; that is why the target moved although Morphe
+Manager's download link doesn't reach 3.24.0 yet (`bin/manager-link rumble 3.24.0` fails: Morphe's API sends it to
+apkcube.com). Until it does, the README tells people to take the bundle from APKMirror's 3.24.0 page themselves;
+`version-watch.yml` and `bin/manager-link` say when the link works. Notes below that name 3.21.0 or 3.22.0 were
+traced or checked on that version.
 
 What changed from 3.21.0 to 3.22.0 for the patches:
 

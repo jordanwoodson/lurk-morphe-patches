@@ -64,8 +64,10 @@ to install, so take these:
   [32.2.0 release page](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-2-0-release/).
 - **Kick 40.35.7**: the bundle with all four architectures (arm64-v8a, armeabi-v7a, x86_64, x86), Android 12+, on the
   [40.35.7 release page](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-7-release/).
-- **Rumble 3.22.0**: the universal bundle (all four architectures, 120-640dpi, Android 8.0+) on the
-  [3.22.0 release page](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-22-0-release/).
+- **Rumble 3.24.0**: the universal bundle (all four architectures, 120-640dpi, Android 8.0+) on the
+  [3.24.0 release page](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-24-0-release/).
+  Manager's download button doesn't find 3.24.0 yet: download the bundle from that page yourself and pick the
+  file in Manager.
 
 > [!IMPORTANT]
 > **Keep your signing key.** Manager signs every app it patches with a key it creates on first use,
