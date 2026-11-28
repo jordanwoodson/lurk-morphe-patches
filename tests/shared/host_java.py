@@ -124,6 +124,11 @@ STUBS = {
         public static class System {public static final String SCREEN_BRIGHTNESS="brightness";
         public static int getInt(Object o,String k)throws SettingNotFoundException{return 128;}} }''',
     'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long uptimeMillis(){return 0;} public static long elapsedRealtime(){return 0;} }',
+    # LurkHttp asks the app's cleartext rule before a plain http:// request; probes talk to local servers.
+    'android/security/NetworkSecurityPolicy.java': '''package android.security; public class NetworkSecurityPolicy {
+        public static volatile boolean cleartext=true;
+        public static NetworkSecurityPolicy getInstance(){return new NetworkSecurityPolicy();}
+        public boolean isCleartextTrafficPermitted(String host){return cleartext;} }''',
     'android/os/Build.java': '''package android.os; public class Build {
         public static class VERSION {public static final int SDK_INT=36;}
         public static class VERSION_CODES {public static final int S=31;} }''',

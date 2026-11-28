@@ -1359,6 +1359,24 @@ emotes as Twitch emote objects with synthetic `lurk…` IDs, and the central emo
 those IDs to each provider's CDN. Animated emotes use GIF; static ones, or all of them when Twitch's
 animated-emotes setting is off, use PNG.
 
+**Lurk's own requests have no cookie jar.** The lists, badge images and lookups Lurk fetches itself, and its
+requests to Twitch (the backup stream's token and playlists, clip and chapter lookups), go through `LurkHttp`,
+a small HTTP/1.1 client over a socket of its own. They used to go through `HttpURLConnection`, which sends and
+stores cookies through the process-wide `CookieHandler`, and Twitch sets one (the Capacitor cookie plugin
+points it at the WebView's cookie jar, the React Native video view at a `CookieManager`). Once either had run,
+a request to gql.twitch.tv could carry the WebView's `.twitch.tv` cookies, and a `Set-Cookie` from 7TV,
+BetterTTV, FrankerFaceZ, Chatterino or the pronouns service was kept and sent back. `LurkHttp` never writes a
+`Cookie` header and never reads `Set-Cookie`, whatever the app installs, and Twitch's own handler is left
+alone. It uses the platform's TLS (the app's network security configuration, the host name checked), refuses
+plain `http://` where the app's configuration does, goes through the system's proxy, follows redirects only
+for the third-party lists and never from https to http, and keeps a few connections open for half a minute.
+Third parties get `User-Agent: Lurk (+https://github.com/jordanwoodson/lurk-morphe-patches)`; Twitch's hosts
+get the platform's default user agent, as before, and never the word Lurk. `tests/twitch/test_http.py` installs
+a recording `CookieHandler` as the default and runs the emote list, image, Twitch query, playlist and own-badge
+requests twice against a local server: no read, no write and no `Cookie` header, while `HttpURLConnection` does
+all three; it also fails if extension code names `HttpURLConnection` or `openConnection` again.
+`bin/test-twitch-providers` repeats the cookie check on ART.
+
 Native live chat builds every message's line model in one place (the mapper that turns chat events into
 `LiveChatMessage`s calls the matcher for chat, notices, replies and shared chat), whether an account is signed
 in or not; signing in changes the IRC login, not that path (checked in the bytecode; not run signed in).

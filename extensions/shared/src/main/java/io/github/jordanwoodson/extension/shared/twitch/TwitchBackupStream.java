@@ -686,7 +686,8 @@ public final class TwitchBackupStream {
     /**
      * The player's usher URL as a new session with a new token for the channel: of [playerType] on
      * Android, or (null) of the player's own type and platform. The token request sends the app's
-     * Client-ID and nothing else: no account, no device id.
+     * Client-ID and the platform's default user agent, nothing else: no account, no device id, and no
+     * cookies (see TwitchRequest).
      */
     private static String newToken(Stream stream, String playerType, long deadline) {
         try {

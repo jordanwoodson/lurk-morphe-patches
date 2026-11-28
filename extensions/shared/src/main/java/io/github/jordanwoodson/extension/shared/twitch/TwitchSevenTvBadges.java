@@ -13,9 +13,7 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.Socket;
-import java.net.URL;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -36,6 +34,7 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.LurkHttp;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -255,37 +254,23 @@ final class TwitchSevenTvBadges {
         return 0;
     }
 
+    /** Through {@link LurkHttp}, which has no cookie jar: 7TV gets the user ID in the address and nothing else. */
     private static String http(String url, String body) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        try {
-            connection.setConnectTimeout(15_000);
-            connection.setReadTimeout(15_000);
-            connection.setUseCaches(false);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("User-Agent", USER_AGENT);
-            connection.setRequestProperty("Accept", "application/json");
-            if (body != null) {
-                connection.setRequestMethod("POST");
-                connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json");
-                try (OutputStream out = connection.getOutputStream()) {
-                    out.write(body.getBytes(StandardCharsets.UTF_8));
-                }
+        LurkHttp.Request request = new LurkHttp.Request(url)
+                .header("User-Agent", LurkHttp.USER_AGENT)
+                .header("Accept", "application/json")
+                .timeouts(15_000, 15_000);
+        if (body != null) request.post("application/json", body.getBytes(StandardCharsets.UTF_8));
+        try (LurkHttp.Response response = LurkHttp.open(request)) {
+            if (response.status == 404) return null;
+            if (response.status != 200) throw new IOException("HTTP " + response.status);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int read; (read = response.body.read(buffer)) != -1; ) {
+                out.write(buffer, 0, read);
+                if (out.size() > 512 * 1024) throw new IOException("response too large");
             }
-            int status = connection.getResponseCode();
-            if (status == HttpURLConnection.HTTP_NOT_FOUND) return null;
-            if (status != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + status);
-            try (InputStream in = new BufferedInputStream(connection.getInputStream())) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                for (int read; (read = in.read(buffer)) != -1; ) {
-                    out.write(buffer, 0, read);
-                    if (out.size() > 512 * 1024) throw new IOException("response too large");
-                }
-                return new String(out.toByteArray(), StandardCharsets.UTF_8);
-            }
-        } finally {
-            connection.disconnect();
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 
