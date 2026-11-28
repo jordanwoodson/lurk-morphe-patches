@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import io.github.jordanwoodson.patches.shared.localCount
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.writes
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettings
 import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
@@ -87,9 +88,7 @@ private fun BytecodePatchContext.keepMessagesDeletedBeforeShown() {
     val scratch = (instructions[start] as OneRegisterInstruction).registerA
     if (body > 15 || scratch > 15 || body == scratch) throw PatchException("Twitch: unexpected placeholder registers")
     (start until reveal).forEach {
-        val write = instructions[it] as? OneRegisterInstruction
-        if (write != null && write.registerA == body && !instructions[it].opcode.name.startsWith("INVOKE") &&
-            !instructions[it].opcode.name.startsWith("IF_")) {
+        if (instructions[it].writes(body)) {
             throw PatchException("Twitch: the deleted message text is overwritten before the placeholder")
         }
     }

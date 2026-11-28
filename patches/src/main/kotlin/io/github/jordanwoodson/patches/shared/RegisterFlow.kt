@@ -142,7 +142,7 @@ private fun MutableMethod.everyPath(index: Int, decide: (Instruction) -> Boolean
 
 /** Whether [this] writes [register] without reading it: a single-register write, not wide or in place. */
 private fun Instruction.writesOnly(register: Int, used: List<Int>) =
-    opcode.setsRegister() && !isWide() && "2ADDR" !in opcode.name && opcode != Opcode.CHECK_CAST &&
+    opcode.setsRegister() && !isWide() && !isInPlace() && opcode != Opcode.CHECK_CAST &&
         (this as OneRegisterInstruction).registerA == register && used.count { it == register } == 1
 
 /** The first instructions of the exception handlers covering the instruction at [index]. */
@@ -262,7 +262,7 @@ internal fun Instruction.writes(register: Int): Boolean {
 /** Whether the instruction reads [register], for the instructions [overwrittenNext] accepts. */
 private fun Instruction.reads(register: Int): Boolean = when {
     // check-cast and the 2addr arithmetic read and write vA.
-    opcode == Opcode.CHECK_CAST || opcode.name.endsWith("_2ADDR") -> true
+    opcode == Opcode.CHECK_CAST || isInPlace() -> true
     opcode.format == Format.Format35c || opcode.format == Format.Format3rc -> true
     this is ThreeRegisterInstruction -> registerB == register || registerC == register ||
         (opcode.setsWideRegister() && (registerB + 1 == register || registerC + 1 == register))
@@ -270,7 +270,13 @@ private fun Instruction.reads(register: Int): Boolean = when {
     else -> false
 }
 
-private fun Instruction.isWide() = opcode.name.let { "WIDE" in it || "LONG" in it || "DOUBLE" in it }
+// Opcode.name is the smali mnemonic ("move-wide/from16", "add-int/2addr"), not the enum constant's name.
+
+/** Whether the instruction may use a register pair: any form that mentions a wide, long or double value. */
+private fun Instruction.isWide() = opcode.name.let { "wide" in it || "long" in it || "double" in it }
+
+/** Whether the instruction reads the register it writes (the /2addr arithmetic). */
+private fun Instruction.isInPlace() = opcode.name.endsWith("/2addr")
 
 private fun Instruction.registers(): List<Int> = when (this) {
     is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
