@@ -1229,6 +1229,20 @@ atomically, so the later native span replacement preserves the caret's distance 
 the new end. There is no delayed correction to overwrite later user movement. Authenticated
 send correctness requires a separately authorized send test.
 
+**Sending** (looked at for [issue #110](https://github.com/jordanwoodson/lurk-morphe-patches/issues/110)). Kick's
+send (`useSendChatMessage`) passes the draft through `parseChatMessageToAPI(text, allowedEmotes)`, which turns every
+`:name:` whose name is an allowed emote's into `[emote:<id>:<name>]` and leaves any other `:name:` as typed; its KICKs
+gift message does the same. `allowedEmotes` is also what the `:query` autocomplete lists, so it holds the 7TV entries,
+whose IDs are Lurk's (`lurk7tv_<7TV id>`). Picking a 7TV emote types the plain word, but a `:name:` typed by hand that
+names one would have left as `[emote:lurk7tv_…:name]`, an emote Kick doesn't have. The compiled bootstrap therefore
+wraps `fetch`, which Kick's `APIRequest.send` reads from the global object at each call: a text body holding such a
+token is sent with the token replaced by the plain word, and every other request passes through with its own
+arguments. Kick's emotes and emojis (`:emojiAngry:` in the issue's screenshot) aren't touched, with 7TV on or off: the
+merge keeps every native entry of `emotes` and `allowedEmotes` and only appends. Kick shows its own copy of a sent
+message until the server's arrives; in that copy a hand-typed 7TV `:name:` is still Kick's token, so it can show a
+missing image for that moment. `test_composer.js` runs Kick's parser rule on the merged list and checks what the
+wrapped `fetch` passes on; what Kick's server answered to the old token isn't known (no account to send with).
+
 ### Third-party badges
 
 "7TV badges" (`badges_7tv`, Twitch's key, off by default, applies after a restart) shows the 7TV badge each chatter
