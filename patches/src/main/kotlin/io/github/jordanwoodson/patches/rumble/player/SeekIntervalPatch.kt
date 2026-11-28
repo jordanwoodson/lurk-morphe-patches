@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.player
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -22,6 +21,7 @@ import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYER
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
 import io.github.jordanwoodson.patches.shared.copyDrawablePaths
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting

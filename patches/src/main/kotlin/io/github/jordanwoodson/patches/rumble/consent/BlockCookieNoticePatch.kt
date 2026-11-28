@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.consent
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -17,7 +16,9 @@ import io.github.jordanwoodson.patches.rumble.shared.enumConstant
 import io.github.jordanwoodson.patches.rumble.shared.enumWith
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.invokeStatic
+import io.github.jordanwoodson.patches.shared.requireLowParameterRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 import io.github.jordanwoodson.patches.shared.settings.addInstructionsIfEnabled
@@ -148,6 +149,8 @@ private fun BytecodePatchContext.startAirshipOnly() {
 
     start.apply {
         requireLocals(4)
+        // The field reads and writes on p0 are four-bit forms.
+        requireLowParameterRegisters("Block cookie notice: Airship start")
         addInstructionsIfEnabled(
             KEY,
             """

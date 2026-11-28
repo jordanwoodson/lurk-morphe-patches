@@ -1,8 +1,6 @@
 package io.github.jordanwoodson.patches.rumble.shorts
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -22,11 +20,13 @@ import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_INTERFACE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.enumConstant
 import io.github.jordanwoodson.patches.rumble.shared.enumWith
 import io.github.jordanwoodson.patches.rumble.shared.hideBottomTab
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
 import io.github.jordanwoodson.patches.shared.invoke
 import io.github.jordanwoodson.patches.shared.invokeStatic
@@ -160,6 +160,7 @@ private fun BytecodePatchContext.hideCategoryShortsTab() {
         val list = (instructions[toList + 1] as OneRegisterInstruction).registerA
         // The array's other registers are free once it is built.
         val scratch = arrayRegisters.first { it != list }
+        requireLowRegisters("Hide Shorts: category tabs", list, scratch)
         addInstructionsWithLabels(
             toList + 2,
             """

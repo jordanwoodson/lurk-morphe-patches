@@ -52,8 +52,9 @@ need it rather than skipping them.
 | `tests/kick/test_chat_page.py` | Lurk's Kick chat page script in headless Chrome, with every request answered by the test. |
 | `tests/kick/test_compiled_bundle.py` | Kick's runtime code compiled with both pinned Hermes compilers, and the chat composer and page lifecycle scripts (the composer one also checks that no 7TV emote leaves in a request as a Kick emote). |
 | `tests/test_release.py` | The release script on local Git fixtures, without GitHub or a build: recovering unpublished releases (also when the other branch's release commit is newer), the stable backmerge, generated files, release notes and the host gate itself. |
-| `tests/test_patch.py` | `bin/patch` staging and cleanup with a stand-in for Morphe, `bin/bump`'s sorting of failures and the version-literal scanner. |
+| `tests/test_patch.py` | `bin/patch` staging and cleanup with a stand-in for Morphe, `bin/bump`'s sorting of failures, the version-literal scanner and the smali-import scanner. |
 | `tests/verify_version_literals.py` | No app version in a string literal under `patches/src` outside `shared/Constants.kt`. |
+| `tests/verify_smali_imports.py` | No patch imports Morphe's own `addInstruction(s)`, `addInstructionsWithLabels`, `replaceInstruction` or smali compiler: they drop a line they reject without an error, and `patches/shared/Smali.kt` has the checked versions. |
 | `tests/verify_fingerprint_strings.py` | Every literal in a fingerprint's `strings = listOf(...)` is a whole dex string of the stored APK of each target version, since Morphe Patcher 2.0 compares them exactly. Skips an app whose target APK isn't in `apks/` (so it checks nothing in CI). |
 
 The JVM checks compile the production extension classes unchanged and replace only the Android

@@ -1,6 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.videolists
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -10,6 +9,7 @@ import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUM
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_INTERFACE
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.dtoGetterFingerprint
 import io.github.jordanwoodson.patches.shared.invokeStatic
 

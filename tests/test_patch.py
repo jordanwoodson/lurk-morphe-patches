@@ -3,7 +3,7 @@
 
 Regresses repository/input pollution, failure cleanup and overlapping staging runs.
 The fixture input/bundle/JAR are inert bytes; no APK tooling or device is invoked.
-Also covers bin/bump's sorting of patch failures and the version-literal scanner.
+Also covers bin/bump's sorting of patch failures, the version-literal scanner and the smali-import scanner.
 """
 from __future__ import annotations
 
@@ -270,6 +270,38 @@ class VersionLiteralTests(unittest.TestCase):
             ("patches/src/main/kotlin/app/Patch.kt", 2, "Twitch 31.7.0: no match"),
             ("patches/src/main/kotlin/app/Patch.kt", 4, "hermes-dec 0.1.7 is "),
         ])
+
+
+class SmaliImportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.check = load("lurk_smali_imports", "tests/verify_smali_imports.py")
+
+    def test_morphes_insertions_fail_outside_the_checked_wrappers(self):
+        scratch = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "patch-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        root = Path(tempfile.mkdtemp(prefix="smali-imports-", dir=scratch))
+        self.addCleanup(shutil.rmtree, root)
+        patches = root / "patches/src/main/kotlin/io/github/jordanwoodson/patches"
+        (patches / "shared").mkdir(parents=True)
+        (patches / "app").mkdir()
+        morphe = "import app.morphe.patcher.extensions.InstructionExtensions."
+        (patches / "shared/Smali.kt").write_text(f"{morphe}addInstructions as morpheAddInstructions\n")
+        (patches / "app/Patch.kt").write_text(
+            f"{morphe}getInstruction\n{morphe}removeInstruction\n"
+            f"{morphe}addInstructions\n{morphe}addInstructionsWithLabels as raw\n{morphe}*\n"
+            "import app.morphe.patcher.util.smali.ExternalLabel\nimport app.morphe.patcher.util.smali.toInstructions\n"
+            "import io.github.jordanwoodson.patches.shared.addInstructions\n// " + morphe + "replaceInstruction\n")
+        path = "patches/src/main/kotlin/io/github/jordanwoodson/patches/app/Patch.kt"
+        self.assertEqual(self.check.offenders(root), [
+            (path, 3, f"{morphe}addInstructions"),
+            (path, 4, f"{morphe}addInstructionsWithLabels as raw"),
+            (path, 5, f"{morphe}*"),
+            (path, 7, "import app.morphe.patcher.util.smali.toInstructions"),
+        ])
+
+    def test_the_sources_are_clean(self):
+        self.assertEqual(self.check.offenders(), [])
 
 
 if __name__ == "__main__":
