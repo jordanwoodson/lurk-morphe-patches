@@ -212,7 +212,7 @@ public final class UiBoundaryProbe {
     // The patched VerticalTheatreFragment.onDestroyView itself: its injected call retires the view's chat
     // feeder before Twitch's own teardown runs (which needs an attached fragment, so it fails here).
     Class<?> fragmentType=Class.forName("tv.twitch.android.feature.theatre.vertical.VerticalTheatreFragment");
-    Class<?> feederType=fragmentType.getDeclaredMethod(ProbeLocators.method("twitch.match.viewer_overlay_feeder","P")).getReturnType();
+    Class<?> feederType=fragmentType.getDeclaredMethod(ProbeLocators.method("twitch.match.viewer_overlay_feeder")).getReturnType();
     Field unsafeField=Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");unsafeField.setAccessible(true);
     Object unsafe=unsafeField.get(null);Method allocate=unsafe.getClass().getMethod("allocateInstance",Class.class);
     Object fragment=allocate.invoke(unsafe,fragmentType),feeder=allocate.invoke(unsafe,feederType);

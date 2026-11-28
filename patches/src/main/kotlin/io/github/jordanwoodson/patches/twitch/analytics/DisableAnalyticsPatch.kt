@@ -55,6 +55,7 @@ val disableAnalyticsPatch = bytecodePatch(
             AccessFlags.ABSTRACT.isSet(it.accessFlags) && it.returnType == "V" &&
                 it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/Object;")
         } ?: throw PatchException("Twitch: Spade callback has no unique success completion")
+        Locators.record("twitch.disable_analytics.spade_success", success)
         // Coroutine callers await this callback. Complete success exactly once, including when no
         // network request is made; queued events pass null and need no completion. Minute-watched still goes
         // while Auto-claim channel points or Auto-claim Drops is on: channel points, bonus chests and Drops depend on it

@@ -116,7 +116,7 @@ public final class ChatArtProbe {
         // The input restriction: Twitch's LOGIN while on; the original lookup (which needs the account) while off.
         String restrictions = "tv.twitch.android.shared.messageinput";
         Class<?> state = Class.forName(restrictions + ".impl.chatrestrictions.ChatRestrictionsState");
-        Object mapper = allocate(ProbeLocators.type("twitch.match.chat_restriction", "yn6"));
+        Object mapper = allocate(ProbeLocators.type("twitch.match.chat_restriction"));
         Method restriction = null;
         for (Method method : mapper.getClass().getMethods()) {
             if (method.getParameterTypes().length == 3 && method.getParameterTypes()[0] == state) restriction = method;
@@ -132,11 +132,11 @@ public final class ChatArtProbe {
         }
 
         // The SendChatMessage mutation: Twitch's own failure result while on.
-        Object sender = allocate(ProbeLocators.type("twitch.match.chat_message_send", "wey"));
+        Object sender = allocate(ProbeLocators.type("twitch.match.chat_message_send"));
         Method send = null;
         for (Method method : sender.getClass().getMethods()) {
             Class<?>[] types = method.getParameterTypes();
-            if (method.getName().equals(ProbeLocators.method("twitch.match.chat_message_send", "t")) && types.length == 5 &&
+            if (method.getName().equals(ProbeLocators.method("twitch.match.chat_message_send")) && types.length == 5 &&
                 types[0] == String.class && types[3] == String.class) send = method;
         }
         anonymous(true);
@@ -149,8 +149,8 @@ public final class ChatArtProbe {
     }
 
     private static void chatClears() throws Exception {
-        Class<?> parserType = Class.forName(ProbeLocators.type("twitch.match.irc_event_parser", "foa"));
-        String parseName = ProbeLocators.method("twitch.match.irc_event_parser", "L");
+        Class<?> parserType = Class.forName(ProbeLocators.type("twitch.match.irc_event_parser"));
+        String parseName = ProbeLocators.method("twitch.match.irc_event_parser");
         Method parse = null;
         for (Method method : parserType.getMethods()) {
             Class<?>[] types = method.getParameterTypes();
@@ -175,29 +175,18 @@ public final class ChatArtProbe {
             }
         }
         Object properties = allocate(parse.getParameterTypes()[2].getName());
-        // Its constructor takes a logger interface first; the other two dependencies stay unused here. R8 merges the
-        // parser with other classes of the same shape (since 32.1.0), so the parser's constructor is the one of those
-        // whose instance parses a chat clear (with the switch off) into a chat event.
+        // R8 merges the parser with other classes of the same shape (since 32.1.0): its fields are untyped and its
+        // constructors are theirs too. So the parser is an empty instance whose dependencies are filled in as its own
+        // code asks for them, until it parses a chat clear (with the switch off) into a chat event.
         settings.put("chat_ignore_clears", false);
-        Object parser = null;
-        for (java.lang.reflect.Constructor<?> candidate : parserType.getConstructors()) {
-            Class<?>[] types = candidate.getParameterTypes();
-            if (types.length != 3 || !types[0].isInterface()) continue;
-            Object log = Proxy.newProxyInstance(types[0].getClassLoader(), new Class<?>[]{types[0]}, (proxy, method, values) -> null);
-            Object made;
-            try {
-                made = candidate.newInstance(log, null, null);
-                Object clear = parse.invoke(made, line.invoke(made, ":tmi.twitch.tv CLEARCHAT #somechannel"), user, properties, null, false);
-                if (clear == null || !clear.toString().startsWith("Chat(")) continue;
-            } catch (ReflectiveOperationException | RuntimeException notTheParser) {
-                continue;
-            }
-            check(parser == null, "Several IRC parser constructors parse chat");
-            parser = made;
-        }
-        check(parser != null, "No IRC parser constructor");
-        Object ignored = Class.forName(ProbeLocators.type("twitch.ignore_chat_clears.ignored_result", "vjm"))
-            .getField(ProbeLocators.field("twitch.ignore_chat_clears.ignored_result", "b")).get(null);
+        Object parser = allocate(parserType.getName());
+        Object raw = line.invoke(parser, ":tmi.twitch.tv CLEARCHAT #somechannel");
+        final Method parseEvent = parse;
+        final Object guest = user;
+        Object parsed = ProbeLocators.fillDependencies(parser, () -> parseEvent.invoke(parser, raw, guest, properties, null, false));
+        check(parsed != null && parsed.toString().startsWith("Chat("), "The parser gives " + parsed + " for a chat clear");
+        Object ignored = Class.forName(ProbeLocators.type("twitch.ignore_chat_clears.ignored_result"))
+            .getField(ProbeLocators.field("twitch.ignore_chat_clears.ignored_result")).get(null);
         for (boolean enabled : new boolean[]{false, true, false}) {
             settings.put("chat_ignore_clears", enabled);
             Object clear = parse.invoke(parser, line.invoke(parser, ":tmi.twitch.tv CLEARCHAT #somechannel"), user, properties, null, false);
@@ -218,7 +207,7 @@ public final class ChatArtProbe {
         Class<?> struck = Class.forName(CHAT + "$DeletedSpan");
         // Shown line: name span (Twitch's own) on "viewer", then ": " and the message.
         SpannableStringBuilder text = new SpannableStringBuilder("12:00 viewer: hello there");
-        text.setSpan(allocate(ProbeLocators.type("twitch.show_deleted.name_span", "je7")), 6, 12, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(allocate(ProbeLocators.type("twitch.show_deleted.name_span")), 6, 12, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         SpannedString line = new SpannedString(text);
         Resources system = Resources.getSystem();
         Resources resources = new Resources(system.getAssets(), new DisplayMetrics(), new Configuration()) {
@@ -231,8 +220,8 @@ public final class ChatArtProbe {
             @Override public Resources getResources() { return resources; }
         };
         Class<?> dispatcher = Class.forName("tv.twitch.android.core.mvp.viewdelegate.EventDispatcher");
-        Method render = Class.forName(ProbeLocators.type("twitch.match.deleted_message_line", "r8m"))
-            .getMethod(ProbeLocators.method("twitch.match.deleted_message_line", "u"), String.class, SpannedString.class, Context.class, dispatcher, boolean.class);
+        Method render = Class.forName(ProbeLocators.type("twitch.match.deleted_message_line"))
+            .getMethod(ProbeLocators.method("twitch.match.deleted_message_line"), String.class, SpannedString.class, Context.class, dispatcher, boolean.class);
         for (boolean enabled : new boolean[]{false, true, false}) {
             settings.put("chat_show_deleted", enabled);
             Spanned shown = (Spanned) render.invoke(null, "abc-123", line, context, null, false);
@@ -256,8 +245,8 @@ public final class ChatArtProbe {
 
     private static void timestamps() throws Exception {
         Method shown = Class.forName(CHAT).getMethod("timestamps", Object.class, boolean.class);
-        Class<?> source = Class.forName(ProbeLocators.type("twitch.chat_timestamps.message_source", "vz90"));
-        Class<?> config = Class.forName(ProbeLocators.type("twitch.chat_timestamps.line_config", "cc6"));
+        Class<?> source = Class.forName(ProbeLocators.type("twitch.chat_timestamps.message_source"));
+        Class<?> config = Class.forName(ProbeLocators.type("twitch.chat_timestamps.line_config"));
         Object chat = config.getConstructors()[0].newInstance(true, source.getField("Chat").get(null), null);
         Object whisper = config.getConstructors()[0].newInstance(true, source.getField("Whisper").get(null), null);
         for (boolean enabled : new boolean[]{false, true}) {
@@ -301,8 +290,8 @@ public final class ChatArtProbe {
         Class<?> modelType = Class.forName("tv.twitch.android.models.communitypoints.CommunityPointsModel");
         Class<?> claimType = modelType.getMethod("getClaim").getReturnType();
         Class<?> channel = Class.forName("tv.twitch.android.models.channel.ChannelInfo");
-        Class<?> presenterType = Class.forName(ProbeLocators.type("twitch.match.points_button_presenter", "gd9"));
-        Class<?> action = presenterType.getDeclaredField(ProbeLocators.field("twitch.auto_claim.action", "m")).getType();
+        Class<?> presenterType = Class.forName(ProbeLocators.type("twitch.match.points_button_presenter"));
+        Class<?> action = presenterType.getDeclaredField(ProbeLocators.field("twitch.auto_claim.action")).getType();
         List<String> claims = new ArrayList<>();
         Object recorder = Proxy.newProxyInstance(action.getClassLoader(), new Class<?>[]{action}, (proxy, method, values) -> {
             Class<?>[] types = method.getParameterTypes();
@@ -314,8 +303,8 @@ public final class ChatArtProbe {
             throw new UnsupportedOperationException(method.getName());
         });
         Object presenter = allocate(presenterType.getName());
-        set(presenter, ProbeLocators.field("twitch.auto_claim.action", "m"), recorder);
-        Object update = Class.forName(ProbeLocators.type("twitch.match.channel_points_update", "sc9"))
+        set(presenter, ProbeLocators.field("twitch.auto_claim.action"), recorder);
+        Object update = Class.forName(ProbeLocators.type("twitch.match.channel_points_update"))
             .getConstructor(presenterType, int.class).newInstance(presenter, 0);
         Method invoke = update.getClass().getMethod("invoke", Object.class);
         // ChannelInfo is an interface; the claim only stores it.
@@ -414,7 +403,6 @@ public final class ChatArtProbe {
 
     public static void main(String[] args) throws Exception {
         ProbeLocators.load(args[0]);
-        System.out.println(ProbeLocators.loaded() ? "names from the APK's locators" : "no locators in the APK: 31.7.0 names");
         install();
         section("anonymous chat: IRC login, read-only input, blocked send", ChatArtProbe::anonymousChat);
         section("ignore chat clears (timeouts and deletions still apply)", ChatArtProbe::chatClears);

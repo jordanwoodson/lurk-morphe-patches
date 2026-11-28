@@ -84,13 +84,13 @@ public final class DropsArtProbe {
     private static Class<?> client;
 
     private static void setUp() throws Exception {
-        presenter = allocate(Class.forName(ProbeLocators.type("twitch.match.drops_notification_presenter", "caf")));
-        Class<?> claimable = Class.forName(ProbeLocators.type("twitch.match.claimable_drop", "z6f"));
+        presenter = allocate(Class.forName(ProbeLocators.type("twitch.match.drops_notification_presenter")));
+        Class<?> claimable = Class.forName(ProbeLocators.type("twitch.match.claimable_drop"));
         for (Constructor<?> constructor : claimable.getDeclaredConstructors()) {
             Class<?>[] types = constructor.getParameterTypes();
             if (types.length == 5 && types[0] == long.class && types[2] == String.class) claimableInit = constructor;
         }
-        presentation = Class.forName(ProbeLocators.type("twitch.match.drop_presentation", "o7f"));
+        presentation = Class.forName(ProbeLocators.type("twitch.match.drop_presentation"));
         presentationInit = presentation.getDeclaredConstructors()[0];
         check(presentationInit.getParameterTypes().length == 2, "Unexpected drop presentation");
         // The presenter's drops repository: its state subject (Twitch pushes the claiming state there first) and
@@ -199,7 +199,7 @@ public final class DropsArtProbe {
             "The handler must reach the GraphQL client's request (" + client.getName() + "), stopped in " + top);
         boolean handler = false;
         for (StackTraceElement frame : failure.getStackTrace()) {
-            if (frame.getClassName().equals(ProbeLocators.type("twitch.auto_claim_drops.handler", "z2e"))) handler = true;
+            if (frame.getClassName().equals(ProbeLocators.type("twitch.auto_claim_drops.handler"))) handler = true;
         }
         check(handler, "The claim must go through the notification's own Claim handler");
         System.out.println("     reached " + top);
@@ -218,7 +218,7 @@ public final class DropsArtProbe {
      * run out. The banner itself needs the app's resources and a signed-in account; it was checked on a phone.
      */
     private static void keepBanner() throws Exception {
-        Class<?> countdownType = Class.forName(ProbeLocators.type("twitch.match.banner_countdown", "g0d"));
+        Class<?> countdownType = Class.forName(ProbeLocators.type("twitch.match.banner_countdown"));
         Constructor<?> make = countdownType.getDeclaredConstructor(long.class, long.class);
         Object countdown = make.newInstance(60_000L, 42_000L);
         check(countdown.toString().startsWith("BannerCountdown("), "Not the banner countdown: " + countdown);
@@ -248,7 +248,6 @@ public final class DropsArtProbe {
 
     public static void main(String[] args) throws Exception {
         ProbeLocators.load(args[0]);
-        System.out.println(ProbeLocators.loaded() ? "names from the APK's locators" : "no locators in the APK: 31.7.0 names");
         install();
         section("auto-claim drops: off, on, once per drop, only claimable drops", DropsArtProbe::autoClaim);
         section("keep drops banner: the banner's countdown only while off", DropsArtProbe::keepBanner);
