@@ -2,7 +2,6 @@ package io.github.jordanwoodson.patches.twitch.shared
 
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import io.github.jordanwoodson.patches.shared.LowParameters
 import io.github.jordanwoodson.patches.shared.compose.AppCode
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import io.github.jordanwoodson.patches.shared.freeRegister as sharedFreeRegister
@@ -22,6 +21,9 @@ import io.github.jordanwoodson.patches.shared.requireNoBranchTo as sharedRequire
 
 /** Twitch, for the shared checks' error messages. */
 internal val TWITCH_CODE = AppCode(COMPATIBILITY_TWITCH)
+
+/** The shared class under the name it had here. */
+internal typealias LowParameters = io.github.jordanwoodson.patches.shared.LowParameters
 
 internal fun MutableMethod.lowParameters(vararg indexes: Int, firstLocal: Int): LowParameters =
     sharedLowParameters(TWITCH_CODE, *indexes, firstLocal = firstLocal)
