@@ -189,7 +189,11 @@ from injected smali; `Logger.d(...)` (tag `lurk`) is the quickest way to confirm
 once Lurk settings > Advanced > Debug logging is on. `Logger.i`, `w` and `blocked` always write, so they
 never carry what someone watches (a channel, a video, a position, an account): that goes in a `Logger.d`
 line next to them. `tests/verify_log_privacy.py` (in `bin/test-host`) keeps a reviewed list of the
-always-on calls and fails on a new one until it is added.
+always-on calls and fails on a new one until it is added. A request the extension makes itself goes
+through `LurkHttp` (`extensions/shared/.../LurkHttp.java`), never `HttpURLConnection` or `URL.openConnection`:
+those use the process-wide `CookieHandler`, which the patched app may have pointed at its own cookie jar
+(Twitch does), so the request would carry the app's cookies and keep the service's. `LurkHttp` has no cookie
+jar; `tests/twitch/test_http.py` fails when extension code names the platform client.
 
 Three things that bite: Morphe silently drops a non-range `invoke-*` whose register is above
 v15 (use `/range` forms and check with `dexdump`); a snippet that defines a label of its own must go in
