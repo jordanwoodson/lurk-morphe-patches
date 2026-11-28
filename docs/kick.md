@@ -1121,9 +1121,15 @@ your name in the chat you read as a guest. `KickHttp`, the OkHttp interceptor th
 `/api/v2/messages/send/{chatroom}` (messages, replies and quick emotes) and
 `/api/v2/chatrooms/{id}/celebrations/{id}/action` (which can post a celebration message) with an `IOException`, before
 they reach the network. React Native's fetch then rejects as on a lost connection and Kick's send handler gets
-an error; what Kick shows for it couldn't be seen without an account. The interceptor is added when Kick builds its
-clients at start, so this also applies after a restart, together with the config edit. Mentions of you aren't
-highlighted while it's on, by Kick's page or by Chat keywords, since both take your name from `selfUser`.
+an error. Its `errorHandler` (`useSendChatMessageHandlers`) has a message for each of Kick's API errors
+(`ErrorWithCode`, made from an error response's `status.message`) and, for anything else, shows "We encountered an
+issue sending your message. Please retry." and puts the text back in the input; a rejected fetch is one of those. That
+message doesn't say why ([issue #110](https://github.com/jordanwoodson/lurk-morphe-patches/issues/110) shows it; which
+switches that reporter had on isn't known), so `KickHttp` also shows a toast, "Anonymous chat is on: sending is
+disabled", the words Rumble's Anonymous chat uses, at most once in two seconds. Read from the bundle and run on the
+JVM (`tests/kick/test_http.py`); not seen in the app, since sending needs an account. The interceptor is added when
+Kick builds its clients at start, so this also applies after a restart, together with the config edit. Mentions of you
+aren't highlighted while it's on, by Kick's page or by Chat keywords, since both take your name from `selfUser`.
 
 What it doesn't change: the app's own realtime connection, which subscribes to the channel's chatroom events for the
 stream screen (hosting, subs and gifts) and authenticates with the account, and the player's playback request
