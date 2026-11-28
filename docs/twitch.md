@@ -462,6 +462,35 @@ The two theatres show a channel's Drops differently. React Native keeps a standi
 and has "Drops & More" in its chat settings; the native theatre shows its "Twitch Drops" banner for one minute.
 *Keep Drops banner* keeps that banner up (issue 68, see [Chat](#chat)).
 
+The two theatres also decide differently whether a channel's follower emotes are locked
+([issue #80](https://github.com/jordanwoodson/lurk-morphe-patches/issues/80): locked for a follower in the native
+picker, usable with the switch off). Read from the code, not reproduced: a signed-in test on 32.1.0 showed them
+unlocked in the native picker.
+
+- React Native asks for the follow itself: `ChatChannelLockedEmotes` reads `user.self.follower.followedAt` next to
+  the channel's `localEmoteSets`, and `followerEmotesLocked` locks the follower emotes only when there is no
+  `follower` (and never on your own channel). An emote that the viewer's `availableEmoteSets` doesn't list is still
+  shown unlocked while they follow.
+- The native picker (`EmotePickerPresenter`) never asks whether the viewer follows. It lists the channel's follower
+  emotes (`FollowerEmotesForChannel`: the first of the channel's `localEmoteSets` whose emotes are all of type
+  `FOLLOWER`) with the heart lock, adds the emotes of the viewer's own sets that the channel owns as unlocked, and
+  keeps the unlocked copy of an emote that is in both. So a follower emote is unlocked only when the viewer's sets
+  contain it. Those sets are one list per theatre: `AvailableEmoteSets` for the open channel
+  (`user.channel.self.availableEmoteSets`), fetched when chat attaches and again when the picker's presenter becomes
+  active or the follow or subscription changes. When that answer has no `self` or no list it counts as empty, and a
+  picker opened on an empty list fills it from `UserEmotes` (`currentUser.emoteSets`) instead, which is also what a
+  picker without a channel uses; a per-channel request that fails ends the refreshes for that theatre, since its
+  stream has no fallback for an error (the `UserEmotes` one answers an error with an empty list). Whenever the list in
+  use doesn't hold the channel's follower set, the emotes show the heart and the Follow prompt, whatever the follow
+  state.
+
+No Lurk patch is in that path: the switch only chooses the theatre, and the picker hooks (*Emotes in the picker*,
+*Favorite emotes*) add sections and leave Twitch's sets as they are while their switches are off. Why the list lacks
+the set on the reporter's account (Twitch not listing it for them, or the per-channel request failing) can't be told
+without that account. Making the native picker follow React Native's rule would need the channel's follow state inside
+the presenter's section builder, which Twitch only has as requests and events (its follows manager caches game
+follows, not channels), and a signed-in account to test with; it isn't done.
+
 ### Fix stuck start screen
 
 On the emulator, stock Twitch stalled on its blank `LandingActivity` in about 1 of 4 cold starts: 2 of
