@@ -77,7 +77,9 @@ public final class ProvidersAndroidProbe {
    public Map<String,List<String>> get(java.net.URI uri,Map<String,List<String>> headers){gets.add(uri.toString());return Collections.singletonMap("Cookie",Collections.singletonList("session=secret"));}
    public void put(java.net.URI uri,Map<String,List<String>> headers){puts.add(uri.toString());}
   });
-  java.net.ServerSocket server=new java.net.ServerSocket(0,20,java.net.InetAddress.getLoopbackAddress());
+  // 127.0.0.1 by number: Android's loopback address is the IPv6 one, and the control request below names this one.
+  java.net.InetAddress local=java.net.InetAddress.getByAddress(new byte[]{127,0,0,1});
+  java.net.ServerSocket server=new java.net.ServerSocket(0,20,local);
   Thread accept=new Thread(()->{while(!server.isClosed()){try{java.net.Socket socket=server.accept();
    Thread serve=new Thread(()->{try(java.net.Socket s=socket){java.io.InputStream in=s.getInputStream();
     while(true){java.io.ByteArrayOutputStream head=new java.io.ByteArrayOutputStream();int m=0;
@@ -92,7 +94,7 @@ public final class ProvidersAndroidProbe {
   Class<?> http=Class.forName("io.github.jordanwoodson.extension.shared.LurkHttp"),connector=Class.forName(http.getName()+"$Connector");
   Field seam=http.getField("connector");Object real=seam.get(null);
   seam.set(null,java.lang.reflect.Proxy.newProxyInstance(connector.getClassLoader(),new Class<?>[]{connector},
-   (proxy,method,a)->method.getName().equals("connect")?new java.net.Socket(java.net.InetAddress.getLoopbackAddress(),server.getLocalPort()):method.invoke(real,a)));
+   (proxy,method,a)->method.getName().equals("connect")?new java.net.Socket(local,server.getLocalPort()):method.invoke(real,a)));
   try{
    Class<?>[] request={String.class,String.class,String.class,long.class,java.util.function.BooleanSupplier.class};
    for(int round=0;round<2;round++){
