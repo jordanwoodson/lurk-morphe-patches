@@ -11,8 +11,9 @@ Morphe Manager's download link for 3.22.0 doesn't reach APKMirror yet: as of 202
 apkcube.com and `bin/manager-link rumble 3.22.0` fails, so the move stays on a branch until it passes.
 
 3.24.0 (versionCode 930, APKMirror's universal APKM) needs no patch changes: `bin/bump rumble 3.24.0` applies 43 of
-43, and `bin/verify-hooks`, `bin/test-rumble` and the emulator start pass (PremiumProbe's pinned profile mapper is
-`Ve.a.t` there). `bin/manager-link rumble 3.24.0` fails the same way, so the target stays where it is.
+43, and `bin/verify-hooks`, `bin/test-rumble` and the emulator start pass (the profile mapper `PremiumProbe` runs
+is `Ve.a.t` there; the probe has since stopped pinning its name and finds it by its signature, which has not been
+run on a device yet). `bin/manager-link rumble 3.24.0` fails the same way, so the target stays where it is.
 
 What changed from 3.21.0 to 3.22.0 for the patches:
 
@@ -33,7 +34,7 @@ What changed from 3.21.0 to 3.22.0 for the patches:
   Shorts](#hide-shorts)).
 
 The other patches apply unchanged. The probes that pinned 3.21.0's R8 names now read them from the locators
-or find them by type (`KeywordsProbe`, `RefreshProbe`); `PremiumProbe`'s profile mapper is pinned to 3.22.0's.
+or find them by type (`KeywordsProbe`, `RefreshProbe`); `PremiumProbe` finds the profile mapper by its signature.
 
 For `Unlock Premium`, sign in, or sign out and back in after installing, to fetch a fresh profile. The patch
 overrides the profile's local premium flag; a signed-out session never fetches that
@@ -141,8 +142,13 @@ against while it is absent (the stock APK, or a build from before the asset). A 
 no probe edits for anything a patch matches. `RefreshProbe` finds what no patch touches by type: ExoPlayer and
 Kotlin's function interfaces keep their names, Compose state is the interface with `getValue`, the Composer
 and the panel's arguments come from the error panel's parameters, and ExoPlayer's renamed methods are told
-apart by signature. The profile mapper in `PremiumProbe` stays pinned (to 3.22.0's `Be.a.t`) and has to be
-re-derived for a new version; other lookups go by type or signature (`ProbeSupport.bySignature`,
+apart by signature. `PremiumProbe` does the same for the profile mapper, which no patch touches (`Be.a.t` in
+3.22.0, `Ve.a.t` in 3.24.0): it is the one static method among the APK's classes that takes a `UserProfile` and
+three strings. The profile's premium getter is `UserProfile`'s one boolean getter, and in a patched APK it must be
+the method recorded as `rumble.unlock_premium.profile_premium`: the probe names no fallback for it and stops
+when the locator is missing. Only the entity's `x` (premium) and `w` (account validation) are still the names
+R8 gave them in 3.22.0; 3.24.0's entity has boolean getters of the same names, and a third, so they can't be
+told apart by signature. Other lookups go by type or signature (`ProbeSupport.bySignature`,
 `staticOfType`).
 
 To confirm the negative control, the same probe against the original base APK must
