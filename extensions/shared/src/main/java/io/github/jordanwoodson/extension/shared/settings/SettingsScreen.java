@@ -543,6 +543,10 @@ final class SettingsScreen {
         }
         tools.add(tool("Report a problem", "Open a bug report on GitHub with your versions and switches filled "
                 + "in.", Icons.BUG, this::reportProblem));
+        // Most people get Lurk through Manager and never see its page. A link only: nothing is asked or sent,
+        // and the browser opens when the row is tapped.
+        tools.add(tool("Star Lurk on GitHub", "Like " + registry.name + "? A star on its project page helps "
+                + "other people find it.", Icons.STAR, this::openProject));
         if (registry.readable) {
             tools.add(tool("Reset to defaults", "Go back to the settings chosen when " + registry.app
                     + " was patched.", Icons.RESET, this::confirmReset));
@@ -1130,6 +1134,14 @@ final class SettingsScreen {
                         toast("No browser on this device.");
                     }
                 }));
+    }
+
+    private void openProject() {
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Report.PROJECT)));
+        } catch (ActivityNotFoundException e) {
+            toast("No browser on this device.");
+        }
     }
 
     private void toast(String text) {

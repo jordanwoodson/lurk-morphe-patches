@@ -413,6 +413,14 @@ def manager_description(text: str) -> str:
     return re.sub(r" \(\[[0-9a-f]{7,}\]\([^)\s]*/commit/[0-9a-f]+\)\)", "", text)
 
 
+def star_line(repo: str) -> str:
+    """
+    The last line of the notes Manager shows. Most people get Lurk through Manager and never see its page,
+    so this is the one place that can say a star helps. The changelog and the GitHub release don't carry it.
+    """
+    return f"\n\n---\n\n⭐ Like Lurk? A star at https://github.com/{repo} helps other people find it."
+
+
 def collate(text: str) -> tuple[str, str]:
     """A sort key that orders like JavaScript's localeCompare: letters ignore case, lowercase first."""
     return text.casefold(), text.swapcase()
@@ -551,7 +559,7 @@ def write_files(repo: str, version: Version, text: str) -> None:
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
     write_json(ROOT / "patches-bundle.json", {
         "created_at": now,
-        "description": manager_description(text),
+        "description": manager_description(text) + star_line(repo),
         "download_url": f"https://github.com/{repo}/releases/download/{version.tag}/patches-{version}.mpp",
         "signature_download_url": "",
         "version": str(version),
