@@ -371,23 +371,7 @@ public final class AdBackupProbe {
     private static void live() throws Exception {
         JSONObject streams = new JSONObject(gql("query { streams(first: 5) { edges { node { broadcaster { login } } } } }", null));
         JSONArray edges = streams.getJSONObject("data").getJSONObject("streams").getJSONArray("edges");
-        // The first of the top channels that isn't in an ad break: one that plays a pre-roll to every new
-        // signed-out session would otherwise stop the probe each time it is the largest stream.
-        AssertionError inBreak = null;
-        for (int i = 0; i < edges.length(); i++) {
-            try {
-                live(edges.getJSONObject(i).getJSONObject("node").getJSONObject("broadcaster").getString("login"));
-                return;
-            } catch (AssertionError e) {
-                if (e.getMessage() == null || !e.getMessage().contains("is in an ad break right now")) throw e;
-                System.out.println("skipped: " + e.getMessage());
-                inBreak = e;
-            }
-        }
-        throw inBreak != null ? inBreak : new AssertionError("no live channel to try");
-    }
-
-    private static void live(String channel) throws Exception {
+        String channel = edges.getJSONObject(0).getJSONObject("node").getJSONObject("broadcaster").getString("login");
         JSONObject token = new JSONObject(gql("query($c: String!, $p: PlaybackAccessTokenParams!) { streamPlaybackAccessToken("
             + "channelName: $c, params: $p) { signature value } }", new JSONObject().put("c", channel)
             .put("p", new JSONObject().put("platform", "android").put("playerType", "mobile_player"))))
