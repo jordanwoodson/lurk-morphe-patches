@@ -593,12 +593,13 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
 
         /**
          * Byte length of each v98 instruction, by opcode, in base 36. Generated from hermes-dec 0.1.7's
-         * hbc98 definitions (BytecodeList.def at bytecode version 98).
+         * hbc98 definitions (BytecodeList.def at bytecode version 98), which has 219 opcodes: Unreachable (0)
+         * through JmpBuiltinIsNotLong (218). The Metro scan (HermesMetro.kt) decodes with the same table.
          */
-        private const val V98_LENGTHS =
+        internal const val V98_LENGTHS =
             "16ab238a4434433839333344444444444444444444444433445534345454522336755689686688668847476847455445" +
                 "446545565644455675747322423321136879574543636a46462222223233336443223eii573433253636368474747474" +
-                "747474747474747474747474747474"
+                "747474747474747474747474747"
         private const val UINT_SWITCH = 166 // UIntSwitchImm: Reg8, table offset, default Addr32, min, max.
         private const val STRING_SWITCH = 167 // StringSwitchImm
 
