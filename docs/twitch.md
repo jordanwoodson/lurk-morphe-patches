@@ -1881,6 +1881,33 @@ portrait either, the header stays. All off: the column is laid out as in the sto
 JVM. Not checked: a signed-in account (the same containers, with the message box enabled), tablets, and a setting
 changing while a stream stays open (applied at the next layout pass; the checks restarted Twitch).
 
+### Favorites from the emote sheet
+
+*Favorite emotes* takes a long press in the emote picker. Issue 112 asked for the same from the sheet that
+*Emote and badge info* shows for an emote tapped in chat. With both switches on, the sheet of a 7TV, BetterTTV or
+FrankerFaceZ emote gets a second row under *Copy name*: *Add to favorites* with a star outline, or *Remove from
+favorites* with a filled star when it is one. No patch or hook changed: the sheet is Lurk's own dialog
+(`TwitchChatInfo.show`).
+
+The sheet only has the chat image's URL and the emote's code, while a favorite is stored as the picker's copy of
+the emote: Lurk's ID for it (`lurk7a_<id>`, the letter after the service's tag saying whether it is animated), the
+code, the asset type and the emote type. `TwitchEmotes.idOf` finds the ID by the service's emote ID in the CDN URL
+in the lists Lurk has loaded, as `describe` finds the emote's owner; the list has to be asked because a still
+image's URL (Twitch's animated-emotes setting off) doesn't say that the emote is animated. `TwitchEmoteFavorites
+.toggleUrl` then stores the line a long press in the picker stores (`ANIMATED` or `STATIC` from the ID, type
+`OTHER`), shows the same toast and reloads an open picker. The row isn't offered for Twitch's own emotes (signed in
+they open Twitch's emote card instead of the sheet, and signed out there is no picker), for badges, for an emote no
+loaded list holds, or while *Favorite emotes* is off.
+
+Checked on the emulator, signed out, on a live channel with 7TV emotes: the sheet of "LO" showed *Add to
+favorites*; a tap stored `lurk7s_01JN9NY7XCR7CRPR1NEXC7GCC5<tab>LO<tab>STATIC<tab>OTHER` in
+`lurk_emote_favorites.xml`; the sheet then showed *Remove from favorites* with the filled star, a tap emptied the
+list, and adding it again stored the same line. With *Favorite emotes* off the sheet of a 7TV emote had *Copy name*
+alone, as did a Twitch emote's. `tests/twitch/test_favorite_sheet.py` pins the URL-to-ID lookup for each service
+and that the stored line is the picker's. The Favorites section showing an emote added this way wasn't seen in the
+app: the picker needs a signed-in account (`bin/test-twitch-emotes` builds the section from stored lines of this
+form on ART).
+
 ### Declined
 
 These features appear in other Twitch bundles and mods but are deliberately not built:
