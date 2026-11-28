@@ -29,7 +29,7 @@ import java.util.Map;
  * </ul>
  *
  * The emote lists are put in Lurk's cache as if the services had answered, so nothing is fetched.
- * Obfuscated names come from the APK's locators (31.7.0 names as the fallback).
+ * Obfuscated names come from the APK's locators.
  */
 public final class EmotePickerArtProbe {
     private static final Map<String, Object> settings = new HashMap<>();

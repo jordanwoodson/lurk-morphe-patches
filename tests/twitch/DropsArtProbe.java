@@ -104,17 +104,16 @@ public final class DropsArtProbe {
             }
         }
         if (repository == null) {
-            // R8 merged the presenter with others into a class whose fields are Objects (32.1.0): the repository is
-            // the constructor parameter of that shape, kept in field n (Twitch 32.1.0's R8 name).
+            // R8 merged the presenter with others into a class whose fields are Objects: the repository is the
+            // constructor parameter of that shape, and its field the untyped one from which a claim reaches the
+            // GraphQL client (see below).
             for (Constructor<?> constructor : presenter.getClass().getDeclaredConstructors()) {
                 for (Class<?> type : constructor.getParameterTypes()) if (isRepository(type)) repositoryType = type;
             }
-            repository = presenter.getClass().getDeclaredField("n");
-            repository.setAccessible(true);
         }
         check(repositoryType != null, "No drops repository in the presenter");
         Object drops = allocate(repositoryType);
-        repository.set(presenter, drops);
+        if (repository != null) repository.set(presenter, drops);
         for (Field field : instanceFields(drops.getClass())) {
             if (field.getType().getName().startsWith("io.reactivex.subjects.")) {
                 field.set(drops, field.getType().getConstructor().newInstance());
@@ -129,6 +128,24 @@ public final class DropsArtProbe {
             client = instanceFields(api.getType()).get(0).getType();
         }
         check(client != null, "No claim service in the drops repository");
+        if (repository != null) return;
+        // Try the repository in each untyped field: a claim (a drop of its own, with the switch on) goes through
+        // Twitch's handler to the absent GraphQL client from one of them only.
+        settings.put("drops_auto_claim", true);
+        int tried = 0;
+        for (Field field : instanceFields(presenter.getClass())) {
+            if (field.getType() != Object.class || field.get(presenter) != null) continue;
+            field.set(presenter, drops);
+            present(drop("probe-" + tried++));
+            Throwable failure = (Throwable) staticField("lastFailure");
+            if (failure instanceof NullPointerException && failure.getStackTrace()[0].getClassName().equals(client.getName())) {
+                check(repository == null, "The claim reaches the client from two fields of the presenter");
+                repository = field;
+            }
+            field.set(presenter, null);
+        }
+        check(repository != null, "No field of the presenter takes the drops repository (" + tried + " tried)");
+        repository.set(presenter, drops);
     }
 
     /** The drops repository shape: a state subject (Twitch pushes the claiming state there first) and a claim service. */
@@ -185,13 +202,15 @@ public final class DropsArtProbe {
         check(change != null, "The drop presentation has no drop");
         check("drop-1".equals(instanceId.invoke(null, change.get(first))), "The bridge must read the drop instance ID");
 
+        // Finding the repository's field may have claimed already: count from here.
+        int before = claims();
         settings.put("drops_auto_claim", false);
         present(first);
-        check(claims() == 0, "Off must claim nothing");
+        check(claims() == before, "Off must claim nothing");
 
         settings.put("drops_auto_claim", true);
         present(first);
-        check(claims() == 1, "On must claim a claimable drop");
+        check(claims() == before + 1, "On must claim a claimable drop");
         Throwable failure = (Throwable) staticField("lastFailure");
         check(failure instanceof NullPointerException, "Twitch's handler should stop at the absent client, got " + failure);
         StackTraceElement top = failure.getStackTrace()[0];
@@ -205,11 +224,11 @@ public final class DropsArtProbe {
         System.out.println("     reached " + top);
 
         present(first);
-        check(claims() == 1, "The same drop must not be claimed twice");
+        check(claims() == before + 1, "The same drop must not be claimed twice");
         present(drop("drop-2"));
-        check(claims() == 2, "Another drop must be claimed");
+        check(claims() == before + 2, "Another drop must be claimed");
         present(presentationInit.newInstance(null, allocate(presentationInit.getParameterTypes()[1])));
-        check(claims() == 2, "A presentation without a claimable drop must not be claimed");
+        check(claims() == before + 2, "A presentation without a claimable drop must not be claimed");
     }
 
     /**

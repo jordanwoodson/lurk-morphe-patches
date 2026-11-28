@@ -24,11 +24,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Version-pinned integration test for the chat patches: the real Twitch 31.7.0 classes with the emitted
- * hooks, run on ART with a fake settings store. Each switch is checked on and off; "off" must reach the
- * original code (its result, or the exception its empty dependencies cause).
- * Obfuscated classes and methods come from the APK's locators (assets/lurk/locators.json), or the rest from
- * them by reflection; the short names given with them are Twitch 31.7.0's, used while an APK has none.
+ * Integration test for the chat patches: Twitch's real classes with the emitted hooks, run on ART with a fake
+ * settings store. Each switch is checked on and off; "off" must reach the original code (its result, or the
+ * exception its empty dependencies cause).
+ * Obfuscated classes and methods come from the APK's locators (assets/lurk/locators.json), and the rest from them
+ * by reflection: parameter and field types, constructors, what a class prints.
  */
 public final class ChatArtProbe {
     private static final Map<String, Object> settings = new HashMap<>();
@@ -210,10 +210,13 @@ public final class ChatArtProbe {
         text.setSpan(allocate(ProbeLocators.type("twitch.show_deleted.name_span")), 6, 12, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         SpannedString line = new SpannedString(text);
         Resources system = Resources.getSystem();
+        // The one string of the app's own that the line asks for is R.string.chat_message_deleted, whatever its ID.
+        final java.util.Set<Integer> strings = new java.util.HashSet<>();
         Resources resources = new Resources(system.getAssets(), new DisplayMetrics(), new Configuration()) {
             @Override public String getString(int id) {
-                // R.string.chat_message_deleted in Twitch 31.8.0 (0x7f15032a in 31.7.0).
-                return id == 0x7f150312 ? "message deleted" : super.getString(id);
+                if ((id >>> 24) != 0x7f) return super.getString(id);
+                strings.add(id);
+                return "message deleted";
             }
         };
         Context context = new ContextWrapper(null) {
@@ -234,6 +237,7 @@ public final class ChatArtProbe {
                 check(shown.toString().equals("12:00 viewer: <message deleted>"), "Off must show Twitch's placeholder: " + shown);
             }
         }
+        check(strings.size() == 1, "The placeholder line asks for " + strings.size() + " of the app's strings");
         // Deleted before shown: the extension's replacement for the placeholder body.
         Method body = chat.getMethod("deletedBody", SpannedString.class);
         settings.put("chat_show_deleted", false);
