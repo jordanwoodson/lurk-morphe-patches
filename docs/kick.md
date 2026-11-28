@@ -358,6 +358,28 @@ Checked on 2026-11-18 on the emulator (`emulator-5582`, Android 16, the x86_64 s
 bundle), signed out unless said, and signed in with the test account for the account menu, the subscribe buttons and
 the KICKs button: the per-patch notes below say what was seen.
 
+### 40.35.7
+
+The target since 2026-11-28 (versionCode 60007005). Every patch applies (`bin/bump kick 40.35.7 --pin`, 40 of 40;
+Hermes bytecode 99, same compiler), `bin/verify-hooks`, `bin/test-kick` and the emulator start pass, and
+`bin/manager-link kick 40.35.7` reaches APKMirror's release page. Signed-in screens were not looked at on 40.35.7
+(no test account on this emulator). What moved from 40.35.4:
+
+- Mux: the monitor and its options are in `playerv3/mux/` now and `MuxDataMonitor.setOptions` takes the options
+  alone (the monitor gets its ExoPlayer in the constructor). `sync` still starts Mux only with options that have an
+  environment key, so returning from `setOptions` keeps it off as before.
+- Block device fingerprinting: Kick moved to Fingerprint's 4.x SDK (`com.fingerprint.android`, React Native module
+  `RNFingerprint`). `RNFingerprintModule.getVisitorData(tag, linkedId, timeout, promise)` is its one request; the
+  switch rejects the promise with `network_error` / "Network error", the code the module itself uses for the
+  SDK's `NetworkError`. `getVisitorIdWithTimeout` is gone.
+- Sleep timer: Kick's player listener overrides `onPlayWhenReadyChanged` itself now (it tracks a resume at the
+  live edge), so the hand-over to `KickPlayer.onPlayWhenReady` goes at the start of that method instead of into a
+  method the patch adds; a version without the override still gets the added method.
+- Mute live ads: `MediaTailorAdEventPayload.getDuration()` is the VAST duration text now and the seconds are
+  `getDurationInSeconds()`. The bridge used to call `getDuration()D`, which no longer exists and would have failed
+  when an ad event arrived; the patch picks the getter that returns a double and fails at patch time without one.
+  `PlayerProbe` found this.
+
 ## Second batch
 
 Each entry says what Kick does, what the patch changes and how it was checked. Hermes

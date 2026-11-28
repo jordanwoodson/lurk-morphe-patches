@@ -153,24 +153,21 @@ val disableAnalyticsPatch = bytecodePatch(
 
         // FingerprintJS Pro: Kick fingerprints the device through its own proxy on kick.com when a signed-in session
         // starts (tagged with the user ID and username, cached for a day) and for sign-up and age assurance, which
-        // send the request ID to Kick. Blocked, the request fails the way the SDK reports a network error. Both entry
-        // points keep the promise in p4 after seven locals: copy it low.
-        listOf(FingerprintDataFingerprint to "FingerprintJS visitor data", FingerprintIdFingerprint to "FingerprintJS visitor ID")
-            .forEach { (fingerprint, description) ->
-                fingerprint.located(description, description.lowercase().replace(' ', '_')).apply {
-                    requireLocals(3)
-                    addInstructionsWithLabels(0, """
-                        invoke-static { }, $PRIVACY->blockFingerprint()Z
-                        move-result v0
-                        if-eqz v0, :lurk_fpjs
-                        move-object/from16 v0, p4
-                        const-string v1, "Error: "
-                        const-string v2, "NetworkError"
-                        invoke-interface { v0, v1, v2 }, $REACT_PROMISE->reject(Ljava/lang/String;Ljava/lang/String;)V
-                        return-void
-                    """, ExternalLabel("lurk_fpjs", getInstruction(0)))
-                }
-            }
+        // send the request ID to Kick. Blocked, the request fails the way the module reports the SDK's network error. Its
+        // one entry point, getVisitorData, keeps the promise in p4 after seven locals: copy it low.
+        FingerprintDataFingerprint.located("FingerprintJS visitor data", "fingerprintjs_visitor_data").apply {
+            requireLocals(3)
+            addInstructionsWithLabels(0, """
+                invoke-static { }, $PRIVACY->blockFingerprint()Z
+                move-result v0
+                if-eqz v0, :lurk_fpjs
+                move-object/from16 v0, p4
+                const-string v1, "network_error"
+                const-string v2, "Network error"
+                invoke-interface { v0, v1, v2 }, $REACT_PROMISE->reject(Ljava/lang/String;Ljava/lang/String;)V
+                return-void
+            """, ExternalLabel("lurk_fpjs", getInstruction(0)))
+        }
 
         kickSettings.add(
             SwitchSetting(KEY, "Disable analytics",

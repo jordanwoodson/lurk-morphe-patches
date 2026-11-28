@@ -883,7 +883,7 @@ internal class HermesBundle(input: ByteArray) {
     }
 
     companion object {
-        const val SOURCE_SHA256 = "4ae9cac4c0e34af521cf53669c171ca2585e2eb7b15b009a493a17160f444be7"
+        const val SOURCE_SHA256 = "c9632107fdffd75b7e99fd4df4d76e1b0fdd95fc14632262c022763f78bd8db3"
 
         /** [HermesEdit.functionId] of an edit outside function bytecode: a literal value or a string. */
         const val DATA = -1
