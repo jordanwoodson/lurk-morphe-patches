@@ -19,10 +19,10 @@ import io.github.jordanwoodson.patches.rumble.shared.toStringGetter
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.compose.calls
 import io.github.jordanwoodson.patches.shared.compose.mutableTwin
-import io.github.jordanwoodson.patches.shared.compose.sourceOf
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.sourceOf
 
 private const val KEY = "chat_timestamps"
 
