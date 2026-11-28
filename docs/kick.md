@@ -380,6 +380,26 @@ Hermes bytecode 99, same compiler), `bin/verify-hooks`, `bin/test-kick` and the 
   when an ad event arrived; the patch picks the getter that returns a double and fails at patch time without one.
   `PlayerProbe` found this.
 
+### The space above a VOD (issue #106, not patched)
+
+[Issue #106](https://github.com/jordanwoodson/lurk-morphe-patches/issues/106) shows a VOD on 40.35.4 whose video
+starts one status-bar height lower than a live stream's on the same phone. It didn't reproduce on 40.35.7 on the
+emulator (Android 16, a 136 px cutout inset, signed out), so nothing was patched. What the screens do:
+
+- The stream, VOD and clip routes have the same stack options, and `PlayerStreamScreen` and `VODScreen` both draw
+  inside `PlayerScreenManager`. Its animated style (`PlayerScreenManagerTsx1`, readable in the bundle as a worklet's
+  source) is the only space above the video: `paddingTop: screenMeasures.top`. `PlayerVideoManager` below it is
+  16:9 in portrait. The stream screen has one more child between the two, `StreamEventHeader`; the VOD screen has
+  none.
+- `screenMeasures` is react-native-safe-area-context's insets and frame (`InsetsUpdater`), turned to match the
+  orientation Kick's own store believes in (`InsetsSharedValueUpdater`: when the two disagree it shifts the edges).
+- On the emulator the video started at y=136 on a live stream and on a VOD alike: opened from a channel's Videos
+  tab, after landscape and back, and with Fill screen, Show video stats and Player gestures on.
+- Once, after Lurk's Restart Kick with a link opened while Kick was still starting, the stream screen drew in
+  portrait with the landscape insets (no space above the video, 136 px to its left) and stayed that way: the
+  transposed insets can go stale. That a stale inset is also what the issue shows is a guess; a fix would need the
+  reporter's phone model, Android version and whether it still happens on 40.35.7.
+
 ## Second batch
 
 Each entry says what Kick does, what the patch changes and how it was checked. Hermes
