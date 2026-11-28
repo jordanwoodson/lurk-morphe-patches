@@ -1743,7 +1743,11 @@ hands the gesture-bar inset to the screen, or hides the bar's labels. Its *Hide 
 button* and *Hide Activity button* switches (off by default, issue 78) hide those menu items in every bar of the
 group and the rail beside it, the way Twitch itself hides the Create slot (`findItem(...).setVisible(false)`), and
 the round `custom_create_bottom_nav_button` over that slot. Twitch shows the button and slot again when its own
-state changes, so the same pass runs after every layout of the group. Home and Profile can't be hidden: Profile
+state changes, so the same pass runs after every layout pass of the group's window: one listener per group, which
+holds the group weakly, leaves the window when the group does and returns with it, does nothing while no switch
+is on, and looks the resource IDs and each view class's `getMenu` up once (`tests/twitch/test_layout.py`; the
+listener used to stay on the window for good, keep a rebuilt main screen alive and repeat the lookups on every
+pass). Home and Profile can't be hidden: Profile
 leads to Lurk settings. Verified on the emulator, signed out: with all three on, the bar showed Home and Log In
 only, also after opening a channel and coming back.
 
