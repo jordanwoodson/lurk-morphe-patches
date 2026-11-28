@@ -56,8 +56,10 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * that has no tap action of its own; GIFs and links keep theirs, and so do Twitch emotes while an account is
  * signed in (Twitch opens its emote card for them, and only then). The names and sources come from what the line
  * and Lurk's caches already hold: the code under an emote, Twitch's badge registry (set and version), and the
- * third-party emote and badge lists. Opening the sheet loads one larger copy of the image from the host the chat
- * image came from.
+ * third-party emote and badge lists. For a third-party image, opening the sheet loads one larger copy from the
+ * service's CDN (as Lurk, like the lists). Twitch's own emotes and badges are never fetched by Lurk: a request
+ * outside Twitch's image loader, under Lurk's name, would tell Twitch the app is patched. The sheet shows them as
+ * the chat line drew them, enlarged.
  */
 @SuppressWarnings("unused")
 public final class TwitchChatInfo {
@@ -157,7 +159,8 @@ public final class TwitchChatInfo {
                     flags |= Spanned.SPAN_PRIORITY;
                 }
                 if (out == null) out = new SpannableString(text);
-                out.setSpan(new InfoSpan(badge, spanned.subSequence(start, end).toString(), url), start, end, flags);
+                out.setSpan(new InfoSpan(badge, spanned.subSequence(start, end).toString(), url, image.getDrawable()),
+                        start, end, flags);
             }
             return out != null ? out : text;
         } catch (RuntimeException e) {
@@ -199,17 +202,20 @@ public final class TwitchChatInfo {
         final boolean badge;
         final String name;
         final String url;
+        /** The image as the line draws it (Twitch's placeholder drawable, which the line holds anyway). */
+        final Drawable shown;
 
-        InfoSpan(boolean badge, String name, String url) {
+        InfoSpan(boolean badge, String name, String url, Drawable shown) {
             this.badge = badge;
             this.name = name;
             this.url = url;
+            this.shown = shown;
         }
 
         @Override
         public void onClick(View widget) {
             try {
-                if (widget != null && enabled()) show(widget.getContext(), describe(badge, name, url));
+                if (widget != null && enabled()) show(widget.getContext(), describe(badge, name, url), shown);
             } catch (RuntimeException e) {
                 fail(e);
             }
@@ -369,6 +375,10 @@ public final class TwitchChatInfo {
     private static final Colors LIGHT = new Colors(0xFFFFFFFF, 0xFF0E0E10, 0xFF53535F, 0xFFDEDEE3, 0x1A000000);
 
     static void show(Context context, Info info) {
+        show(context, info, null);
+    }
+
+    static void show(Context context, Info info, Drawable shown) {
         Activity activity = TwitchContext.activity(context);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean dark = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
@@ -455,7 +465,13 @@ public final class TwitchChatInfo {
             window.setWindowAnimations(android.R.style.Animation_InputMethod);
         }
         dialog.show();
-        load(info.image, image, dialog);
+        if (fetchable(info.image)) {
+            load(info.image, image, dialog);
+        } else {
+            // Twitch's own image, or one from a host no list named: no request, the line's own picture.
+            Drawable still = snapshot(activity, shown);
+            if (still != null) image.setImageDrawable(still);
+        }
         Logger.d("chat info: " + info.kind + " " + info.name);
     }
 
@@ -488,6 +504,33 @@ public final class TwitchChatInfo {
         }
     }
 
+    /**
+     * Whether Lurk may load {@code url} itself: an image made on the device (a pronoun badge), or one on a
+     * third-party emote CDN or at an address a badge list named. Never Twitch's hosts.
+     */
+    static boolean fetchable(String url) {
+        return url != null && (url.startsWith("data:") || TwitchImageCache.wants(url));
+    }
+
+    /** A still copy of {@code shown} at the size the chat line draws it; the sheet's image view enlarges it. */
+    private static Drawable snapshot(Context context, Drawable shown) {
+        try {
+            if (shown == null) return null;
+            android.graphics.Rect bounds = shown.getBounds();
+            int width = bounds.width();
+            int height = bounds.height();
+            if (width <= 0 || height <= 0 || width > 1024 || height > 1024) return null;
+            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            canvas.translate(-bounds.left, -bounds.top);
+            shown.draw(canvas);
+            return new BitmapDrawable(context.getResources(), bitmap);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Logger.d("chat info: no copy of the line's image: " + e);
+            return null;
+        }
+    }
+
     /** Loads a larger copy of {@code url} in the background into {@code view}, while the sheet is up. */
     private static void load(String url, ImageView view, Dialog dialog) {
         Handler main = new Handler(Looper.getMainLooper());
@@ -514,11 +557,11 @@ public final class TwitchChatInfo {
                 return comma < 0 || !url.substring(0, comma).endsWith(";base64") ? null
                         : Base64.decode(url.substring(comma + 1), Base64.DEFAULT);
             }
-            if (!url.startsWith("https://")) return null;
+            // Only what the image cache keeps: the third-party CDNs and the addresses the badge lists named.
+            if (!TwitchImageCache.wants(url)) return null;
             byte[] cached = TwitchImageCache.get(url);
             if (cached != null) return cached;
             byte[] loaded = TwitchThirdParty.getBytes(url, MAX_IMAGE_BYTES);
-            // Kept for next time when it is a third-party image; Twitch's own are left to Twitch.
             TwitchImageCache.put(url, loaded);
             return loaded;
         } catch (Exception e) {

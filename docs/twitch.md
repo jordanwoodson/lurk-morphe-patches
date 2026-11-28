@@ -1685,9 +1685,14 @@ key's `BadgeKey(setId=…, version=…)` toString is checked at patch time and p
 Twitch's own where it's known ("1-Year Subscriber", "Tier 3 6-Month Subscriber", "cheer 1000", "50 Gift Subs",
 "Prime Gaming", "Verified"), else the set ID in words. Third-party emotes are found in Lurk's cached lists by the ID
 in their CDN URL, preferring the channel whose chat is open, then any channel, then the global list; third-party
-badges and pronouns by their image URL. Opening the sheet loads one larger copy of the image (Twitch 3.0, 7TV 4x,
-BetterTTV 3x, FrankerFaceZ 4, falling back to the chat's URL) from the host the chat image came from, at most 4 MB,
-decoded with `ImageDecoder` so animated emotes move; nothing else is sent.
+badges and pronouns by their image URL. For a third-party image, opening the sheet loads one larger copy (7TV 4x,
+BetterTTV 3x, FrankerFaceZ 4, falling back to the chat's URL) from the service's CDN or the address its badge list
+named, at most 4 MB, decoded with `ImageDecoder` so animated emotes move; nothing else is sent. Twitch's own
+emotes and badges are not fetched: the sheet shows a still copy of the image as the chat line drew it, enlarged
+(so less sharp than a 3.0 image, and not animated). Lurk used to fetch them from `static-cdn.jtvnw.net` with its
+own user agent, which told Twitch's CDN on every tap that the app is patched; a badge on any other host was
+fetched the same way. `TwitchChatInfo.fetchable` now allows only what the image cache keeps (the three emote
+CDNs and the exact addresses the badge lists named) and images made on the device.
 
 React Native chat is unchanged: its emotes have their own `onPressEmote` callbacks and no native spans.
 `bin/test-twitch-chat-style` (`ChatStyleArtProbe`) runs the real line builder with a Twitch badge view model and
