@@ -1,3 +1,11 @@
+## [1.23.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.22.0...v1.23.0) (2026-11-28)
+
+### Shared
+
+#### ✨ New Features
+
+* Lurk settings has a Star Lurk on GitHub row ([4e0ee23](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4e0ee2368a74003221b973b014a1c0160372452e))
+
 ## [1.23.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.22.0...v1.23.0-dev.1) (2026-11-28)
 
 ### Shared
