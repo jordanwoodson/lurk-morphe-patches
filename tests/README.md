@@ -25,7 +25,9 @@ Hermes compilers (`mise install`). `JAVA_HOME` selects the JDK, `CHROME` the bro
 `MORPHE_WORK` where fixtures and generated files go (default `~/build/lurk-morphe-patches`); fixtures
 are removed afterwards on Linux and kept on macOS for a look. `bin/test-host` runs every registered
 check even after one fails, then exits nonzero if any did. A missing dependency fails the checks that
-need it rather than skipping them.
+need it rather than skipping them. A check that had nothing to check exits 77: the gate names it in its
+last line as having checked nothing instead of counting it as passed (only the fingerprint-string rule
+can, on a machine with neither an APK nor a committed list).
 
 | Check | What it covers |
 |---|---|
@@ -47,15 +49,17 @@ need it rather than skipping them.
 | `tests/rumble/test_video_stats.py` | Rumble's *Show video stats* text from Media3-shaped format logs and decoder counters: live and VOD renditions, missing values, and keys the panel skips not running into the ones it shows; where the panel starts in a frame Fill screen zoomed past its player view. |
 | `tests/kick/verify_player.py` | Kick's player decisions: mobile-data quality ceiling, normal latency, background audio and automatic picture-in-picture, Fill screen. |
 | `tests/kick/verify_privacy.py` | Kick's privacy helper. |
+| `tests/kick/verify_sources.py` | The Kick patch sources: every patch that edits Kick's JavaScript says in its description that it turns off Kick's over-the-air updates, and none spells the app version. |
 | `tests/kick/test_touch.py` | Kick's player touches on a window double: which touches *Player gestures* takes (landscape, the video's left and right, past the touch slop) and which stay Kick's, the volume and brightness they set, and the brightness handed back in portrait; *Refresh stream*'s long press, with the patch-time bridges swapped for recorders (one reload and one cancel, a video seeking back, and what stays Kick's). |
 | `tests/kick/test_http.py` | Kick's OkHttp interceptor on OkHttp doubles: *Anonymous chat* refusing message, reply and celebration posts with one toast that says why (issue 110), everything else passing without one, and 7TV's read of channel responses. |
 | `tests/kick/test_chat_page.py` | Lurk's Kick chat page script in headless Chrome, with every request answered by the test. |
+| `tests/kick/test_chat_parity.py` | Kick's *Chat keywords* and *Chat timestamps* against Twitch's for the same inputs: the production keyword filters on the JVM, the chat page scripts in Node. |
 | `tests/kick/test_compiled_bundle.py` | Kick's runtime code compiled with both pinned Hermes compilers, and the chat composer and page lifecycle scripts (the composer one also checks that no 7TV emote leaves in a request as a Kick emote). |
-| `tests/test_release.py` | The release script on local Git fixtures, without GitHub or a build: recovering unpublished releases (also when the other branch's release commit is newer), the stable backmerge, generated files, release notes and the host gate itself. |
-| `tests/test_patch.py` | `bin/patch` staging and cleanup with a stand-in for Morphe, `bin/bump`'s sorting of failures, the version-literal scanner and the smali-import scanner. |
+| `tests/test_release.py` | The release script on local Git fixtures, without GitHub or a build: recovering unpublished releases (also when the other branch's release commit is newer), the stable backmerge, a squashed or rebased dev merge refused and repaired, version bumps and reverts as releases, subjects that are no conventional commits, generated files, release notes and the host gate itself (failed and skipped checks). |
+| `tests/test_patch.py` | `bin/patch` staging and cleanup with a stand-in for Morphe, `bin/bump`'s sorting of failures and its search for names the probes pin, the expected-hooks lists and their two-way check, the fingerprint-string rule with and without an APK, the version-literal scanner and the smali-import scanner. |
 | `tests/verify_version_literals.py` | No app version in a string literal under `patches/src` outside `shared/Constants.kt`. |
 | `tests/verify_smali_imports.py` | No patch imports Morphe's own `addInstruction(s)`, `addInstructionsWithLabels`, `replaceInstruction` or smali compiler: they drop a line they reject without an error, and `patches/shared/Smali.kt` has the checked versions. |
-| `tests/verify_fingerprint_strings.py` | Every literal in a fingerprint's `strings = listOf(...)` is a whole dex string of the stored APK of each target version, since Morphe Patcher 2.0 compares them exactly. Skips an app whose target APK isn't in `apks/` (so it checks nothing in CI). |
+| `tests/verify_fingerprint_strings.py` | Every literal in a fingerprint's `strings = listOf(...)` is a whole dex string of each target version, since Morphe Patcher 2.0 compares them exactly. With the APK in `apks/` it reads the dex; without it (CI) it requires every string to be in `tests/<app>/fingerprint-strings.json`, the strings verified when someone with the APK last ran it with `--update`. An app with neither is reported as not checked. |
 
 The JVM checks compile the production extension classes unchanged and replace only the Android
 boundary (context, preferences, HTTP, UI) with small doubles, so they test the code that ships.
@@ -65,6 +69,13 @@ and needs no APK, Android SDK, device or network. Compile the extension code it 
 copying it, write generated files under `$MORPHE_WORK`, bound every wait, and add the script to the
 `checks` list in `bin/test-host`. `tests/test_release.py` verifies that every registered check can
 fail the gate.
+
+**Fingerprint strings.** After adding or changing a string in a fingerprint's `strings = listOf(...)`,
+run `python3 tests/verify_fingerprint_strings.py --update` with the app's target APK stored and commit
+`tests/<app>/fingerprint-strings.json` with the change. The file is what CI checks the sources against,
+since it has no APK; the gate fails on a string the file lacks, on either kind of machine. Removing a
+fingerprint needs no update. Rumble has no file yet: its target version's APK wasn't at hand when the
+files were introduced, so its strings are checked only where that APK is stored.
 
 Before building a release, `release.py` runs the `bin/test-host` of the exact commit it releases,
 including an older commit it rebuilds to recover a release that didn't publish. A missing or failing
@@ -76,9 +87,11 @@ These need a patched APK, decoded output or a Hermes bundle. Each script's docst
 they honor `MORPHE_WORK` and `JAVA_HOME`. Decode a patched APK for them with
 `java -jar tools/apktool_*.jar d -f -p "$MORPHE_WORK/apktool-framework" -o <dir> <patched.apk>`.
 
-- `bin/verify-hooks <app> <patched.apk>` checks that app code calls every extension method listed in
-  `tests/<app>/expected-hooks.txt` (the last word of each line, so Rumble's setting keys before it are
-  skipped), through `tests/verify_extension_calls.py`, and then, through
+- `bin/verify-hooks <app> <patched.apk>` checks the APK against `tests/<app>/expected-hooks.txt` in both
+  directions, through `tests/verify_extension_calls.py --expected`: app code calls every listed hook whose
+  patch the APK has (the hook's setting key is in the APK's settings registry; Twitch and Kick group the
+  hooks under `# always` and `# if <key> ...` lines, Rumble writes the keys before each hook), and app code
+  calls no extension method the list doesn't have, so a hook can't be added without being listed. Then, through
   `tests/verify_branch_targets.py`, that every branch of every hooked method lands on an instruction.
   Run it after adding a hook or patching a new app version: Morphe can drop an injected call without an
   error, and a snippet with a label of its own added through plain `addInstructions` at an index other

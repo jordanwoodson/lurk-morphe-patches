@@ -159,7 +159,9 @@ otherwise, so a new app version fails to patch instead of patching the wrong met
 fingerprint's `strings` whole, never a prefix: Morphe Patcher 2.0 compares them exactly whenever a bundle built
 for it is in the same run (Morphe Manager 2.x with Morphe Patches selected), even though Lurk's bundle and
 Morphe Desktop 1.18 still match a part. `tests/verify_fingerprint_strings.py` (in `bin/test-host`) checks them
-against the stored APK of each target version. See the patcher docs in
+against the stored APK of each target version, and in CI, which has no APK, against the strings recorded in
+`tests/<app>/fingerprint-strings.json`: after adding or changing a fingerprint string, run it with `--update`
+and commit that file with the change. See the patcher docs in
 `$MORPHE_WORK/refs/morphe-patcher/docs/` (after `bin/refs`) and the
 [fingerprinting guide](https://github.com/MorpheApp/morphe-patcher/blob/main/docs/2_2_1_fingerprinting.md).
 
@@ -228,8 +230,9 @@ relies on:
   named class or one it inherits from, static or not as the instruction needs. A bridge to something the
   new app version dropped fails the patch instead of throwing `NoSuchMethodError` in the app.
 - **Expected hooks**: each app's `tests/<app>/expected-hooks.txt` lists the extension methods its
-  patches call (`Class.method`, `#` comments). Add new hooks to it; `bin/verify-hooks` checks a
-  patched APK against it.
+  patches call (`Class.method`, `#` comments), under the setting key of the patch that injects them. Add
+  new hooks to it; `bin/verify-hooks` checks a patched APK against it both ways: every listed hook of an
+  included patch is called, and no extension method is called that the list doesn't have.
 - **Locators**: each app's match helper (`twitchMatch`, `kickMatch`, Rumble's `single`) records the
   method a fingerprint matched as `<app>.match.<name>`: a named fingerprint object's name without
   "Fingerprint" in snake case (`rumble.match.count_formatter`), a composable's name, or for a fingerprint
@@ -259,7 +262,8 @@ It honors `JAVA_HOME`, `CHROME` and `MORPHE_WORK`, runs all registered checks an
 Both PR builds and release jobs require it before building or publishing. The suite runs the
 extension's Twitch, Kick, Rumble and shared helpers on the JVM against small Android doubles, the
 offline Kick chat page in headless Chrome, the Hermes compilers, the release script on local Git
-fixtures, the patch tooling and the version-literal rule. See [tests/README.md](../tests/README.md)
+fixtures, the patch tooling, and the source rules: no version literal outside `Constants.kt`, whole
+fingerprint strings, Kick's update notice. See [tests/README.md](../tests/README.md)
 for what each check covers and how to register another one.
 
 Before each release build, `release.py` reruns the selected source's host gate after checkout,
@@ -302,11 +306,13 @@ bash bin/test-twitch-privacy "$MORPHE_WORK/out/twitch-31.8.0-patched.apk"
   stubs and run it on the JVM. Each docstring gives the usage. They honor `MORPHE_WORK` and
   `JAVA_HOME`.
 - `bin/verify-hooks <app> <patched.apk>` checks that app code calls every extension method listed in
-  `tests/<app>/expected-hooks.txt` (one `Class.method` per line, after Rumble's setting keys; `#` starts a
-  comment), through
-  `tests/verify_extension_calls.py <patched.apk> Class.method ...`, which also takes names directly.
-  Run it after adding a hook or patching a new app version: an injected call can vanish without an
-  error (see [Writing a patch](#writing-a-patch)). Add the hook to the app's list in the same change.
+  `tests/<app>/expected-hooks.txt` whose patch the APK has, and that it calls no extension method the list
+  doesn't have, through `tests/verify_extension_calls.py <patched.apk> --expected <list>` (which also takes
+  `Class.method` names directly). The list has one `Class.method` per line: in groups headed `# always` or
+  `# if <setting key> ...` for Twitch and Kick, after its setting keys for Rumble; other `#` lines are
+  comments. Run it after adding a hook or patching a new app version: an injected call can vanish without an
+  error (see [Writing a patch](#writing-a-patch)). Add the hook to the app's list in the same change; on a
+  build with every patch (`bin/bump` makes one) a hook that is missing from the list fails the check.
   Both need `ANDROID_HOME` for `dexdump`.
 - `bin/decompile <app>` decodes the stock APK; decode a patched one the same way for the Python
   checks: `java -jar tools/apktool_*.jar d -f -p "$MORPHE_WORK/apktool-framework" -o <dir> <patched.apk>`.

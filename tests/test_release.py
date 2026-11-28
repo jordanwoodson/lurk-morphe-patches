@@ -853,14 +853,23 @@ class HostGateTests(unittest.TestCase):
         try:
             python = fixture / "python3"
             python.write_text('#!/bin/bash\nprintf "%s\\n" "$1" >> "$CHECK_LOG"\n'
+                              '[[ "$1" != "$SKIP_CHECK" ]] || exit 77\n'
                               '[[ "$1" != "$FAIL_CHECK" ]]\n')
             python.chmod(0o755)
             log = fixture / "checks.log"
             env = {**os.environ, "PATH": f"{fixture}:{os.environ['PATH']}", "CHECK_LOG": str(log),
-                   "FAIL_CHECK": ""}
+                   "FAIL_CHECK": "", "SKIP_CHECK": ""}
             result = subprocess.run(["bash", str(REPO / "bin/test-host")], env=env, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr.decode())
             checks = log.read_text().splitlines()
+            self.assertIn(f"All {len(checks)} host checks passed", result.stderr.decode())
+            # A check that had nothing to check (exit 77) is named as such, not counted as passed.
+            result = subprocess.run(["bash", str(REPO / "bin/test-host")], env={**env, "SKIP_CHECK": checks[0]},
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            self.assertIn(f"{len(checks) - 1} of {len(checks)} host checks passed; 1 checked nothing", result.stderr.decode())
+            self.assertNotIn("All ", result.stderr.decode())
+            log.write_text("")
             self.assertGreaterEqual(len(checks), 6)
             self.assertIn(str(REPO / "tests/test_release.py"), checks)
             for check in checks:

@@ -106,8 +106,14 @@ the test probes and how releases work. Read it first, then:
   (`tests/verify_smali_imports.py` checks the imports). Name a parameter with
   `argumentRegister(i)` rather than a literal `pN`, which means another parameter once R8 makes
   the method static. List each new hook in
-  `tests/<app>/expected-hooks.txt` (`Class.method`, one per line); `bin/verify-hooks` checks
-  that a patched APK calls every one.
+  `tests/<app>/expected-hooks.txt` (`Class.method`, one per line, under your patch's setting
+  key); `bin/verify-hooks` checks that a patched APK calls every one, and fails on an extension
+  method the app calls that the list doesn't have.
+- **Give fingerprint strings whole.** Each string in a fingerprint's `strings = listOf(...)` is a
+  complete string of the app's dex, never a prefix: Morphe Patcher 2.0 compares them exactly.
+  After adding or changing one, run `python3 tests/verify_fingerprint_strings.py --update` (it
+  reads the app's stored APK) and commit `tests/<app>/fingerprint-strings.json` with your change:
+  the build has no APK and checks your strings against that file.
 - **Record what you matched.** The apps' match helpers (`twitchMatch`, `kickMatch`, Rumble's
   `single`) record the method a fingerprint matched as `<app>.match.<fingerprint>`. When a patch
   finds an obfuscated class or method any other way, record

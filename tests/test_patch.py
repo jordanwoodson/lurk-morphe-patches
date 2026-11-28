@@ -7,8 +7,11 @@ Also covers bin/bump's sorting of patch failures, the version-literal scanner an
 """
 from __future__ import annotations
 
+import collections
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -17,6 +20,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
+import zipfile
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -236,6 +241,181 @@ class BumpSummaryTests(unittest.TestCase):
         lines, broken = self.bump.summary("kick", "41.0.0", None)
         self.assertTrue(broken)
         self.assertIn("no result file", lines[0])
+
+
+class HookListTests(unittest.TestCase):
+    """tests/verify_extension_calls.py --expected: the list's layouts, and the check in both directions."""
+
+    LIST = ("# Comment before any group: these are always expected.\n"
+            "Settings.init\n"
+            "\n# if optional:shared-helper\n# A comment inside a group.\nSettings.isEnabled\n"
+            "\n# if sleep_timer other_key\nPlayer.onStop\n"
+            "\n# if asset:assets/lurk-hermes.json\nBundle.prepare\n"
+            "\n# always\nSettings.openAction\n"
+            "hide_shorts|hide_tipping  Interface.buttons  # keyed line\n"
+            "*  Settings.getInt\n")
+
+    def setUp(self):
+        self.check = load("lurk_extension_calls", "tests/verify_extension_calls.py")
+        scratch = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "patch-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.dir = Path(tempfile.mkdtemp(prefix="hooks-", dir=scratch))
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.list = self.dir / "expected-hooks.txt"
+        self.list.write_text(self.LIST)
+
+    def run_check(self, called, keys, files=()):
+        """The check's output and failure text for an APK with these calls, setting keys and files."""
+        apk = self.dir / "app.apk"
+        with zipfile.ZipFile(apk, "w") as archive:
+            for name in files:
+                archive.writestr(name, "")
+        counted = collections.Counter({tuple(name.split(".")): 1 for name in called})
+        output = io.StringIO()
+        with unittest.mock.patch.object(self.check, "calls", return_value=(counted, {})), \
+                unittest.mock.patch.object(self.check, "registry_keys", return_value=set(keys)), \
+                contextlib.redirect_stdout(output):
+            try:
+                self.check.check_expected(str(apk), str(self.list))
+                failure = ""
+            except SystemExit as error:
+                failure = str(error)
+        return output.getvalue(), failure
+
+    def test_both_layouts_parse_with_their_conditions(self):
+        self.assertEqual(self.check.listed_hooks(self.list), [
+            (None, "Settings.init"), (["optional:shared-helper"], "Settings.isEnabled"),
+            (["sleep_timer", "other_key"], "Player.onStop"), (["asset:assets/lurk-hermes.json"], "Bundle.prepare"),
+            (None, "Settings.openAction"), (["hide_shorts", "hide_tipping"], "Interface.buttons"),
+            (None, "Settings.getInt")])
+
+    def test_only_the_hooks_of_included_patches_are_required(self):
+        always = ["Settings.init", "Settings.openAction", "Settings.getInt"]
+        text, failure = self.run_check(always, keys={"debug_logging"})
+        self.assertEqual(failure, "", text)
+        self.assertIn("3 of the 7 hooks", text)
+        text, failure = self.run_check(always, keys={"sleep_timer", "hide_tipping"}, files=["assets/lurk-hermes.json"])
+        self.assertEqual(failure, "FAIL: never called from app code: Player.onStop, Bundle.prepare, Interface.buttons")
+        # An optional hook is never required, and known when it is called.
+        text, failure = self.run_check(always + ["Settings.isEnabled"], keys={"debug_logging"})
+        self.assertEqual(failure, "", text)
+
+    def test_a_called_extension_method_that_is_not_listed_fails(self):
+        text, failure = self.run_check(["Settings.init", "Settings.openAction", "Settings.getInt", "Player.newHook"],
+                                       keys={"debug_logging"})
+        self.assertIn("called from app code but not in expected-hooks.txt", failure)
+        self.assertIn("Player.newHook", failure)
+        self.assertIn("Player.newHook  (not listed)", text)
+
+    def test_an_apk_without_the_settings_registry_is_refused(self):
+        _, failure = self.run_check(["Settings.init"], keys=set())
+        self.assertIn("no Lurk settings registry", failure)
+
+    def test_the_apps_lists_parse(self):
+        for app in ("twitch", "kick", "rumble"):
+            hooks = self.check.listed_hooks(REPO / "tests" / app / "expected-hooks.txt")
+            self.assertGreater(len(hooks), 20, app)
+
+
+class FingerprintStringTests(unittest.TestCase):
+    """tests/verify_fingerprint_strings.py with and without the app's APK, on a small source tree."""
+
+    def setUp(self):
+        self.check = load("lurk_fingerprint_strings", "tests/verify_fingerprint_strings.py")
+        scratch = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "patch-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.root = Path(tempfile.mkdtemp(prefix="strings-", dir=scratch))
+        self.addCleanup(shutil.rmtree, self.root)
+        self.app = self.root / "patches/src/main/kotlin/io/github/jordanwoodson/patches/app"
+        (self.app / "shared").mkdir(parents=True)
+        (self.root / "tests/app").mkdir(parents=True)
+        self.target("1.0.0")
+        self.fingerprint("whole string", "another one")
+        self.dex = {"1.0.0": {"whole string", "another one", "a longer label", "third"}}  # version: its dex strings
+        self.check.ROOT = self.root
+        self.check.PATCHES = self.app.parent
+        self.check.stored = lambda app, version: Path(version) if version in self.dex else None
+        self.check.dex_strings = lambda path: self.dex[path.name]
+
+    def target(self, version):
+        (self.app / "shared/Constants.kt").write_text(f'val targets = listOf(AppTarget(version = "{version}"))\n')
+
+    def fingerprint(self, *strings):
+        quoted = ", ".join(f'"{s}"' for s in strings)
+        (self.app / "Fingerprints.kt").write_text(f"val F = Fingerprint(strings = listOf({quoted}))\n")
+
+    def run_check(self, *args):
+        output = io.StringIO()
+        with unittest.mock.patch.object(sys, "argv", ["verify_fingerprint_strings.py", *args]), \
+                contextlib.redirect_stdout(output):
+            status = self.check.main()
+        return status, output.getvalue()
+
+    def test_strings_are_checked_against_the_stored_apk(self):
+        status, text = self.run_check()
+        self.assertEqual(status, 0, text)
+        self.assertIn("1 against the stored APK (app 1.0.0)", text)
+        self.fingerprint("whole string", "a longer")
+        status, text = self.run_check()
+        self.assertEqual(status, 1)
+        self.assertIn("'a longer' is only part of 1 string", text)
+
+    def test_nothing_checked_is_a_skip_and_not_a_pass(self):
+        self.dex.clear()
+        status, text = self.run_check()
+        self.assertEqual(status, 77)
+        self.assertIn("SKIPPED app 1.0.0", text)
+        self.assertIn("SKIPPED: no fingerprint string was checked", text)
+        self.assertNotIn("PASS", text)
+
+    def test_the_committed_list_stands_in_for_the_apk_and_fails_on_a_string_it_lacks(self):
+        status, text = self.run_check("--update")
+        self.assertEqual(status, 0, text)
+        listed = json.loads((self.root / "tests/app/fingerprint-strings.json").read_text())["versions"]
+        self.assertEqual(listed, {"1.0.0": ["another one", "whole string"]})
+        dex, self.dex = self.dex, {}  # as in CI: no APK
+        status, text = self.run_check()
+        self.assertEqual(status, 0, text)
+        self.assertIn("1 against the committed list (app 1.0.0)", text)
+        # A string nobody verified against the app fails without the APK, also when it would be a whole one.
+        self.fingerprint("whole string", "third")
+        status, text = self.run_check()
+        self.assertEqual(status, 1)
+        self.assertIn("'third' isn't in tests/app/fingerprint-strings.json", text)
+        # With the APK the string is fine, but the list CI reads is behind: that fails until --update.
+        self.dex = dex
+        status, text = self.run_check()
+        self.assertEqual(status, 1)
+        self.assertIn("'third' is new to tests/app/fingerprint-strings.json", text)
+        self.assertEqual(self.run_check("--update")[0], 0)
+        self.assertEqual(self.run_check()[0], 0)
+        # Dropping a fingerprint needs no update.
+        self.fingerprint("whole string")
+        self.dex = {}
+        self.assertEqual(self.run_check()[0], 0)
+
+    def test_update_writes_nothing_for_a_string_that_is_not_whole(self):
+        self.fingerprint("a longer")
+        status, text = self.run_check("--update")
+        self.assertEqual(status, 1)
+        self.assertFalse((self.root / "tests/app/fingerprint-strings.json").exists())
+        self.assertIn("not written", text)
+
+    def test_a_list_for_another_version_than_the_target_fails_without_the_apk(self):
+        self.assertEqual(self.run_check("--update")[0], 0)
+        self.target("1.1.0")
+        status, text = self.run_check()
+        self.assertEqual(status, 1)
+        self.assertIn("is for 1.0.0, and apks/app/1.1.0 isn't stored", text)
+        # bin/bump's form: the sources against the new version's APK, the list left alone.
+        self.dex["1.1.0"] = {"whole string"}
+        status, text = self.run_check("--version", "1.1.0", "app")
+        self.assertEqual(status, 1)
+        self.assertIn("app 1.1.0: patches/src/main/kotlin/io/github/jordanwoodson/patches/app/Fingerprints.kt:1: 'another one' is in no string", text)
+        self.dex["1.1.0"].add("another one")
+        self.assertEqual(self.run_check("--version", "1.1.0", "app")[0], 0)
+        self.assertEqual(json.loads((self.root / "tests/app/fingerprint-strings.json").read_text())["versions"].keys(),
+                         {"1.0.0"})
 
 
 class VersionLiteralTests(unittest.TestCase):
