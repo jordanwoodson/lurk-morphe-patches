@@ -59,10 +59,10 @@ project. The name "Morphe" is used only to say what the patches are for (see [NO
 Lurk is tested on these APKMirror variants. Other variants of the same version may fail to patch or
 to install, so take these:
 
-- **Twitch 32.1.0**: the universal bundle (arm64-v8a, armeabi-v7a, x86 and x86_64), Android 12L+, on the
-  [32.1.0 release page](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-1-0-release/).
-- **Kick 40.35.4**: the bundle with all four architectures (arm64-v8a, armeabi-v7a, x86_64, x86), Android 12+, on the
-  [40.35.4 release page](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-4-release/).
+- **Twitch 32.2.0**: the bundle with arm64-v8a, x86_64 and x86, Android 12L+, on the
+  [32.2.0 release page](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-2-0-release/).
+- **Kick 40.35.7**: the bundle with all four architectures (arm64-v8a, armeabi-v7a, x86_64, x86), Android 12+, on the
+  [40.35.7 release page](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-7-release/).
 - **Rumble 3.22.0**: the universal bundle (all four architectures, 120-640dpi, Android 8.0+) on the
   [3.22.0 release page](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-22-0-release/).
 
@@ -403,6 +403,14 @@ patches that change the manifest (*Clone app*, *Change app name*, *Remove tracki
 nothing there, nor does the App icon choice, and the long-press and App info ways into Lurk settings are
 missing. The Lurk row inside the app still opens the settings screen, with export and import through the
 clipboard.
+
+**Why can't I sign in with Google?**
+Patching re-signs the app, and Google only hands a sign-in to an app whose signature the service
+registered with it. A patched Twitch therefore answers "we could not find an eligible Google account on
+this device", whichever patches are selected. Sign in with your username and password instead; if the
+account was made with Google and has no password, set one on the service's website first ("Trouble
+logging in?" on twitch.tv). Purchases through Google Play are refused for the same reason. A root
+(mount) install keeps the original signature, so both work there.
 
 **How do updates work?**
 A patched app can't be updated from Google Play. When Twitch, Kick or Rumble releases a new version,

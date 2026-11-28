@@ -10,6 +10,10 @@ Play's arm64-v8a xxhdpi split APKs, and checked again on APKMirror's APKM on 202
 Morphe Manager's download link for 3.22.0 doesn't reach APKMirror yet: as of 2026-11-18 Morphe's API sends it to
 apkcube.com and `bin/manager-link rumble 3.22.0` fails, so the move stays on a branch until it passes.
 
+3.24.0 (versionCode 930, APKMirror's universal APKM) needs no patch changes: `bin/bump rumble 3.24.0` applies 43 of
+43, and `bin/verify-hooks`, `bin/test-rumble` and the emulator start pass (PremiumProbe's pinned profile mapper is
+`Ve.a.t` there). `bin/manager-link rumble 3.24.0` fails the same way, so the target stays where it is.
+
 What changed from 3.21.0 to 3.22.0 for the patches:
 
 - **Video quality.** Rumble no longer keeps the quality picked in the player: `videoQualityKey`,
