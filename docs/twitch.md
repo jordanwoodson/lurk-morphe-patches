@@ -1851,6 +1851,36 @@ Subscribe): 233 px stock, 179 px compact with the title wrapped to two lines bes
 the same compact bar. Not checked: a real signed-in account, tablets, and the switch changing while a stream stays
 open (it is applied at the next layout pass; the checks restarted Twitch).
 
+### Hide chat header and input
+
+Native live chat is one layout, `chat_view_delegate`, in both orientations: a header container
+(`chat_header_container`), the leaderboard row, the messages, and under them the input container
+(`chat_message_input_view_container`: the "Login to Chat" or restriction line, the message box and the emote,
+Bits and channel points buttons). In portrait the header holds Follow and Subscribe; in the landscape chat column
+it is an 86 px bar with the title "Chat", the leaderboard button and the extensions, and the input takes another
+163 px signed out, so on the emulator's 720 px high screen 249 px of the column aren't messages (issue 111).
+
+The patch hooks the chat view delegate's constructor (found by the three container IDs it looks up) with
+`TwitchChatBars.attach`, which follows the window's layout passes while the chat is attached and, per pass,
+decides for the two containers:
+
+- *Hide landscape chat header* (`chat_hide_landscape_header`, off by default): the header, only while the
+  configuration is landscape. The leaderboard and extension buttons in it go with it; in portrait it stays.
+- *Hide chat input* (`chat_hide_input`: Off, In landscape, Always; Off by default): the input container.
+
+A hidden container gets layout height 0 and the height it had when the setting or the orientation no longer asks
+for it. Its visibility and what Twitch puts in it are never touched, so Twitch's own showing and hiding (no header
+buttons, a banned chat, the keyboard) works as before underneath. With the header and input off no layout
+parameter is written. VOD chat replay and React Native chat are other views and unchanged.
+
+Checked on the emulator, signed out, on a live channel. Both on (input In landscape): in the landscape chat column
+the header is 0 high and the input 0 high, and the messages fill the column from top to bottom (1161,0–1600,720);
+turned to portrait, the header (86 px, with Follow) and the input (163 px) are back. Input Always: no input in
+portrait either, the header stays. All off: the column is laid out as in the stock app (header 0–86, messages
+86–557, input 557–720). `tests/twitch/test_chat_bars.py` pins the same decisions and the height bookkeeping on the
+JVM. Not checked: a signed-in account (the same containers, with the message box enabled), tablets, and a setting
+changing while a stream stays open (applied at the next layout pass; the checks restarted Twitch).
+
 ### Declined
 
 These features appear in other Twitch bundles and mods but are deliberately not built:
