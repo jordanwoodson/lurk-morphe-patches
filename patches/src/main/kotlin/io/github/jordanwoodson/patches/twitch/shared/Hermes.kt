@@ -269,6 +269,65 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
         ?: fail("expected one ${pattern.toHex()} in ${function.name.ifEmpty { "anonymous function" }}")
 
     /**
+     * The offset in [function] of [pattern], hexadecimal bytes in which `??` stands for any one byte, which must occur
+     * there exactly once. For instructions whose registers the compiler renumbers from one app version to the next:
+     * the opcodes, string IDs and constants are named, the registers are read from what was found.
+     */
+    fun findWild(function: HermesFunction, pattern: String): Int = findAllWild(function, pattern).singleOrNull()
+        ?: fail("expected one $pattern in ${function.name.ifEmpty { "anonymous function" }}")
+
+    /** Every offset in [function] of [pattern] (see [findWild]), in order. */
+    fun findAllWild(function: HermesFunction, pattern: String): List<Int> {
+        val wanted = wildcards(pattern)
+        val body = function.body
+        return (0..body.size - wanted.size).filter { at ->
+            wanted.indices.all { i -> wanted[i] < 0 || (body[at + i].toInt() and 255) == wanted[i] }
+        }
+    }
+
+    /**
+     * Every function whose body has [pattern] (see [findWild]), with the offset of its one occurrence there. For
+     * closures, which have no name to select them by; the caller checks how many it expects.
+     */
+    fun functionsWith(pattern: String): List<Pair<HermesFunction, Int>> {
+        val wanted = wildcards(pattern)
+        return functions.distinctBy { it.offset }.mapNotNull { function ->
+            val body = function.body
+            if (body.size < wanted.size) return@mapNotNull null
+            var found = -1
+            for (at in 0..body.size - wanted.size) {
+                if ((body[at].toInt() and 255) != wanted[0]) continue
+                if (wanted.indices.all { i -> wanted[i] < 0 || (body[at + i].toInt() and 255) == wanted[i] }) {
+                    ensure(found < 0, "$pattern occurs twice in ${function.name.ifEmpty { "an anonymous function" }}")
+                    found = at
+                }
+            }
+            if (found < 0) null else function to found
+        }
+    }
+
+    private fun wildcards(pattern: String): List<Int> {
+        val tokens = pattern.trim().split(Regex("\\s+"))
+        ensure(tokens.isNotEmpty() && tokens.first() != "??" && tokens.all { it == "??" || it.matches(Regex("[0-9a-fA-F]{2}")) },
+            "invalid bytecode pattern $pattern")
+        return tokens.map { if (it == "??") -1 else it.toInt(16) }
+    }
+
+    /**
+     * Fails if an instruction of [function] in [from] until [to] loads a constant into [register] or moves into it:
+     * the ways the compiler reuses a number register (r0 to r2 hold tab indexes and memo slot numbers in turn).
+     */
+    fun requireConstantKept(function: HermesFunction, register: Int, from: Int, to: Int, what: String) {
+        // LoadConstUInt8, LoadConstInt, LoadConstDouble, LoadConstZero and Mov, whose first operand is the target.
+        val writers = setOf(0x8b, 0x8c, 0x8d, 0x97, 0x10)
+        val body = function.body
+        val written = decode(function).instructions.any { step ->
+            step.offset in from until to && step.opcode in writers && (body[step.offset + 1].toInt() and 255) == register
+        }
+        ensure(!written, "$what: r$register is reloaded between ${from.toString(16)} and ${to.toString(16)}")
+    }
+
+    /**
      * Like [replace], at [relative] in [function], whose bytes there must be [before]: for an instruction whose bytes
      * recur in the function, found through a longer unique pattern with [find].
      */
@@ -530,7 +589,7 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
     private fun align(offset: Int) = (offset + 3) and -4
 
     companion object {
-        const val SOURCE_SHA256 = "f3508182cc0581604ba637179d6f34e9bd93cb64c90b11d861f452930592b163"
+        const val SOURCE_SHA256 = "c846adc35d6068ca3527cbcd75bf014ea87e32f23ed1f73ba934514a13265cb1"
 
         /**
          * Byte length of each v98 instruction, by opcode, in base 36. Generated from hermes-dec 0.1.7's

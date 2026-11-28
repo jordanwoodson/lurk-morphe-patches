@@ -22,6 +22,7 @@ internal const val LAYOUT_CLASS = "Lio/github/jordanwoodson/extension/shared/twi
 // isTablet three times (the form factor; the Ultralight player's eligibility, which leaves tablets on the native
 // player; and the same check inlined in the main screen's second splash, which only phones get), is_tablet three
 // times (cast dialogs), following_drawer_use_sidebar twice (the main screen's onCreate and onConfigurationChanged).
+// The welcome screen's isTablet read isn't counted: it is skipped, see below.
 private val EXPECTED_READS = mapOf("isTablet" to 3, "is_tablet" to 3, "following_drawer_use_sidebar" to 2)
 
 @Suppress("unused")
@@ -37,9 +38,17 @@ val tabletLayoutPatch = bytecodePatch(
     execute {
         val bools = TABLET_BOOLS.associateBy { resourceId(ResourceType.BOOL, it) }
         val reads = mutableMapOf<String, Int>()
+        // The signed-out welcome screen sizes its scrolling text for a tablet's screen (40 sp, each line doubled):
+        // that depends on the real screen, so its read is left alone.
+        val welcomeText = resourceId(ResourceType.ARRAY, "welcome_exp_text_left_updated")
+        var welcomeReads = 0
         TabletBoolFingerprint.matchAll().forEach { match ->
             val method = match.method
             val code = method.implementation!!.instructions
+            if (code.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).wideLiteral == welcomeText }) {
+                welcomeReads++
+                return@forEach
+            }
             code.indices.reversed().forEach { index ->
                 val instruction = code[index]
                 val value = (instruction as? NarrowLiteralInstruction)?.wideLiteral
@@ -65,6 +74,7 @@ val tabletLayoutPatch = bytecodePatch(
             }
         }
         if (reads != EXPECTED_READS) throw PatchException("Twitch: expected tablet switch reads $EXPECTED_READS, found $reads")
+        if (welcomeReads != 1) throw PatchException("Twitch: expected one welcome screen tablet read, found $welcomeReads")
 
         twitchSettings.add(
             SwitchSetting("tablet_layout", "Tablet layout",

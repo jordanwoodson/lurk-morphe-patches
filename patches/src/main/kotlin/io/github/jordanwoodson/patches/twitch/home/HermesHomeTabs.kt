@@ -1,7 +1,9 @@
 package io.github.jordanwoodson.patches.twitch.home
 
 import app.morphe.patcher.patch.PatchException
+import io.github.jordanwoodson.patches.twitch.clips.pagerChildren
 import io.github.jordanwoodson.patches.twitch.shared.HermesBundle
+import io.github.jordanwoodson.patches.twitch.shared.HermesFunction
 import io.github.jordanwoodson.patches.twitch.shared.hex
 
 internal const val HIDE_LIVE_TAB = "hide_home_live"
@@ -97,77 +99,167 @@ private fun HermesBundle.hideLiveTabRow() {
 }
 
 /**
- * DiscoveryFeedContent's pager children: NewArray r97, 3, the Following page at 0, the Live page at 1 (0x6dd6 to
- * 0x6f8f), the Clips page at 2, then the pager's props. The Live page's code becomes a stub: the two values it leaves
- * for the Clips page (r103 = "#000000", r105 = "light"), `length -= 1`, and a jump to the Clips page, whose first
- * instruction is Hide Clips' jump to the props. The Clips page is defined at 1 (DefineOwnByIndex, which doesn't
- * need the array dense).
+ * DiscoveryFeedContent's pager children ([pagerChildren]): the Following page at 0, the Live page at 1, the Clips
+ * page at 2, then the pager's props. The Live page's code becomes a stub: the two values it leaves for the Clips page
+ * ("#000000" and "light", each in the register the Live page loads it into), `length -= 1`, and a jump to the Clips
+ * page, whose first instruction is Hide Clips' jump to the props. The Clips page is defined at 1 (DefineOwnByIndex,
+ * which doesn't need the array dense). The stub's scratch registers are the two each page writes before reading:
+ * the page's value register and the one its component is read into.
  */
 private fun HermesBundle.hideLivePage() {
     val content = function("DiscoveryFeedContent")
-    val jsxs = id8("jsxs")
-    val first = find(content, hex("08 61 03 00 5a 61 62 00 44 66 63 ff $jsxs"))
-    val second = find(content, hex("5a 61 62 01 44 66 63 ff $jsxs"))
-    val third = find(content, hex("5a 61 62 02 52 5e 61 08"))
-    val live = first + 8
-    if (live != 0x6dd6 || second != 0x6f8f || third != 0x7117) fail("pager children")
+    val pager = pagerChildren(content)
     val body = content.body
-    val black = hex("91 67") + addr32(stringId("#000000"))
-    val light = hex("90 69 ${id16("light")}")
-    if (find(content, black) !in live until second || find(content, light) !in live until second) fail("Live page values")
+    val live = pager.live
+    val second = pager.second
+    fun u8(at: Int) = body[at].toInt() and 255
+    // The Live page starts: GetByIdShort jsxs; GetByIndex value; Call2 value; GetById component, value, LiveFeedPage.
+    if (u8(live + 5) != 0x5e || u8(live + 6) != pager.value || u8(live + 9) != 0x6e || u8(live + 10) != pager.value ||
+        u8(live + 14) != 0x45 || u8(live + 16) != pager.value) fail("Live page start")
+    val array = "%02x".format(pager.array)
+    val value = "%02x".format(pager.value)
+    val component = "%02x".format(u8(live + 15))
+    // The Clips page starts the same way, so it writes both scratch registers before it reads them.
+    val clips = pager.clips
+    if (u8(clips + 5) != 0x5e || u8(clips + 6) != pager.value || u8(clips + 14) != 0x45 || u8(clips + 15) != u8(live + 15)) {
+        fail("Clips page start")
+    }
+    val blackAt = findWild(content, "91 ?? " + addr32(stringId("#000000")).joinToString(" ") { "%02x".format(it.toInt() and 255) })
+    val lightAt = findWild(content, "90 ?? ${id16("light")}")
+    if (blackAt !in live until second || lightAt !in live until second) fail("Live page values")
+    val black = body.copyOfRange(blackAt, blackAt + 6)
+    val light = body.copyOfRange(lightAt, lightAt + 4)
     val code = join(black, light,
-        hex("90 62 ${id16("length")} 5d 65 61 62 2f 65 65 60 61 62 65"), // r98 = "length"; r101 = r97[r98]; r101--; r97[r98] = r101
-        hex("af"), addr32(second + 4 - (live + 25)), // JmpLong to the Clips page (Hide Clips: to the props)
+        // value = "length"; component = array[value]; component--; array[value] = component
+        hex("90 $value ${id16("length")} 5d $component $array $value 2f $component $component 60 $array $value $component"),
+        hex("af"), addr32(clips - (live + 25)), // JmpLong to the Clips page (Hide Clips: to the props)
     )
+    if (code.size != 30) fail("pager stub size")
     replaceAt(content, HIDE_LIVE_TAB, live, body.copyOfRange(live, second), padded(code, second - live, "pager stub"),
         defaultEnabled = false)
-    replaceAt(content, HIDE_LIVE_TAB, third, hex("5a 61 62 02"), hex("58 61 62 01"), defaultEnabled = false)
+    replaceAt(content, HIDE_LIVE_TAB, pager.third, hex("5a $array $value 02"), hex("58 $array $value 01"), defaultEnabled = false)
 }
 
-/** Clips' index (2) becomes 1; Live's (1) matches nothing. */
+/**
+ * Clips' index (2) becomes 1; Live's (1) matches nothing. In DiscoveryFeedContent activeIndex has a register and an
+ * environment slot of its own, both read from the code; r0 holds 2 and r1 holds 1 where the edits need them.
+ */
 private fun HermesBundle.remapFeedIndexes() {
     val content = function("DiscoveryFeedContent")
-    // freeScrollLive = freeScroll && activeIndex === 1 (r90 is activeIndex, r1 holds 1): false.
-    replaceAt(content, HIDE_LIVE_TAB, find(content, hex("8b 01 01 17 1a 5a 01")) + 3, hex("17 1a 5a 01"),
-        hex("96 1a 96 1a"), defaultEnabled = false)
-    // clipsActive = activeIndex === 2 (r0 holds 2) ... liveActive = activeIndex === 1, with r1 = 1 loaded between.
-    // Loading r1 first makes room: clipsActive = activeIndex === 1, liveActive = false; r1 still ends up 1.
-    val active = hex("17 0c 5a 00 10 94 84 b2 06 0c 10 94 38 b2 06 89 10 94 38 37 69 1a 94 8b 01 01 17 0b 5a 01")
-    replace(content, HIDE_LIVE_TAB, active,
-        hex("8b 01 01 17 0c 5a 01 10 94 84 b2 06 0c 10 94 38 b2 06 89 10 94 38 37 69 1a 94 96 0b 96 0b"),
-        defaultEnabled = false)
-    // useState(initialIndex === 2) (the Clips page mounted) and `activeIndex !== 2`: r1 holds 1 on every path here.
-    replace(content, HIDE_LIVE_TAB, hex("17 07 19 00 6e 1a 12 1a 07"), hex("17 07 19 01 6e 1a 12 1a 07"), defaultEnabled = false)
-    replace(content, HIDE_LIVE_TAB, hex("19 36 5a 00"), hex("19 36 5a 01"), defaultEnabled = false)
+    val body = content.body
+    fun u8(at: Int) = body[at].toInt() and 255
+    fun reg(value: Int) = "%02x".format(value)
+    // clipsActive = activeIndex === 2 (r0 holds 2), a value that depends on it stored to the environment, then
+    // liveActive = activeIndex === 1 with r1 = 1 loaded in between. Loading r1 first makes room:
+    // clipsActive = activeIndex === 1, liveActive = false; r1 still ends up 1.
+    val active = findWild(content, "17 ?? ?? 00 10 ?? ?? b2 06 ?? 10 ?? ?? b2 06 ?? 10 ?? ?? 37 ?? ?? ?? 8b 01 01 17 ?? ?? 01")
+    val clipsActive = u8(active + 1)
+    val index = u8(active + 2)
+    val liveActive = u8(active + 27)
+    if (u8(active + 9) != clipsActive || u8(active + 28) != index) fail("active tab flags")
+    val activeIndex = reg(index)
+    replaceAt(content, HIDE_LIVE_TAB, active, body.copyOfRange(active, active + 30),
+        join(hex("8b 01 01 17 ${reg(clipsActive)} $activeIndex 01"), body.copyOfRange(active + 4, active + 23),
+            hex("96 ${reg(liveActive)} 96 ${reg(liveActive)}")), defaultEnabled = false)
+    // `flag && activeIndex === 1` (free scrolling on Live, and whether Live's chips row is the one on screen): each
+    // loads r1 = 1 itself. The comparison becomes false.
+    val liveOnly = findAllWild(content, "8b 01 01 17 ?? $activeIndex 01").filter { it != active + 23 }
+    if (liveOnly.size != 2) fail("${liveOnly.size} Live tab checks")
+    liveOnly.forEach { at ->
+        val flag = reg(u8(at + 4))
+        replaceAt(content, HIDE_LIVE_TAB, at + 3, body.copyOfRange(at + 3, at + 7), hex("96 $flag 96 $flag"), defaultEnabled = false)
+    }
+    // useState(initialIndex === 2) (the Clips page mounted) and `activeIndex !== 2`, both after liveActive loaded
+    // r1 = 1 and before anything reloads it: compare with r1.
+    val mounted = findWild(content, "17 ?? ?? 00 6e ?? ?? ?? ??")
+    if (u8(mounted + 8) != u8(mounted + 1)) fail("Clips page mount")
+    val notClips = findWild(content, "19 ?? $activeIndex 00")
+    listOf(mounted, notClips).forEach { at ->
+        if (at < active + 30) fail("index comparison before r1 holds 1")
+        requireConstantKept(content, 1, active + 26, at, "Hide Live tab")
+        val compare = body.copyOfRange(at, at + 4)
+        replaceAt(content, HIDE_LIVE_TAB, at, compare, compare.copyOf().also { it[3] = 1 }, defaultEnabled = false)
+    }
 
-    // Closures comparing activeIndex (environment slot 7) or a visible page with 2: LoadConstUInt8 2 becomes 1.
-    fun clipsIndex(anchor: String, at: Int) {
-        val function = matchingFunction(hex(anchor))
-        val offset = find(function, hex(anchor)) + at
+    // Closures comparing activeIndex or a visible page with 2: LoadConstUInt8 2 becomes 1.
+    fun clipsIndex(function: HermesFunction, offset: Int) {
         val load = function.body.copyOfRange(offset, offset + 3)
         if (load[0].toInt() and 255 != 0x8b || load[2].toInt() != 2) fail("Clips index load")
         replaceAt(function, HIDE_LIVE_TAB, offset, load, byteArrayOf(load[0], load[1], 1), defaultEnabled = false)
     }
+    fun single(pattern: String, what: String) = functionsWith(pattern).singleOrNull() ?: fail(what)
     // The pager's visible pages mount the Clips page once the last visible one is 2.
-    clipsIndex("89 05 02 8b 00 02 d5 20 05 00 45 05 04 02 ${id16("clips")}", 3)
-    // The feed list's scroll handler, its paged-snap timeout and its scroll-end handler on the Clips page.
-    clipsIndex("3b 0a 05 07 8b 01 02 d5 50 0a 01", 4)
-    clipsIndex("3b 04 03 07 8b 00 02 d5 34 04 00 3b 04 03 64", 4)
-    clipsIndex("3b 04 03 07 8b 00 02 d5 36 04 00 3b 04 03 64", 4)
+    single("89 05 02 8b 00 02 d5 ?? 05 00 45 05 04 ?? ${id16("clips")}", "Clips mount").let { (function, at) -> clipsIndex(function, at + 3) }
+    // DiscoveryFeedContent's closures that read activeIndex from its environment and compare it with 2: the feed
+    // list's scroll handler, its paged-snap timeout and its scroll-end handler on the Clips page.
+    val env = reg(u8(4))
+    if (u8(3) != 0x40) fail("function environment")
+    val slot = reg(u8(findWild(content, "37 $env ?? $activeIndex") + 2))
+    val handlers = functionsWith("3b ?? ?? $slot 8b ?? 02 d5 ?? ?? ?? 3b")
+    if (handlers.size != 3) fail("${handlers.size} activeIndex handlers")
+    handlers.forEach { (function, at) ->
+        val code = function.body
+        if (code[at + 9] != code[at + 1] || code[at + 10] != code[at + 5]) fail("activeIndex handler comparison")
+        clipsIndex(function, at + 4)
+    }
     // useStoriesShelf scrolls the feed list to the top on expanding, except on the Clips page (activeTab !== 2).
-    clipsIndex("34 04 00 3b 05 04 00 8b 00 02 19 03 05 00 b2 27 03", 7)
+    single("34 04 00 3b 05 04 00 8b 00 02 19 03 05 00 b2 ?? 03", "stories shelf scroll").let { (function, at) -> clipsIndex(function, at + 7) }
 
-    // useFeedData: isClips = activeTab === 2 picks the Clips feed. r6 holds false (isStaff's default), which compares
-    // as 0, and the active tab is 0 or 1 with Live hidden: activeTab > 0.
-    val feed = function("useFeedData")
-    if (feed.body.copyOfRange(0x77, 0x79).contentEquals(hex("96 06")).not()) fail("useFeedData's false register")
-    replace(feed, HIDE_LIVE_TAB, hex("8b 00 02 17 07 13 00"), hex("8b 00 02 1c 07 13 06"), defaultEnabled = false)
+    remapFeedData()
+}
 
-    // The placeholder shown while the feed loads marks `FEED_TAB_INDEX[initialTab ?? "live"]`, and a plain launch
-    // passes initialTab "live": mark following (the jump skips taking initialTab).
-    val cover = function("FeedCoverPlaceholder")
-    replace(cover, HIDE_LIVE_TAB, hex("90 0a ${id16("live")} d3 07 04 01 10 0a 04"),
-        hex("90 0a ${id16("following")} ae 07 00 00 10 0a 04"), defaultEnabled = false)
+/**
+ * The hooks DiscoveryFeedContent hands activeIndex to, which tell Live (1) and Clips (2) apart themselves.
+ */
+private fun HermesBundle.remapFeedData() {
+    fun reg(value: Int) = "%02x".format(value)
+    // useFeedData: `isClips = activeTab === 2` picks the Clips feed's location and its "clips" state instead of
+    // Live's. r0 has to stay 2 (it is an argument and a memo slot later), and nothing holds 1 here, so with Clips at
+    // 1 the test becomes `activeTab > false`, false being the register the hook has just loaded it into: true for 1,
+    // false for 0 (Following).
+    val data = function("useFeedData")
+    val test = findWild(data, "96 ?? 96 ?? d3 ?? ?? ?? 10 ?? ?? 96 ?? d3 ?? ?? ?? 10 ?? ?? 8b ?? 02 17 ?? ?? ??")
+    val feed = data.body
+    fun d(at: Int) = feed[test + at].toInt() and 255
+    val no = d(1)
+    if (d(26) != d(21) || no in setOf(d(3), d(9), d(12), d(18), d(21), d(24))) fail("useFeedData's Clips test")
+    findWild(data, "45 ${reg(d(25))} ?? ?? ${id16("activeTab")}") // The compared register is the activeTab prop.
+    replaceAt(data, HIDE_LIVE_TAB, test + 23, feed.copyOfRange(test + 23, test + 27),
+        hex("1c ${reg(d(24))} ${reg(d(25))} ${reg(no)}"), defaultEnabled = false)
+
+    // useHeldSubfeeds(activeIndex, ...) keeps the chips row of the tab on screen: `isLive = activeIndex === 1`, then
+    // `isLive || activeIndex === 2` and later `activeIndex !== 2`. isLive becomes false and both Clips tests compare
+    // with the register that holds 1 (it is a memo slot number afterwards, so it keeps its value until the end).
+    val held = function("useHeldSubfeeds")
+    val live = findWild(held, "8b ?? 01 17 ?? ?? ?? b0 ?? ?? d6 ?? ?? ?? ?? ?? ??")
+    val code = held.body
+    fun h(at: Int) = code[live + at].toInt() and 255
+    val one = h(1)
+    val isLive = h(4)
+    val index = h(5)
+    val two = h(16)
+    if (h(6) != one || h(9) != isLive || h(15) != index || two == one) fail("useHeldSubfeeds' tab tests")
+    replaceAt(held, HIDE_LIVE_TAB, live + 3, code.copyOfRange(live + 3, live + 7), hex("96 ${reg(isLive)} 96 ${reg(isLive)}"),
+        defaultEnabled = false)
+    fun withOne(at: Int) = code.copyOfRange(at, at + 7).let { jump ->
+        replaceAt(held, HIDE_LIVE_TAB, at, jump, jump.copyOf().also { it[6] = one.toByte() }, defaultEnabled = false)
+    }
+    withOne(live + 10)
+    val later = findWild(held, "d4 ?? ?? ?? ?? ${reg(index)} ${reg(two)}")
+    if (later < live) fail("useHeldSubfeeds' second Clips test")
+    requireConstantKept(held, one, live + 3, later, "Hide Live tab")
+    withOne(later)
+
+    // useRealignLiveOnChipsToggle's effect starts `if (activeTab !== 1) return`: with Live gone it always returns.
+    val realign = function("useRealignLiveOnChipsToggle")
+    val (effect, at) = functionsWith("34 02 00 3b 03 02 ?? 8b 00 01 d5 ?? 03 00 3b 07 02 ??").singleOrNull()
+        ?: fail("Live realign effect")
+    if (at != 0 || effect.id > 65535 ||
+        findAllWild(realign, "84 ?? ?? %02x %02x".format(effect.id and 255, effect.id ushr 8)).size != 1) fail("Live realign effect's owner")
+    val exit = 10 + effect.body[11] // JStrictNotEqual's target, the `return undefined`.
+    if (exit - 7 !in 2..127) fail("Live realign effect's return")
+    replaceAt(effect, HIDE_LIVE_TAB, 7, effect.body.copyOfRange(7, 14),
+        padded(byteArrayOf(0xae.toByte(), (exit - 7).toByte()), 7, "Live realign jump"), defaultEnabled = false)
 }
 
 /**
@@ -178,14 +270,23 @@ private fun HermesBundle.remapFeedIndexes() {
  */
 private fun HermesBundle.hideLiveButtons() {
     val following = function("FollowingTabContent")
-    // "They'll be back!": NewArray r40, 4 with the Explore Live view (r31) last.
-    replace(following, HIDE_LIVE_TAB, hex("08 28 04 00 5a 28 29 00 5a 28 25 01 5a 28 20 02 5a 28 1f 03"),
-        hex("08 28 04 00 5a 28 29 00 5a 28 25 01 5a 28 20 02 5a 28 25 01"), defaultEnabled = false)
+    // "They'll be back!": the one four-entry array, with the Explore Live view last.
+    val back = findWild(following, "08 ?? 04 00 5a ?? ?? 00 5a ?? ?? 01 5a ?? ?? 02 5a ?? ?? 03")
+    val code = following.body
+    if ((1..4).any { code[back + 1 + 4 * it] != code[back + 1] }) fail("Explore Live's parent")
+    replaceAt(following, HIDE_LIVE_TAB, back + 16, code.copyOfRange(back + 16, back + 20), code.copyOfRange(back + 8, back + 12),
+        defaultEnabled = false)
     // The empty state: NewArray r23, 8 with the Let's Go! view (r16) at 5.
     replace(following, HIDE_LIVE_TAB, hex("5a 17 11 04 5a 17 10 05 5a 17 0f 06"),
         hex("5a 17 11 04 5a 17 11 04 5a 17 0f 06"), defaultEnabled = false)
-    // DiscoveryFeedContent's onNavigateToLive: `setActiveIndex(1)` (environment slot 8).
-    val navigate = matchingFunction(hex("34 02 00 3b 02 02 08 8b 00 01 93 01 6e 02 02 01 00 76 02"))
-    if (navigate.body.size != 19) fail("onNavigateToLive")
+    // DiscoveryFeedContent's onNavigateToLive, `setActiveIndex(1)`: the whole closure, made in the component's
+    // function environment.
+    val content = function("DiscoveryFeedContent")
+    if ((content.body[3].toInt() and 255) != 0x40) fail("function environment")
+    val env = "%02x".format(content.body[4].toInt() and 255)
+    val navigate = functionsWith("34 02 00 3b 02 02 ?? 8b 00 01 93 01 6e 02 02 01 00 76 02").map { it.first }.singleOrNull {
+        it.body.size == 19 && it.id <= 65535 &&
+            findAllWild(content, "84 ?? $env %02x %02x".format(it.id and 255, it.id ushr 8)).size == 1
+    } ?: fail("onNavigateToLive")
     replaceAt(navigate, HIDE_LIVE_TAB, 7, hex("8b 00 01"), hex("8b 00 00"), defaultEnabled = false)
 }

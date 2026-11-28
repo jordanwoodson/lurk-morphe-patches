@@ -2,6 +2,7 @@ package io.github.jordanwoodson.patches.twitch.clips
 
 import app.morphe.patcher.patch.PatchException
 import io.github.jordanwoodson.patches.twitch.shared.HermesBundle
+import io.github.jordanwoodson.patches.twitch.shared.HermesFunction
 import io.github.jordanwoodson.patches.twitch.shared.hex
 
 /** Keep the home pager and tab bar on the same following/live tab source. */
@@ -24,19 +25,18 @@ internal fun HermesBundle.hideClipDiscoveryTabs() {
     replace(model, "hide_clips", model.body.copyOfRange(0x7a, 0x9a),
         hex("90 07 ${id16("clips")} 63 07 05 07 00 48 04 03 00 $objectId 44 03 04 02 $keys 6e 04 03 04 05 10 01 04 93 00 93 00"))
 
-    // DiscoveryFeedContent's offsets and registers are the compiler's for the supported version: its pager children
-    // array is r97, built from r98; the page after the second child starts at 0x6f93.
+    // DiscoveryFeedContent's pager children, `[FollowingPage, LiveFeedPage, ClipsFeedPage]`: two entries instead.
     val content = function("DiscoveryFeedContent")
-    replace(content, "hide_clips", hex("08 61 03 00 5a 61 62 00"), hex("08 61 02 00 5a 61 62 00"))
+    val pager = pagerChildren(content)
+    val children = "%02x".format(pager.array)
+    replaceAt(content, "hide_clips", pager.first, hex("08 $children 03 00"), hex("08 $children 02 00"))
     // Skip creation and insertion of ClipsFeedPage. The first two children, parent JSX call,
     // scroll ranges and initial selection now all use the same two-entry TABS model. Nothing
     // outside the skipped range jumps into it, and it writes none of the registers read after it.
     // After `children[1] = page`, the clips page's first instruction (GetByIdShort jsxs) becomes a long jump to the
-    // parent props after the third child (0x711b). Hide Live tab jumps from the Live page to the same instruction.
-    val secondPage = hex("5a 61 62 01 44 66 63 ff ${id8("jsxs")}")
-    if (!content.body.copyOfRange(0x6f8f, 0x6f98).contentEquals(secondPage))
-        throw PatchException("Twitch: unexpected clip pager children")
-    replaceAt(content, "hide_clips", 0x6f93, secondPage.copyOfRange(4, 9), hex("af 88 01 00 00"))
+    // parent props after the third child. Hide Live tab jumps from the Live page to the same instruction.
+    replaceAt(content, "hide_clips", pager.clips, content.body.copyOfRange(pager.clips, pager.clips + 5),
+        hex("af") + address(pager.props - pager.clips))
 
     // Explicit in-feed clip requests use Twitch's existing native clip pager instead. The
     // original t86 callback selected index 2 before injecting a clip, which is no longer valid.
@@ -60,29 +60,56 @@ internal fun HermesBundle.hideClipDiscoveryTabs() {
     // The native pager fetches the requested slug itself. The old readiness gate waited for
     // Home feed edges, which could remain empty after falling back from initialTab=clips.
     // The effect still requires a non-empty initialClipSlug and deduplicates it through its ref.
-    // `ready = Boolean(clipSlug && !loading && edges.length > 0)`: the Call2 becomes LoadConstTrue r81.
-    replace(content, "hide_clips", hex("6e 51 4a 05 23"), hex("95 51 10 51 51"))
+    // `ready = Boolean(clipSlug && !loading && edges.length > 0)`: Not; JmpFalse; GetByIdShort length; Greater; then
+    // the Call2 of Boolean, which becomes LoadConstTrue in its result register.
+    val body = content.body
+    fun u8(at: Int) = body[at].toInt() and 255
+    fun reg(at: Int) = "%02x".format(u8(at))
+    val gate = findWild(content, "13 ?? ?? b2 0c ?? 44 ?? ?? ?? ${id8("length")} 1c ?? ?? ?? 6e ?? ?? ?? ??")
+    val call = gate + 15
+    val condition = u8(gate + 1)
+    if (u8(gate + 5) != condition || u8(gate + 12) != condition || u8(gate + 13) != u8(gate + 7) || u8(call + 4) != condition) {
+        throw PatchException("Twitch: unexpected clip readiness check")
+    }
+    findWild(content, "48 ${reg(call + 2)} ?? ?? ${id16("Boolean")}") // The callee register holds the global Boolean.
+    val undefined = reg(call + 3) // Boolean's `this`: the function's undefined register.
+    val ready = reg(call + 1)
+    replaceAt(content, "hide_clips", call, body.copyOfRange(call, call + 5), hex("95 $ready 10 $ready $ready"))
 
     // Give initial clipSlug effects and pending deep-link events the same native callback.
-    // Omit one memo dependency save (slot 220), so this small props block recomputes safely.
+    // Omit one memo dependency save, so this small props block recomputes safely.
     // The block builds { initialClipSlug, initialClipReady, collapseStoriesShelf, onTabRequested,
-    // onSubfeedRequested, onEntrySurfaceRequested, onEntry, openClipDeepLink, setActiveIndex, scrollToTop } in r35;
-    // openClipDeepLink (slot 7) is r86.
-    val props = content.body.copyOfRange(0x2391, 0x240c)
-    val oldSave = hex("8b 00 dc 60 10 00 56")
-    val saveAt = props.indices.singleOrNull { at -> at + oldSave.size <= props.size && props.copyOfRange(at, at + oldSave.size).contentEquals(oldSave) }
+    // onSubfeedRequested, onEntrySurfaceRequested, onEntry, openClipDeepLink, setActiveIndex, scrollToTop }:
+    // NewObjectWithBufferLong, ten PutOwnBySlotIdx, ten memo saves (LoadConstUInt8 r0, slot; PutByValLoose) and a Mov.
+    val shape = objectShape("initialClipSlug", "initialClipReady", "collapseStoriesShelf", "onTabRequested",
+        "onSubfeedRequested", "onEntrySurfaceRequested", "onEntry", "openClipDeepLink", "setActiveIndex", "scrollToTop")
+    val start = findWild(content, "02 ?? " + (0..3).joinToString(" ") { "%02x".format((shape ushr (8 * it)) and 255) } +
+        " ?? ?? ?? ??")
+    val props = body.copyOfRange(start, start + 123)
+    val built = u8(start + 1)
+    val puts = (0 until 10).all { i -> u8(start + 10 + 4 * i) == 0x52 && u8(start + 11 + 4 * i) == built && u8(start + 13 + 4 * i) == i }
+    val saves = (0 until 10).all { i -> u8(start + 50 + 7 * i) == 0x8b && u8(start + 51 + 7 * i) == 0 && u8(start + 53 + 7 * i) == 0x60 &&
+        u8(start + 55 + 7 * i) == 0 }
+    if (!puts || !saves || u8(start + 120) != 0x10) throw PatchException("Twitch: unexpected clip props block")
+    val callback = u8(start + 10 + 4 * 7 + 2) // openClipDeepLink, slot 7.
+    val saveAt = (0 until 9).map { 50 + 7 * it }.singleOrNull { (props[it + 6].toInt() and 255) == callback }
         ?: throw PatchException("Twitch: missing clip props memo dependency")
+    // The stock clip callback (the function replaced above) is made right after this block: a memo read into the
+    // register that keeps it, or CreateClosure in the component's function environment. That register is written on
+    // both paths before anything reads it, so it is free here.
+    val entryId = "%02x %02x".format(entry.id and 255, entry.id ushr 8)
+    if (entry.id > 65535) throw PatchException("Twitch: the clip callback's ID exceeds CreateClosure's width")
+    val stock = findWild(content, "5e ?? ?? ?? ae ?? 84 ?? ?? $entryId")
+    val free = u8(stock + 1)
+    val environment = u8(stock + 8)
+    if (stock < start + 123 || u8(3) != 0x40 || u8(4) != environment || free == built || free == callback) {
+        throw PatchException("Twitch: unexpected clip callback registers")
+    }
     val updatedProps = props.copyOf()
-    if (!updatedProps.copyOfRange(38, 42).contentEquals(hex("52 23 56 07")))
-        throw PatchException("Twitch: missing initial clip callback prop")
-    // r163 holds the stock clip callback closure, which is created right after this block, so it is
-    // free here; r105 is the component's function environment.
-    if (!content.body.copyOfRange(3, 5).contentEquals(hex("40 69")))
-        throw PatchException("Twitch: unexpected clip feed environment register")
-    updatedProps[40] = 163.toByte()
-    val closure = byteArrayOf(0x84.toByte(), 163.toByte(), 105, entry.id.toByte(), (entry.id ushr 8).toByte())
-    replace(content, "hide_clips", props, closure + updatedProps.copyOfRange(0, saveAt) +
-        updatedProps.copyOfRange(saveAt + oldSave.size, updatedProps.size) + hex("93 05"))
+    updatedProps[10 + 4 * 7 + 2] = free.toByte()
+    val closure = byteArrayOf(0x84.toByte(), free.toByte(), environment.toByte(), entry.id.toByte(), (entry.id ushr 8).toByte())
+    replaceAt(content, "hide_clips", start, props, closure + updatedProps.copyOfRange(0, saveAt) +
+        updatedProps.copyOfRange(saveAt + 7, updatedProps.size) + hex("93 $undefined"))
 
     // The former hook handler awaited the in-feed data injector then scrolled that page.
     // Its replacement delegates once and returns undefined, matching all fire-and-forget callers.
@@ -100,6 +127,37 @@ internal fun HermesBundle.hideClipDiscoveryTabs() {
         .copyOf(initial.body.size)
     replace(initial, "hide_clips", initial.body, initialBody)
 }
+
+/**
+ * DiscoveryFeedContent's pager children, `[FollowingPage, LiveFeedPage, ClipsFeedPage]`: `NewArray array, 3` and
+ * `array[0] = value` at [first]; then each page is built into `value` by a jsxs call and stored, `array[1] = value`
+ * at [second] and `array[2] = value` at [third], which the pager's props follow. The registers are the compiler's
+ * for the version at hand and are read from the instructions.
+ */
+internal class PagerChildren(val first: Int, val second: Int, val third: Int, val array: Int, val value: Int) {
+    /** The Live page's first instruction, GetByIdShort jsxs. */
+    val live get() = first + 8
+    /** The Clips page's first instruction, the same read. */
+    val clips get() = second + 4
+    /** The pager's props, after the last child. */
+    val props get() = third + 4
+}
+
+internal fun HermesBundle.pagerChildren(content: HermesFunction): PagerChildren {
+    val body = content.body
+    val first = findWild(content, "08 ?? 03 00 5a ?? ?? 00 44 ?? ?? ff ${id8("jsxs")}")
+    val array = body[first + 1].toInt() and 255
+    val value = body[first + 6].toInt() and 255
+    if ((body[first + 5].toInt() and 255) != array) throw PatchException("Twitch: unexpected pager children array")
+    val store = "5a %02x %02x".format(array, value)
+    val second = find(content, hex("$store 01") + body.copyOfRange(first + 8, first + 13))
+    val third = findWild(content, "$store 02 52 ?? %02x ??".format(array))
+    if (!(first < second && second < third)) throw PatchException("Twitch: unexpected pager children order")
+    return PagerChildren(first, second, third, array, value)
+}
+
+/** A 32-bit little-endian jump displacement or string ID. */
+internal fun address(value: Int) = ByteArray(4) { i -> (value ushr (8 * i)).toByte() }
 
 /**
  * Clip shelves in the Home feeds, such as "Clips for you" on the Live tab (issue 89). FeedShelfContainer already

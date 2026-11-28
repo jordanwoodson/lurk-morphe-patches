@@ -10,6 +10,7 @@
 # always
 # Settings patch: settings and the React Native bundle loader at Application.onCreate.
 TwitchPrivacy.initSettingsOnce
+TwitchPrivacy.opensMainScreen
 TwitchBundle.init
 # Settings patch: the Lurk row in Twitch's Settings, Compose version (its onClick) and list version (row, tap).
 Settings.openAction
@@ -253,7 +254,7 @@ TwitchPlayback.backgroundAudioDefault
 # if video_quality
 TwitchPlayback.playerQuality
 TwitchPlayback.qualityDefault
-TwitchPlayback.qualityPreferenceDefault
+TwitchPlayback.qualityPreferenceFallback
 TwitchPlayback.storageQualityDefault
 
 # if native_player

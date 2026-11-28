@@ -63,18 +63,28 @@ val playerGesturesPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch, seekIconsPatch)
     execute {
-        // The classic VOD overlay: -10 and +30 seconds per tap, summed and then seeked by Twitch.
+        // The classic VOD overlay: -10 and +30 (or +10) seconds per tap, summed and then seeked by Twitch. The
+        // forward amount is read from the view's field, so both of Twitch's values pass through the helper.
         VodSeekTouchFingerprint.twitchMatch("VOD seek buttons").let { match ->
-            listOf(2 to "seekForward", 0 to "seekBack").forEach { (filter, helper) ->
-                val literal = match.instructionMatches[filter]
-                val register = (literal.instruction as OneRegisterInstruction).registerA
-                val box = match.method.getInstruction(literal.index + 1) as FiveRegisterInstruction
-                if (box.registerCount != 1 || box.registerC != register) throw PatchException("Twitch: VOD seek changed")
-                match.method.addInstructions(literal.index + 1, """
-                    invoke-static/range { v$register .. v$register }, $PLAYER->$helper(I)I
-                    move-result v$register
-                """)
-            }
+            listOf(2 to "seekForward", 0 to "seekBack").sortedByDescending { match.instructionMatches[it.first].index }
+                .forEach { (filter, helper) ->
+                    val value = match.instructionMatches[filter]
+                    val register = (value.instruction as OneRegisterInstruction).registerA
+                    val box = match.method.getInstruction(value.index + 1) as FiveRegisterInstruction
+                    if (box.registerCount != 1 || box.registerC != register) throw PatchException("Twitch: VOD seek changed")
+                    match.method.addInstructions(value.index + 1, """
+                        invoke-static/range { v$register .. v$register }, $PLAYER->$helper(I)I
+                        move-result v$register
+                    """)
+                }
+        }
+        // Twitch sets the forward button's icon and talkback again whenever it picks +10 or +30: bind Lurk's after it.
+        VodSeekForwardAmountFingerprint.twitchMatch("VOD forward amount").let { match ->
+            val describe = match.instructionMatches.last()
+            val button = (describe.instruction as FiveRegisterInstruction).registerC
+            match.method.requireNotBranchTarget(describe.index + 1, "VOD forward amount")
+            match.method.addInstructions(describe.index + 1,
+                "invoke-static/range { v$button .. v$button }, $PLAYER->bindSeekForward(Landroid/widget/ImageView;)V")
         }
         // Their icons, drawn with "10" and "30", and talkback.
         VodSeekViewFingerprint.twitchMatch("VOD seek view").let { match ->

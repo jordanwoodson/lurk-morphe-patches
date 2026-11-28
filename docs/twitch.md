@@ -6,10 +6,11 @@ Apply the same workflow used for Rumble and Kick: inspect the original app, impl
 the viable equivalents of the existing patches, verify the resulting APK and runtime
 settings, and publish a tested stable Lurk release through the repository workflow.
 
-The supported target is `tv.twitch.android.app` **32.1.0**, version code **3201006**.
+The supported target is `tv.twitch.android.app` **32.2.0**, version code **3202006**.
 The patches were written against 31.6.0 (3106006), moved to 31.7.0 (3107006) on 2026-10-21, to
 31.8.0 (3108006) on 2026-10-29, to 31.9.0 on 2026-11-04 (rolled back the next day: APKMirror only had
-`31.9.0_BETA`, a different build, so Morphe Manager couldn't download it) and to 32.1.0 on 2026-11-18, the
+`31.9.0_BETA`, a different build, so Morphe Manager couldn't download it), to 32.1.0 on 2026-11-18 and to 32.2.0 on
+2026-11-28, the
 first release after 31.8.0 that APKMirror lists as stable and `bin/manager-link` passes for. The stored input
 is APKMirror's universal bundle (arm64-v8a, armeabi-v7a, x86 and x86_64; ldpi to xxhdpi; Android 12L+) in
 `apks/twitch/32.1.0/`; `bin/apk-add` verified its signature. Its x86_64 code lets the emulator run it without
@@ -79,8 +80,50 @@ APKMirror reports the signing certificate SHA-256 as
 `1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53`.
 The supplied APK's verified signature matches this certificate, which is now pinned
 in `twitch/shared/Constants.kt`. Decompiled Java, smali and resources are under
-`$MORPHE_WORK/twitch/32.1.0/` (`bin/decompile twitch`). Twitch also embeds a Hermes v98 React Native bundle
+`$MORPHE_WORK/twitch/32.2.0/` (`bin/decompile twitch`). Twitch also embeds a Hermes v98 React Native bundle
 and web-view JavaScript; native screens alone do not cover every feature.
+
+**32.2.0.** Every patch applies to 32.2.0 (`bin/bump twitch 32.2.0`, 60 of 60), `bin/verify-hooks` passes and
+`bin/manager-link twitch 32.2.0` reaches APKMirror's release page. The emulator here has no Twitch account, so the
+signed-in screens (the React Native Home above all) were not looked at on 32.2.0. What changed from 32.1.0, and how
+the patches follow it:
+
+- *Watch without signing in*: the intent router and the main screen's navigation controller no longer ask the
+  logged-out experiment. Signed out, each opens the Log In screen (origins `intent_router` and
+  `navigation_controller`) for every destination but the Family Center. Their signed-in tests now pass through
+  `TwitchPrivacy.opensMainScreen`, which answers yes while the switch is on; the experiment getter is still hooked
+  for the settings list and the feed. Seen on the emulator: signed out, launch reaches `ViewerLandingActivity`,
+  Home plays a stream and a channel opens with chat; before the two hooks it stopped at `LoginActivity`.
+- *Default video quality*: R8 inlined the per-type reader (`video_quality` + `_live`, `_vod`, `_clip`) into its
+  callers, each `"video_quality".concat(suffix)` followed by the preference base class's string getter with
+  Twitch's fallback. The patch finds that getter through those call sites (they must agree on one) and hooks its
+  start with `TwitchPlayback.qualityPreferenceFallback(key, fallback)`, which replaces the fallback of those three
+  keys only. The getter serves every preference file, so the helper compares whole keys.
+- *Player gestures*: the classic VOD overlay's forward amount is a field now, 30 or 10 (`ic_forward_10`), set by
+  a method Twitch calls after the constructor and when the player's mode changes. The touch hook wraps the field
+  read, and that method binds Lurk's icon and talkback again after Twitch's. The media session's -10000 and 30000
+  were inlined into its command handler, so their fingerprints no longer name a signature.
+- *Default startup tab*: `DiscoveryFeedRNInitialPropsBuilder.build` became `buildFeedMountProps` (11 parameters,
+  `subfeedTab` still the fourth), which `buildFeedMount` and both `$default` bridges end in.
+- *Navigation bar position*: R8 merged the main screen's insets lambda with another, so its owner is an `Object`
+  field cast per case; the fingerprint asks for the activity's binding read between the padding and the margin.
+- *Tablet layout*: a fourth `isTablet` read, in the signed-out welcome screen, sizes its scrolling text for a
+  tablet's screen (40 sp, each line doubled). It is skipped and counted on its own.
+- *Hide subscription upsells*: the stream info row loads the Upgrade button before it tests its flag; both orders
+  are accepted.
+- *Disable analytics*: Spade's `enqueue` and `flush` anchors stop before the environment slot their last
+  instruction reads (10 to 11 and 33 to 36 here).
+- *Hide Clips*, *Hide Home sections* (Hide Live tab): `DiscoveryFeedContent` was recompiled, with every register
+  seven higher in the pager code, activeIndex in environment slot 6 and the pager's children in props slot 9. The
+  edits now read registers, slots and offsets from the instructions they find (`findWild`, `pagerChildren`)
+  instead of naming the compiler's. 32.2.0 also adds subfeed chips, whose hooks tell Live (1) from Clips (2)
+  themselves, so Hide Live tab gained edits: a second `flag && activeIndex === 1` in the component;
+  `useFeedData`'s `activeTab === 2` (which picks the Clips feed) becomes `activeTab > false`; `useHeldSubfeeds`
+  takes `isLive` as false and compares its two Clips tests with 1; `useRealignLiveOnChipsToggle`'s effect always
+  returns. **Not verified beyond patch time**: `InterfaceClipNavigationProbe` and `HomeLiveTabProbe` still carry
+  32.1.0's offsets and registers and stop on 32.2.0, and the React Native Home needs a signed-in account.
+  `useStoriesShelf` has a callback that tests its first argument against 1 (the closure made at 0x3f7); whether
+  that argument is a tab index wasn't established, and it is left alone.
 
 ## Coverage
 
