@@ -248,7 +248,10 @@ public final class KickTouch {
         }
         boolean video = duration instanceof Long && (Long) duration > 0 && (Long) duration < 1000L * 60 * 60 * 24 * 7;
         if (video && seconds > 0) seek(view, seconds);
-        Logger.i("refresh stream: reloaded" + (video && seconds > 0 ? " at " + seconds + " s" : "") + " (duration " + duration + ")");
+        // Always written, so without the position and the length, which together can name a video.
+        Logger.i("refresh stream: reloaded");
+        Logger.d("refresh stream: " + (video && seconds > 0 ? "back at " + seconds + " s" : "not seeked")
+                + " (duration " + duration + ")");
         return true;
     }
 

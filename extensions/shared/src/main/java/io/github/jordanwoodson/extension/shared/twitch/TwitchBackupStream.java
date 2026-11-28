@@ -461,7 +461,9 @@ public final class TwitchBackupStream {
                         stream.generation++;
                         stream.breakStart = now;
                         stream.mainFailures = 0;
-                        Logger.blocked("stitched ad break on " + stream.channel + ", picture-by-picture stream until it's over");
+                        // Always written, so without the channel; Debug logging names it.
+                        Logger.blocked("stitched ad break, picture-by-picture stream until it's over");
+                        Logger.d("ads: that break is on " + stream.channel);
                         return serve(known, backup.first, backup);
                     }
                     stream.retryAfter = now + RETRY_MS;

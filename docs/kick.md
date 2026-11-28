@@ -753,7 +753,8 @@ as Player gestures.
 Checked: `tests/kick/test_touch.py` runs `KickTouch` with the four bridges swapped for recorders, and `bin/test-kick`
 runs the real bridges on ART (`PlayerProbe`): a video's duration and position from the ExoPlayer, none for a live
 stream or a view without a player, and the seek. On the emulator (Android 16), signed out, with Show video stats on: on a
-live channel a long press logged `refresh stream: reloaded (duration null)`, the dropped-frame counter restarted (14 of
+live channel a long press logged `refresh stream: reloaded (duration null)` (the duration and position are
+in a Debug logging line since; the always-on line is only `refresh stream: reloaded`), the dropped-frame counter restarted (14 of
 4455 to 0 of 92) and the stream kept playing; on a VOD it logged `reloaded at 82 s` and playback went on from there
 (the media session's position read 77.7 s before and 85.7 s a few seconds after). A stream that was really stuck wasn't
 seen.

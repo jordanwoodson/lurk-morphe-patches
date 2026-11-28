@@ -186,7 +186,10 @@ restart bar read the stored values (`Settings.storedString`), paused or not. Bef
 first unlock after a restart Android refuses the preferences; `Settings` then reads defaults and
 keeps nothing (`Settings.ready()` is false). Code that runs inside the app is plain Java in `extensions/shared/`, called
 from injected smali; `Logger.d(...)` (tag `lurk`) is the quickest way to confirm a hook fires,
-once Lurk settings > Advanced > Debug logging is on. `Logger.i`, `w` and `blocked` always write.
+once Lurk settings > Advanced > Debug logging is on. `Logger.i`, `w` and `blocked` always write, so they
+never carry what someone watches (a channel, a video, a position, an account): that goes in a `Logger.d`
+line next to them. `tests/verify_log_privacy.py` (in `bin/test-host`) keeps a reviewed list of the
+always-on calls and fails on a new one until it is added.
 
 Three things that bite: Morphe silently drops a non-range `invoke-*` whose register is above
 v15 (use `/range` forms and check with `dexdump`); a snippet that defines a label of its own must go in

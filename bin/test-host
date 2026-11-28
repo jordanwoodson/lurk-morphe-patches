@@ -33,7 +33,7 @@ checks=(
 
 # Source rules for the whole bundle. The fingerprint-string rule reads the stored APK of each target
 # version and skips an app whose APK isn't in apks/ (as in CI).
-checks+=(tests/verify_version_literals.py tests/verify_fingerprint_strings.py)
+checks+=(tests/verify_version_literals.py tests/verify_fingerprint_strings.py tests/verify_log_privacy.py)
 
 failed=0
 for check in "${checks[@]}"; do

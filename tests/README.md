@@ -53,6 +53,7 @@ need it rather than skipping them.
 | `tests/kick/test_compiled_bundle.py` | Kick's runtime code compiled with both pinned Hermes compilers, and the chat composer and page lifecycle scripts. |
 | `tests/test_release.py` | The release script on local Git fixtures, without GitHub or a build: recovering unpublished releases (also when the other branch's release commit is newer), the stable backmerge, generated files, release notes and the host gate itself. |
 | `tests/test_patch.py` | `bin/patch` staging and cleanup with a stand-in for Morphe, `bin/bump`'s sorting of failures and the version-literal scanner. |
+| `tests/verify_log_privacy.py` | Every log call of the extension that writes with Debug logging off (`Logger.i`, `w`, `blocked`, direct `android.util.Log`) is on the reviewed list `tests/always-on-logs.txt`, and none names a channel, video, position, account, token or URL outside a string literal. A new or changed call fails until it has been read against that rule and the list updated (`--update`). |
 | `tests/verify_version_literals.py` | No app version in a string literal under `patches/src` outside `shared/Constants.kt`. |
 | `tests/verify_fingerprint_strings.py` | Every literal in a fingerprint's `strings = listOf(...)` is a whole dex string of the stored APK of each target version, since Morphe Patcher 2.0 compares them exactly. Skips an app whose target APK isn't in `apks/` (so it checks nothing in CI). |
 

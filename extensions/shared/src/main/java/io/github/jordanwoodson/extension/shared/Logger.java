@@ -11,8 +11,10 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * {@code invoke-static {v0}, Lio/github/jordanwoodson/extension/shared/Logger;->d(Ljava/lang/String;)V}).
  * It only writes while Lurk settings &gt; Advanced &gt; Debug logging is on, since its lines can name the
  * channels and videos someone opens. {@link #i}, {@link #w} and {@link #blocked} always write: keep them
- * for facts a bug report needs (a patch giving up, a fallback taken, a crash guard). Never log tokens,
- * cookies, signed URLs, account names or ids.
+ * for facts a bug report needs (a patch giving up, a fallback taken, a crash guard), and keep what is being
+ * watched out of them: no channel, video, position or length, which belong in a {@link #d} line beside them.
+ * tests/verify_log_privacy.py lists every always-on call and fails on a new one until it has been reviewed.
+ * Never log tokens, cookies, signed URLs, account names or ids.
  */
 @SuppressWarnings("unused")
 public final class Logger {
