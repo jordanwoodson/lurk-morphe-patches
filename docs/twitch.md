@@ -1908,6 +1908,36 @@ and that the stored line is the picker's. The Favorites section showing an emote
 app: the picker needs a signed-in account (`bin/test-twitch-emotes` builds the section from stored lines of this
 form on ART).
 
+### Hold to delete in emote picker
+
+The emote picker's bottom bar ends in a backspace button (`delete_emote_button`). A tap sends the picker's delete
+event, which chat's message input and whispers answer by giving their text field one `KEYCODE_DEL` key press: one
+character (the cheer message box and the media picker take the same event in handlers of their own). An emote
+picked by mistake is its whole code, so it takes a tap per letter, and holding the button does nothing more
+(issue 108).
+
+*Hold to delete in emote picker* (`emotes_picker_hold_delete`, off by default) hooks the picker view delegate's
+constructor (found by the bar's view IDs) right after it looks the button up: `TwitchEmoteBackspace.attach` gives
+the button a touch listener that never consumes a touch. With the switch on, a press that lasts the system's
+long-press time (400 ms by default) starts clicking the button again every 60 ms, through Twitch's own click
+listener, so each repeat deletes exactly what a tap deletes, wherever the picker is used. From the first repeat on
+the button is no longer pressed, so letting go doesn't add a click. The repeats stop when the finger lifts, leaves
+the button or the touch is cancelled, when the button is detached, hidden or disabled, and after 500 repeats. A
+short tap is Twitch's single click as before, and with the switch off the listener only watches.
+
+Deleting a whole emote per tap, the request's other idea, would need the text field, which the picker doesn't
+have; it wasn't done.
+
+The picker can't be opened on the emulator: signed out, the emote button opens Twitch's "Join the conversation"
+sheet. `bin/test-twitch-backspace <apk>` (`BackspaceArtProbe`) instead makes Twitch's real, patched view delegate on
+ART for a picker made of framework views with the layout's IDs, wraps the click listener Twitch's constructor set
+to count clicks (and still runs it, which sends the delete event), and presses the button with real
+`MotionEvent`s: held for 1.3 s with the switch on it clicked 15 times and the release added none; a 150 ms press
+was one click on release; with the switch off a 1.3 s hold was one click on release, as in the stock app. It runs
+with the press shown after the tap timeout (the picker's `ConstraintLayout` delays it, like any scrolling
+container) and at once. Not checked: the picker itself with an account, so the text actually shrinking in chat's
+message box was not seen; the delete event's way to the text field is Twitch's own and unchanged.
+
 ### Declined
 
 These features appear in other Twitch bundles and mods but are deliberately not built:
@@ -2187,6 +2217,9 @@ for the target methods:
   with Twitch's recaps flag off and on (`HomeStoriesProbe.kt`, see [Hide Stories](#hide-stories)).
 - `bash bin/test-twitch-emotes <patched.apk>`: the emote picker presenter's section building and the
   autocomplete filter with *Emotes in the picker* on and off (`EmotePickerArtProbe`).
+- `bash bin/test-twitch-backspace <patched.apk>`: *Hold to delete in emote picker* with Twitch's real emote
+  picker view delegate: repeated clicks while the backspace button is held, none added by the release, and
+  the stock single click with the switch off (`BackspaceArtProbe`).
 - `bash bin/test-twitch-drops <patched.apk>`: *Auto-claim Drops* through the drops notification's own Claim
   handler, once per drop, only for claimable drops, and *Keep Drops banner*'s countdown hook with the real
   countdown class (`DropsArtProbe`).

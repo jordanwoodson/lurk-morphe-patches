@@ -234,6 +234,10 @@ ANDROID_SERIAL=emulator-5580 bin/test-twitch-ui patched/twitch.apk
   traffic to the providers and no app data. That covers reused React Native rows across channel, room
   and user changes, retired effects, pronoun completion in both response orders, and FrankerFaceZ's lists
   coming from BetterTTV's copy when FrankerFaceZ answers 522.
+- `bin/test-twitch-backspace` makes Twitch's patched emote picker view delegate for a picker of framework
+  views and presses its backspace button with real `MotionEvent`s: *Hold to delete in emote picker* repeats
+  Twitch's click while the button is held and adds none on release; a short press, and any press with the
+  switch off, is the stock single click. The picker itself needs an account and isn't opened.
 - `bin/test-twitch-ui` drives real `MotionEvent`s, view trees and `Handler` queues: the chat overlay's
   feed and recreation, stale owners and the switch off, blocked text, Unicode truncation, queue bounds,
   gestures, edge exclusions and the brightness clamp and restore. It doesn't use a visible activity,
