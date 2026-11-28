@@ -103,7 +103,8 @@ they honor `MORPHE_WORK` and `JAVA_HOME`. Decode a patched APK for them with
   the stock launcher filter and a fully qualified target; the original alias shows the stock icon (the same
   files, or `lurk_original_` copies of them and of the layers they reference). Decode with `-s` (resources only).
 - `bin/bump <app> <version>` patches a new app version with every patch and sorts what fails by cause,
-  including class names the probes here use that the new version no longer has.
+  runs `bin/verify-hooks` and the fingerprint-string rule on the result, and looks through the probes
+  here for names pinned to R8's output (see below).
 
 ## Probes
 
@@ -113,8 +114,13 @@ real methods on ART. They use `emulator-5580` unless `ANDROID_SERIAL` names anot
 connected phone is never used by accident; several accept `--compile-only`.
 
 A probe that needs an obfuscated class or method should look it up in `assets/lurk/locators.json` in
-the patched APK, where the patches record what they matched, instead of pinning R8's names. Probes that
-still pin names are the ones `bin/bump` reports when an app version renames them.
+the patched APK, where the patches record what they matched, instead of pinning R8's names. `bin/bump`
+reads the probes for the names that are still pinned: a class named directly (`Class.forName("r69")`,
+`allocate("x")`, a smali descriptor, a stub in a `bin/test-*` script) or as the fallback of a locator
+lookup whose key the patched APK doesn't record. It fails on one the new version doesn't define, and
+lists the ones that are still defined (R8 may have given the name to another class) and the locator
+keys a probe asks for that the APK doesn't have. It can only see a name passed through a probe's own
+helper (`state("kr70", ...)`) by comparing with the stored APK of the version the patches target.
 
 ## Kick
 

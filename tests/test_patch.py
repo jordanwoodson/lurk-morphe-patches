@@ -206,9 +206,9 @@ class BumpSummaryTests(unittest.TestCase):
                       self.failed("Normal latency", exception + "Twitch: no free register after the chat clear"),
                       self.failed("Clone app", "java.lang.IllegalStateException: disk full"),
                   ]}
-        lines, broken = self.bump.summary("twitch", "31.8.0", result)
+        lines, stage = self.bump.patch_report("twitch", "31.8.0", result, expected=8)
         text = "\n".join(lines)
-        self.assertTrue(broken)
+        self.assertEqual(stage, ("FAIL", "1 of 8 patches applied, 7 failed"))
         self.assertIn("twitch 31.8.0: 1 of 8 patches applied, 7 failed", text)
         sections = {line.split(" (")[0]: line for line in lines if line and not line.startswith(" ")}
         self.assertIn("SHA gate: the Hermes bundle is not the pinned one (2)", text)
@@ -221,26 +221,107 @@ class BumpSummaryTests(unittest.TestCase):
         self.assertEqual(list(sections)[1:], ["SHA gate: the Hermes bundle is not the pinned one", "Hermes pattern",
                                              "Fingerprint, class or bytecode match", "Other"])
 
-    def test_probe_class_names_gone_from_the_new_version_are_reported(self):
-        probes = {"t1.o": {"AdsProbe.java"}, "tv.twitch.android.models.Tuid": {"AdsProbe.java"},
-                  "index.android.bundle": {"BundleProbe.java"}}
-        current = {"t1.o", "tv.twitch.android.models.Tuid"}
-        lines, broken = self.bump.summary("twitch", "31.8.0", {"appliedPatches": [{"name": "A"}]},
-                                          {"tv.twitch.android.models.Tuid"}, current, probes)
-        self.assertTrue(broken)
-        self.assertIn("  - AdsProbe.java: t1.o", lines)
-        self.assertNotIn("index.android.bundle", "\n".join(lines))
-
-    def test_a_clean_run_says_so(self):
-        lines, broken = self.bump.summary("rumble", "3.22.0", {"appliedPatches": [{"name": "A"}], "failedPatches": []},
-                                          {"a.b"}, {"a.b"}, {"a.b": {"P.java"}})
-        self.assertFalse(broken)
-        self.assertEqual(lines[-1], "Everything applied and no probe names are gone.")
-
-    def test_a_missing_result_file_is_a_failure(self):
-        lines, broken = self.bump.summary("kick", "41.0.0", None)
-        self.assertTrue(broken)
+    def test_a_clean_run_passes_and_a_missing_result_file_fails(self):
+        lines, stage = self.bump.patch_report("rumble", "3.22.0", {"appliedPatches": [{"name": "A"}], "failedPatches": []},
+                                              expected=1)
+        self.assertEqual((lines, stage), (["rumble 3.22.0: 1 of 1 patches applied, 0 failed"],
+                                          ("ok", "1 of 1 patches applied, 0 failed")))
+        lines, stage = self.bump.patch_report("kick", "41.0.0", None)
+        self.assertEqual(stage[0], "FAIL")
         self.assertIn("no result file", lines[0])
+
+    def test_patches_morphe_did_not_try_fail_the_run(self):
+        # bin/bump enables the patches that are off by default from Morphe's listing; when that list comes
+        # out short, everything that ran applied and the run would look clean.
+        result = {"appliedPatches": [{"name": "A"}, {"name": "B"}], "failedPatches": []}
+        lines, stage = self.bump.patch_report("twitch", "32.2.0", result, expected=3)
+        self.assertEqual(stage, ("FAIL", "2 of 2 patches applied, 0 failed, but the bundle has 3 for twitch"))
+        self.assertIn("the bundle has 3 patches for twitch and Morphe tried 2", lines[1])
+
+    def probes(self, **files):
+        """Pins of a tests/<app> directory with these files (name without its dot: Probe_java)."""
+        scratch = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "patch-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        root = Path(tempfile.mkdtemp(prefix="probes-", dir=scratch))
+        self.addCleanup(shutil.rmtree, root)
+        (root / "tests").mkdir()
+        scripts = []
+        for name, text in files.items():
+            if name.startswith("test_"):
+                scripts.append(root / name.replace("_", "-"))
+                scripts[-1].write_text(text)
+            else:
+                (root / "tests" / name.replace("_", ".")).write_text(text)
+        return self.bump.probe_pins(root / "tests", "twitch", scripts)
+
+    PROBE = '''
+        // A comment naming "Lcom/gone/InAComment;" pins nothing.
+        Class<?> raid = Class.forName("r69");
+        Object notice = allocate("er6");
+        Class<?> own = Class.forName("Probe$Double");
+        Class<?> platform = Class.forName("sun.misc.Unsafe");
+        Object presenter = allocate(ProbeLocators.type("twitch.match.highlight_presenter", "k89"));
+        String name = ProbeLocators.method("twitch.match.mapper", "b");
+        Object entity = ProbeSupport.type("twitch.chat.entity", "LKe/l;");
+        Object composer = typeOf("LZ0/r;");
+        Method m = raid.getDeclaredMethod("a");
+        Object toolbar = state("kr70", true);
+        String file = "index.android.bundle"; String key = "twitch.match.not_a_class"; String url = "https://example.com/a.b";
+    '''
+
+    def test_pins_are_found_where_only_a_class_can_be_named(self):
+        pins = self.probes(Probe_java=self.PROBE, verify_py='names.type("twitch.match.spade", "tv/twitch/Spade")\n',
+                           test_twitch_privacy='cat > "$out/stub-src/jb3.java" <<EOF\ncat > "$out/stub-src/com/twitchrn/Edge.java"\n')
+        self.assertEqual(dict(pins.direct), {"r69": {"Probe.java"}, "er6": {"Probe.java"}, "Z0.r": {"Probe.java"},
+                                             "jb3": {"bin/test-twitch-privacy"},
+                                             "com.twitchrn.Edge": {"bin/test-twitch-privacy"}})
+        self.assertEqual(sorted(pins.fallbacks), [("Probe.java", "twitch.chat.entity", "Ke.l"),
+                                                  ("Probe.java", "twitch.match.highlight_presenter", "k89"),
+                                                  ("Probe.java", "twitch.match.mapper", None),
+                                                  ("verify.py", "twitch.match.spade", "tv.twitch.Spade")])
+        # A name passed to the probe's own helper is only a candidate; a member name isn't even that.
+        self.assertIn("kr70", pins.loose)
+        self.assertIn("index.android.bundle", pins.loose)
+        for name in ("a", "b", "k89", "twitch.match.not_a_class", "com.gone.InAComment", "sun.misc.Unsafe", "Probe$Double"):
+            self.assertNotIn(name, pins.loose)
+            self.assertNotIn(name, pins.direct)
+
+    def test_gone_pins_fail_and_recorded_locator_keys_are_not_pins(self):
+        pins = self.probes(Probe_java=self.PROBE)
+        new = {"r69", "Z0.r", "kr70", "tv.twitch.Kept"}
+        locators = {"twitch.match.highlight_presenter": "Lxyz;", "twitch.match.mapper": "Lxyz;->c()V"}
+        lines, stage = self.bump.probe_report("32.2.0", pins, new, None, "32.1.0", locators)
+        text = "\n".join(lines)
+        self.assertEqual(stage, ("FAIL", "2 pinned class names are gone from 32.2.0"))
+        # er6 is named directly; Ke.l is the fallback of a key the APK doesn't record. k89's key is recorded.
+        self.assertIn("  - Probe.java: Ke.l, er6", lines)
+        self.assertIn("  - Probe.java: twitch.chat.entity (falls back to Ke.l)", lines)
+        self.assertIn("  - Probe.java: Z0.r, r69", lines)  # still defined: to look at
+        self.assertNotIn("k89", text)
+        self.assertNotIn("twitch.match.mapper", text)
+        # Without the version the patches target, strings aren't guessed to be classes: nothing about
+        # index.android.bundle or the locator keys, only the note that the comparison wasn't made.
+        self.assertNotIn("index.android.bundle", text)
+        self.assertIn("Probes: not compared with 32.1.0, which isn't stored.", text)
+
+    def test_other_names_are_reported_only_by_comparing_versions(self):
+        pins = self.probes(Probe_java=self.PROBE)
+        locators = {"twitch.match.highlight_presenter": "Lxyz;", "twitch.match.mapper": "Lxyz;->c()V",
+                    "twitch.chat.entity": "Lxyz;"}
+        current = {"r69", "er6", "Z0.r", "kr70"}
+        lines, stage = self.bump.probe_report("32.2.0", pins, {"r69", "er6", "Z0.r"}, current, "32.1.0", locators)
+        self.assertEqual(stage, ("FAIL", "1 pinned class names are gone from 32.2.0"))
+        self.assertIn("  - Probe.java: kr70", lines)
+        self.assertNotIn("not compared", "\n".join(lines))
+        lines, stage = self.bump.probe_report("32.2.0", pins, current, current, "32.1.0", locators)
+        self.assertEqual(stage, ("check", "3 pinned R8 names to look at"))
+
+    def test_without_a_patched_apk_every_fallback_counts(self):
+        pins = self.probes(Probe_java=self.PROBE)
+        lines, stage = self.bump.probe_report("32.2.0", pins, {"r69", "er6", "Z0.r", "Ke.l"}, {"x"}, "32.1.0", None)
+        self.assertEqual(stage, ("FAIL", "1 pinned class names are gone from 32.2.0"))
+        self.assertIn("  - Probe.java: k89", lines)
+        self.assertIn("no assets/lurk/locators.json to read", "\n".join(lines))
 
 
 class HookListTests(unittest.TestCase):

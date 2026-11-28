@@ -119,9 +119,11 @@ work; `bin/emu --port 5582 serial` prints its serial for `--install=` and `ANDRO
 - `bin/refs` clones Morphe's own repos (patcher docs, patches library, official patches, the
   template) into `$MORPHE_WORK/refs/` for API reference.
 - `bin/apk-info <file|app>` shows a file's package, version and signing cert, or an app's stored versions.
-- `bin/bump`, `bin/hermes-pin` and `bin/verify-hooks` move an app to a new version; see
+- `bin/bump`, `bin/hermes-pin`, `bin/hermes-find` and `bin/verify-hooks` move an app to a new version; see
   [Version bumps](#version-bumps). `bin/manager-link [app [version]]` shows where Morphe Manager's
   download button sends people for a version (every app's target without arguments).
+- `bin/morphe-versions` compares the pinned Morphe artifacts with the published ones; see
+  [Dependencies](#dependencies).
 
 ## Writing a patch
 
@@ -344,21 +346,37 @@ the weekly run fails instead of reporting nothing.
 ```sh
 bin/bump twitch 31.8.0 ~/Downloads/<file>.apkm   # store it (bin/apk-add), patch, sort the failures
 bin/bump twitch 31.8.0 --pin                     # React Native apps: point the SHA gate at the new bundle
-bin/verify-hooks twitch "$MORPHE_WORK/out/twitch-31.8.0-patched.apk"
+bin/hermes-find twitch 31.8.0 find '6f ?? ?? 01' # where a Hermes pattern went (see below)
 ```
 
 - `bin/bump <app> <version> [file] [--pin] [--no-build]` stores the file if one is given, builds, and
   patches the new version with every patch enabled (the default-off ones too), Morphe's `-f` (ignore
-  the targets) and `--continue-on-error`. It prints the failures grouped by cause: **SHA gate** (the
-  React Native bundle isn't the one `Hermes.kt` pins, so every Hermes edit stops there), **Hermes
-  pattern** (an edit found its byte pattern no times or more than once), **fingerprint, class or
-  bytecode match**, and anything **other**. A patch that failed because a patch it depends on did is
-  listed under that patch's cause. It also lists the class names the on-device probes in
-  `tests/<app>/` use that the current version (once `Constants.kt` names the new one, the stored version
-  before it) defines and the new one doesn't: those probes were pinned
-  to R8's names and need the new ones (a name that still exists may now be a different class). The log,
-  Morphe's `result.json` and the summary land in `$MORPHE_WORK/bump/<app>-<version>/`. It doesn't
-  change `Constants.kt`.
+  the targets) and `--continue-on-error`. It doesn't change `Constants.kt`. It runs five stages and ends
+  with one summary line for each; it exits 1 when one says `FAIL`, while `check` (something to look at),
+  `wait` and `skipped` leave it at 0:
+  - **patches**: the failures grouped by cause: **SHA gate** (the React Native bundle isn't the one
+    `Hermes.kt` pins, so every Hermes edit stops there), **Hermes pattern** (an edit found its byte
+    pattern no times or more than once), **fingerprint, class or bytecode match**, and anything
+    **other**. A patch that failed because a patch it depends on did is listed under that patch's
+    cause. The patches that are off by default are enabled from Morphe Desktop's own listing; the stage
+    stops when that listing fails, and fails when Morphe tried another number of patches than the
+    bundle has for the app, so a run can't look clean after trying only the default selection.
+  - **hooks**: `bin/verify-hooks` on the patched APK, once every patch applied.
+  - **fingerprints**: `tests/verify_fingerprint_strings.py --version <version>`: every fingerprint string
+    is a whole dex string of the new version.
+  - **probes**: names the probes in `tests/<app>/` (and the class stubs in `bin/test-<app>*`) pin to R8's
+    output. A class named where only a class can be (`Class.forName("r69")`, a smali descriptor, the
+    fallback of a locator lookup whose key the patched APK doesn't record) fails the stage when the new
+    version doesn't define it. The ones that are still defined are listed to look at, since R8 hands
+    names out anew for each version, and so are locator keys the probes ask for that the APK doesn't
+    have. A name a probe passes through a helper of its own reads like any other string: those are only
+    found as classes the version the patches target (once `Constants.kt` names the new one, the stored
+    version before it) defines and the new one doesn't, so when that version isn't stored the stage says
+    it wasn't compared instead of guessing.
+  - **manager link**: `bin/manager-link <app> <version>`; `wait` until Manager can download the version.
+
+  The logs, Morphe's `result.json` and the summary land in `$MORPHE_WORK/bump/<app>-<version>/`, the
+  patched APK in `$MORPHE_WORK/out/`.
 - `bin/hermes-pin <app> [version] [--check]` prints the SHA-256 and Hermes bytecode version of a stored
   version's `assets/index.android.bundle` and rewrites `SOURCE_SHA256` in the app's `shared/Hermes.kt`
   (`--check` only compares). `bin/bump --pin` runs it first. A new hash only lets the Hermes edits run
@@ -366,19 +384,34 @@ bin/verify-hooks twitch "$MORPHE_WORK/out/twitch-31.8.0-patched.apk"
   version changes too, it says so: that needs a new parser and compiler family, not just a hash.
   `bin/apk-add` prints the bundle's hash when it stores a React Native app and says whether it is the
   pinned one.
+- `bin/hermes-find <app> [version] <command>` searches a version's Hermes bundle next to its disassembly
+  (`$MORPHE_WORK/<app>/<version>/hermes`, written by `bin/decompile`; a directory can be given instead of
+  the app). It is how a Hermes edit that no longer matches is found again in the new version:
+  - `find '<aa bb ?? cc>' [function]` lists the functions whose bytecode has the bytes (`??` is any
+    byte) with the offset inside each, in the whole bundle or in one function;
+  - `dis <function> [from [to]]` prints a function's disassembly between two body offsets;
+  - `bytes <function> <from> <length>` prints the raw bytes there;
+  - `str <text> [--exact]` gives the string ids of the strings containing a text;
+  - `functions [text]` lists functions by name with their id, size and offset.
+
+  A function is its id (`Function #<id>` in the disassembly) or its name when only one has it; offsets
+  are hex, as the disassembly prints them. The usual round: `bytes` of what the edit matched in the old
+  version, `??` where string and function ids sit (they shift between versions), `find` in the new one,
+  then `dis` around the hit to confirm it is the same code. The function table is cached under
+  `$MORPHE_WORK/hermes-find/`.
 - Version strings live only in `shared/Constants.kt`. Code and messages that need the version read it
   from `COMPATIBILITY_<APP>.targets`; `tests/verify_version_literals.py` (part of `bin/test-host`) fails
-  on a string literal like `"31.7.0"` anywhere else under `patches/src`. Files that still had such
-  literals when the check was added are listed in its `PENDING` set and reported without failing.
+  on a string literal like `"31.7.0"` anywhere else under `patches/src`.
 
-Two things `bin/bump` doesn't show: a patch whose code only runs with an option set (Twitch's
+One thing `bin/bump` doesn't show: a patch whose code only runs with an option set (Twitch's
 *Playlist proxy* without its proxy URL) applies without matching anything, so patch it once more with
-the option (`-e "<patch>" -O key=value` after `--`); and `bin/hermes-pin` only rewrites `Hermes.kt`,
-while some tests pin the stock bundle's SHA-256 too (`grep` the old hash).
+the option (`-e "<patch>" -O key=value` after `--`). The stock bundle's SHA-256 is written once, in
+`Hermes.kt`; the tests read it from there.
 
-When everything applies and `bin/manager-link` passes: run `bin/verify-hooks`, the probes and the app itself, update the version in
-`shared/Constants.kt`, the app's page under `docs/` and the APKMirror variant the README's Install
-section names, and commit as `bump(<app>): support <App> <version>`.
+When no stage fails and the manager link is `ok`: run the probes and the app itself, update the version
+in `shared/Constants.kt`, run `python3 tests/verify_fingerprint_strings.py --update` (the committed
+lists are per version), update the app's page under `docs/` and the APKMirror variant the README's
+Install section names, and commit as `bump(<app>): support <App> <version>`.
 
 ## Releasing
 
