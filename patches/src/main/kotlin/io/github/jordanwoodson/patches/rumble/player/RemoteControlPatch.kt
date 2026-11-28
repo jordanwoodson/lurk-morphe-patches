@@ -45,6 +45,20 @@ private const val MEDIA_FAST_FORWARD = 90
 private const val MEDIA_REWIND = 89
 private val MEDIA_KEYS = setOf(MEDIA_PLAY, MEDIA_PAUSE, MEDIA_PLAY_PAUSE, MEDIA_FAST_FORWARD, MEDIA_REWIND)
 
+/** What Remote control matched that Video info while paused builds on: set when the patch has run. */
+internal class RemoteControlMatch(
+    val player: String,
+    val isPlaying: String,
+    val seekForward: MethodReference,
+    val playerView: String,
+    val viewPlayer: String,
+    val media3Player: String,
+    val settingKey: String,
+)
+
+internal var remoteControlMatch: RemoteControlMatch? = null
+    private set
+
 @Suppress("unused")
 val remoteControlPatch = bytecodePatch(
     name = "Remote control",
@@ -218,5 +232,8 @@ val remoteControlPatch = bytecodePatch(
                 default = true,
             ),
         )
+        // For Video info while paused (PausedInfoPatch.kt), whose switch sits under this one.
+        remoteControlMatch = RemoteControlMatch(player.type, ref(isPlaying), seekForward, playerView, viewPlayer.name,
+            media3Player, KEY)
     }
 }
