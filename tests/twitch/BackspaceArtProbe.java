@@ -135,8 +135,23 @@ public final class BackspaceArtProbe {
         }
     }
 
+    /**
+     * The Java name of the class the patch recorded under [key] in the APK's assets/lurk/locators.json (a method
+     * descriptor like Lzqf;-><init>(...)V, or a type).
+     */
+    private static String locatedClass(String apk, String key) throws Exception {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apk)) {
+            java.util.zip.ZipEntry entry = zip.getEntry("assets/lurk/locators.json");
+            check(entry != null, "The APK has no assets/lurk/locators.json");
+            try (java.io.InputStream input = zip.getInputStream(entry)) {
+                String value = new org.json.JSONObject(new String(input.readAllBytes(), "UTF-8")).optString(key, "");
+                check(value.startsWith("L") && value.indexOf(';') > 1, "No locator " + key + " in the APK: " + value);
+                return value.substring(1, value.indexOf(';')).replace('/', '.');
+            }
+        }
+    }
+
     private static void run(String apk) throws Exception {
-        ProbeLocators.load(apk);
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper();
         Object thread = Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null);
         Context system = (Context) thread.getClass().getMethod("getSystemContext").invoke(thread);
@@ -173,7 +188,7 @@ public final class BackspaceArtProbe {
             View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
         picker.layout(0, 0, 500, 200);
 
-        Class<?> delegate = Class.forName(ProbeLocators.type("twitch.match.emote_picker_bar", "zqf"));
+        Class<?> delegate = Class.forName(locatedClass(apk, "twitch.match.emote_picker_bar"));
         Constructor<?> constructor = null;
         for (Constructor<?> candidate : delegate.getDeclaredConstructors()) {
             Class<?>[] types = candidate.getParameterTypes();
@@ -231,7 +246,6 @@ public final class BackspaceArtProbe {
         presses(button);
         System.out.println("PASS: Twitch's emote picker delegate hands its backspace button to Lurk; held, it clicks "
             + repeats + " times in 1.3 s through Twitch's listener with the switch on and its release adds none; a short "
-            + "press is one click, and with the switch off a hold is one click on release"
-            + (ProbeLocators.loaded() ? "" : " (no locators in the APK)"));
+            + "press is one click, and with the switch off a hold is one click on release");
     }
 }
