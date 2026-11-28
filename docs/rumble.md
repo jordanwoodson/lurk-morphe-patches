@@ -112,7 +112,7 @@ bash bin/test-rumble ~/build/lurk-morphe-patches/out/rumble-3.22.0-patched.apk
 | `AdsProbe` | Block ads: the repository's ad answers, Boosted videos left out of the five video lists, `Video.boosted`, `ad_block` sections |
 | `PrivacyProbe` | Disable analytics and Keep watch progress, Block cookie notice (Ketch, cached consent, the Airship-only start loop, Airship features), Clean share links |
 | `HideProbe` | Hide Shorts (parser, channel tabs, My Feed's pills, `ShortsListView`), Hide Premium upsells, Hide tipping and Rants |
-| `PlaybackProbe` | Fill screen (Media3's real `AspectRatioFrameLayout` measured in landscape and portrait), Seek interval, the sleep timer's pause through the listener |
+| `PlaybackProbe` | Fill screen (Media3's real `AspectRatioFrameLayout` measured in landscape and portrait), Seek interval, the sleep timer's pause through the listener, and its play-when-ready read (a stall keeps the timer, a pause stops it) |
 | `ChatProbe`, `KeywordsProbe` | Hide chat clutter, Show deleted messages, Chat timestamps, Chat keywords |
 | `CountProbe`, `InterfaceProbe`, `SearchProbe`, `UpdateProbe` | Show exact counts, startup tab and Home sections, Don't save searches, Block update prompts |
 | `ThemeProbe` | AMOLED black: the theme's color set and the palette |
@@ -1089,6 +1089,22 @@ and the service's media session player (an inner class of the service) overrides
 even when another app owns the active media session. Only if no listener could be paused does the extension
 send `KEYCODE_MEDIA_PAUSE` through `AudioManager.dispatchMediaKeyEvent`, which the system routes to the active
 media session. Twitch's sleep timer uses the same class with Twitch's own pause action.
+
+`onIsPlayingChanged(false)` is also what a stream that buffers reports, with the player still set to play. Taken
+as a stop, every stall started the chosen time over, and a time that ran out during a stall paused nothing: a
+live stream that stalled now and then was never paused. So the extension asks the player's `playWhenReady`,
+through `lurkPlayWhenReady`, a second method the patch adds to the listener: the listener's service, the
+service's player, the ExoPlayer the service puts this listener on (the one no-argument ExoPlayer getter of
+Rumble's player that the service calls where it creates the listener; Rumble's player holds a second ExoPlayer)
+and Media3's `getPlayWhenReady()`, found as the one `()Z` call in `BasePlayer.isPlaying()` (playback state
+`== 3`, play-when-ready, suppression reason). Not playing but set to play is a stall or the gap before the next
+video: the timer keeps its time, still pauses when it runs out, and the picture coming back doesn't start it
+over. Not set to play is a pause, which stops the timer, and the play after it starts it again. Two limits: a
+pause made while the stream is buffering reports nothing, so the resume after it doesn't start the time over;
+and after the last video of a row ended the timer still runs out and says so. `tests/rumble/test_state_transitions.py`
+(`sleep`) runs stalls, a time running out during a stall, pauses and resumes through the production classes;
+`PlaybackProbe` calls `lurkPlayWhenReady` on ART with the real listener, service and player classes and an
+ExoPlayer double. A real stall wasn't produced on the emulator.
 
 Checked on 2026-10-22 with a test build that counts minutes as seconds, "Keep playing during other sounds"
 at "Keep playing" and the timer at 30: Rumble played a VOD, then a cloned Rumble (Clone app) played another
