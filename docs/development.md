@@ -179,7 +179,12 @@ and open Lurk from the app's own menu. Injected code reads a value with
 `Settings.isEnabled(key)` or `getInt(key)`. Lurk fails closed: a key that isn't registered reads
 as off (a choice as 0), and so does every key if the registry can't be read; Pause Lurk turns
 every switch off except those registered with `keepWhenPaused` (lockout protection such as Block
-update prompts). Code that runs inside the app is plain Java in `extensions/shared/`, called
+update prompts), and makes every choice and text read as 0 or "" for injected code, the same value
+as for a patch that wasn't included, so write every hook to take that as the app's own behavior.
+Only Lurk icon's App icon keeps its value while paused. The settings screen, exports and the
+restart bar read the stored values (`Settings.storedString`), paused or not. Before the device's
+first unlock after a restart Android refuses the preferences; `Settings` then reads defaults and
+keeps nothing (`Settings.ready()` is false). Code that runs inside the app is plain Java in `extensions/shared/`, called
 from injected smali; `Logger.d(...)` (tag `lurk`) is the quickest way to confirm a hook fires,
 once Lurk settings > Advanced > Debug logging is on. `Logger.i`, `w` and `blocked` always write.
 

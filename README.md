@@ -98,9 +98,10 @@ patching again. Ways in:
 The screen has:
 
 - **Search** across every setting, with switches you can flip right in the results.
-- **Pause Lurk**: every switch off from the next start, to see whether Lurk causes a problem. Your
-  settings are kept, and lockout protection (Block update prompts, Kick's Lurk row) stays on. If
-  the app stops three times in a row within a minute of starting, Lurk pauses itself and says so
+- **Pause Lurk**: every switch off and every choice back to the app's own from the next start, to
+  see whether Lurk causes a problem. Your settings are kept, and lockout protection (Block update
+  prompts, Kick's Lurk row) and the App icon stay as they are. If the app stops three times in a
+  row within a minute of starting, Lurk pauses itself and says so when you open the app next, and
   on the screen.
 - **Restart** bar: settings the app reads at startup (Kick's and Twitch's JavaScript ones, for
   example) apply after a restart, which the bar at the top does for you.

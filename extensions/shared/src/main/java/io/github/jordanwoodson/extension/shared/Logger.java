@@ -66,8 +66,9 @@ public final class Logger {
         READING.set(Boolean.TRUE);
         try {
             boolean on = Settings.isEnabled(DEBUG_KEY);
-            // Before the app has a context only the default can be read: don't keep it.
-            if (Settings.hasContext()) debug = on;
+            // Before the app has a context, or while its storage is locked, only the default can be read:
+            // don't keep it.
+            if (Settings.ready()) debug = on;
             return on;
         } catch (RuntimeException e) {
             return false;

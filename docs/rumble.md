@@ -201,7 +201,9 @@ each app's `LurkApp.icon`; Twitch and Kick keep their own icon untouched and add
   defaults and Import) and at every start, which repairs a state with both or neither enabled. If enabling
   fails nothing is disabled, so the app always keeps a launcher entry. Android drops the Lurk settings
   launcher shortcut with the entry it was published for, so the extension publishes it again after a switch.
-  The choice isn't a switch: Pause Lurk leaves it alone.
+  Pause Lurk leaves the choice alone (it is the one choice that keeps its value while paused: the icon must
+  not change because Lurk was paused), and so does a start before the device's first unlock, when the choice
+  can't be read.
 - A root mount install keeps the original manifest, which has neither alias: the choice does nothing there
   and logs `app icon: the installed app has no Lurk launcher entries` once per process.
 - Around a switch, Android and the launcher do the rest: the launcher can take a moment to update; Pixel
@@ -368,7 +370,7 @@ finds its switch off after updating, unless it was changed on the screen before.
 | Remote control | `remote_keys` | at the next key |
 | Keep playing during other sounds (a choice; "Pause" is 0) | `audio_focus` | at the next interruption |
 | Keep screen on while paused | `keep_screen_on_paused` | at the next pause |
-| Sleep timer (a choice in minutes; "Off" is 0) | `sleep_timer` | when playback next starts |
+| Sleep timer (a choice in minutes; "Off" is 0) | `sleep_timer` | at once: it counts from the change for what is playing, and Off cancels |
 | Refresh stream | `refresh_stream` | when the error panel is drawn again |
 | Seek interval (a choice in seconds; "15 seconds (Rumble's)" is 0) | `seek_seconds` | at the next tap |
 | Default startup tab (a choice; "Rumble's choice" is -1) | `startup_tab` | after a restart |

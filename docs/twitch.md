@@ -561,7 +561,12 @@ layout, padding, background and text style, so it looks like Twitch's own, and s
 a tap opens the same chooser as Lurk settings (labels and values from the registry, through
 `Settings.choiceLabels`/`choiceValues`). The pick is written with `Settings.setChoice`, which accepts only a
 registered choice's own values, and `SleepTimer.settingChanged` re-arms from that moment for whatever is
-playing, or cancels the pending pause for Off (`tests/shared/test_sleep_timer.py`, `change`).
+playing, or cancels the pending pause for Off (`tests/shared/test_sleep_timer.py`, `change`). A change on the
+Lurk settings screen does the same in all three apps: `Settings` calls `settingChanged` for every change of
+the choice and for Reset to defaults. (It used to reach the timer only from this row, so on the settings
+screen Off to 30 minutes mid-stream never paused, and 30, Off, 60 still paused at 30.) While Lurk is paused
+the row isn't added. `tests/shared/test_settings.py` (`sleeptimer`) runs those cases through the real
+`Settings` and `SleepTimer`.
 
 *Refresh stream* calls the error screen's Retry, `N1(0, true)`. For live that fetches a new token and
 playlist; a VOD keeps its position. It's triggered by a long press on the settings gear of the live
