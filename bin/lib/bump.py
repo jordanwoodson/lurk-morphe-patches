@@ -201,6 +201,9 @@ def probe_pins(tests, app, scripts=()):
                 pins.loose[name].add(path.name)
     for script in scripts:
         for stub in STUB_SOURCE.findall(Path(script).read_text(encoding="utf-8", errors="replace")):
+            # stub-src/$callback.java: the script read the name from the locators, so nothing is pinned.
+            if "$" in stub.split("/")[-1][:1]:
+                continue
             if in_the_app(stub.replace("/", ".")):
                 pins.direct[stub.replace("/", ".")].add(f"bin/{Path(script).name}")
     return pins
