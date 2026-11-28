@@ -36,9 +36,13 @@ internal fun Method.newInstanceTypes() = instructionsOf(Opcode.NEW_INSTANCE)
 internal fun Method.staticFieldReads() = instructionsOf(Opcode.SGET_OBJECT)
     .map { (it as ReferenceInstruction).reference as FieldReference }
 
-/** The string a const-string loads, or null for any other instruction. */
+/** The string a const-string (or const-string/jumbo) loads, or null for any other instruction. */
 internal fun Instruction.constString() =
-    if (opcode == Opcode.CONST_STRING) ((this as ReferenceInstruction).reference as StringReference).string else null
+    if (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) {
+        ((this as ReferenceInstruction).reference as StringReference).string
+    } else {
+        null
+    }
 
 /** Every string this method loads with const-string. */
 internal fun Method.constStrings() = implementation?.instructions?.mapNotNull { it.constString() }.orEmpty()
