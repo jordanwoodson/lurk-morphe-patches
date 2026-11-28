@@ -189,12 +189,31 @@ val disableAnalyticsPatch = bytecodePatch(
             ?: throw PatchException("Twitch: Crashlytics custom key storage changed")
         // These are fire-and-forget APIs; no Task or callback is left unresolved. The arbiter also
         // prevents stored reports being sent during startup before these public setters run.
+        // An overload R8 left without a local register can't ask the switch. That is fine only while it
+        // can't report anything by itself: it calls nothing (setCustomKeys only throws), or nothing but
+        // java.lang conversions and the key storage guarded below (every setCustomKey overload). Any other
+        // overload without a local fails the patch, and so does a reporting method without a hooked overload.
+        val reporting = setOf("sendUnsentReports", "log", "recordException", "setUserId")
+        val hooked = mutableSetOf<String>()
         mutableClassDefBy(crashlytics).methods.filter { it.returnType == "V" &&
-            it.name in setOf("sendUnsentReports", "log", "recordException", "setUserId", "setCustomKey", "setCustomKeys") &&
-            it.implementation != null }.forEach { method ->
-            // Some optimized overloads have no locals for the switch lookup: setCustomKeys only
-            // throws, and every setCustomKey overload hands its key to the method guarded below.
-            if (method.localCount() >= 1) method.addInstructionsIfEnabled(KEY, "return-void")
+            it.name in reporting + setOf("setCustomKey", "setCustomKeys") && it.implementation != null }.forEach { method ->
+            if (method.localCount() >= 1) {
+                method.addInstructionsIfEnabled(KEY, "return-void")
+                hooked += method.name
+                return@forEach
+            }
+            val unguarded = method.implementation!!.instructions.mapNotNull {
+                (it as? ReferenceInstruction)?.reference as? MethodReference
+            }.filterNot { it.definingClass.startsWith("Ljava/lang/") || it.toString() == storeKey.toString() }
+            if (unguarded.isNotEmpty()) {
+                throw PatchException(
+                    "Twitch: Crashlytics ${method.name}(${method.parameterTypes.joinToString("")}) has no local " +
+                        "register for the switch and calls ${unguarded.joinToString()}",
+                )
+            }
+        }
+        (reporting - hooked).takeIf { it.isNotEmpty() }?.let {
+            throw PatchException("Twitch: Crashlytics ${it.joinToString()} left without a hook")
         }
         mutableClassDefBy(storeKey.definingClass).methods.single {
             it.name == storeKey.name && it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == stringPair
