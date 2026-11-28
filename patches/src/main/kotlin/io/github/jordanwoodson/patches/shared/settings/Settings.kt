@@ -41,8 +41,11 @@ internal sealed class Setting(
 )
 
 /**
- * A switch. Injected code reads it with [isEnabled]. [keepWhenPaused] marks lockout protection that "Pause
- * Lurk" must leave alone (see [KEEP_WHEN_PAUSED] for the switches marked here).
+ * A switch. Injected code reads it with [isEnabled]. [keepWhenPaused] marks a switch that "Pause Lurk" must
+ * leave alone: Block update prompts (without it a forced update can lock someone out of the app, and updating
+ * removes Lurk), Twitch's Watch without signing in (without it a signed-out Twitch stops at the sign-in
+ * screen, so the pause would lock the person out too), Kick's Lurk in account menu and Lurk's own Debug
+ * logging, which helps while finding out whether Lurk is the cause of a problem.
  */
 internal class SwitchSetting(
     key: String,
@@ -54,15 +57,6 @@ internal class SwitchSetting(
     restart: Boolean = false,
     val keepWhenPaused: Boolean = false,
 ) : Setting(key, title, summary, section, default.toString(), parent, restart)
-
-/**
- * Switches "Pause Lurk" leaves as they are, besides any registered with keepWhenPaused: Block update prompts
- * (without it a forced update can lock someone out of the app, and updating removes Lurk), Twitch's Watch
- * without signing in (without it a signed-out Twitch stops at the sign-in screen, so the pause would lock
- * the person out too) and Lurk's own Debug logging, which helps while finding out whether Lurk is the
- * cause of a problem.
- */
-private val KEEP_WHEN_PAUSED = setOf("block_update_prompts", "watch_without_login", "debug_logging")
 
 /** One of [choices] (label to value). Injected code reads the value as a number with [intValue]. */
 internal class ChoiceSetting(
@@ -103,6 +97,7 @@ internal val debugLoggingSetting
             "and videos you open.",
         Section.ADVANCED,
         default = false,
+        keepWhenPaused = true,
     )
 
 /**
@@ -156,7 +151,7 @@ internal class SettingsScreen(private val app: String) {
                 "parent" to (setting.parent?.json() ?: "null"),
                 "restart" to setting.restart.toString(),
             )
-            if (setting is SwitchSetting && (setting.keepWhenPaused || setting.key in KEEP_WHEN_PAUSED)) {
+            if (setting is SwitchSetting && setting.keepWhenPaused) {
                 fields += "keep" to "true"
             }
             if (setting is ChoiceSetting) {

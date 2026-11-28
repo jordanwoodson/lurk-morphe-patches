@@ -16,6 +16,7 @@ import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
+import io.github.jordanwoodson.patches.shared.apps.KICK
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
@@ -133,17 +134,15 @@ val disableAnalyticsPatch = bytecodePatch(
             """)
         }
 
-        val startup = AnalyticsStartupFingerprint.kickMatch("analytics startup").method
+        // MainApplication.onCreate, after the calls the settings patch put first in it.
+        val startup = KICK.applicationOnCreate.kickMatch("analytics startup").method
         startup.requireLocals(2)
-        val initialization = startup.implementation!!.instructions.take(2).map {
+        val initialization = startup.implementation!!.instructions.take(KICK.startup.size).map {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
         }
-        if (initialization != listOf(
-                "Lio/github/jordanwoodson/extension/shared/settings/Settings;->init(Landroid/content/Context;)V",
-                "Lio/github/jordanwoodson/extension/shared/kick/KickBundle;->init(Landroid/content/Context;)V",
-            )) throw PatchException("Kick: settings must initialize before analytics collection")
+        if (initialization != KICK.startup) throw PatchException("Kick: settings must initialize before analytics collection")
         // Also restores Firebase's enabled default after switching the patch off and restarting.
-        startup.addInstructions(2, """
+        startup.addInstructions(KICK.startup.size, """
             invoke-static/range { p0 .. p0 }, $FIREBASE->getInstance(Landroid/content/Context;)Lcom/google/firebase/analytics/FirebaseAnalytics;
             move-result-object v1
             ${isEnabled(KEY, "v0")}
