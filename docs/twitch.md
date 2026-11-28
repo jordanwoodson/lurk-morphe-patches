@@ -1781,6 +1781,41 @@ ExoPlayer. `androidx.media3` in the APK is the React Native transparent-video vi
 All three were verified on the emulator signed out. The Following sidebar is checked only
 statically.
 
+### Chat mode button
+
+The native live player's landscape controls have a chat mode button between mute and rotate (issue 109). Twitch's
+"Chat switching shortcut" checkboxes (the player's gear › Options: Chat Overlay, Column Chat, No Chat) don't
+govern it, and aren't meant to: their text says they pick the modes "to switch through when double-tapping the
+video", and the button's tooltip says "Tap this icon to switch through all 3 chat modes". In the code the
+double-tap asks the theatre preferences for the checked modes (`nextChatMode(oneChatAvailable, checkedModes)`),
+while the controls' presenter gives its view state `mode.nextChatMode(oneChatAvailable, values().toList())`, every
+mode in the enum's order (No Chat, Column Chat, Chat Overlay), shows that mode's icon on the button and switches to
+it on a tap. The button itself shows whenever the player is in landscape with video and chat. So with Chat Overlay
+unchecked, the button in Column Chat still shows the Chat Overlay icon and goes there; that is stock behavior.
+
+*Hide player buttons* has two switches for it, both off by default:
+
+- *Hide chat mode button* (`hide_chat_mode_button`) filters `isChatVisibilityToggleVisible` and `isTooltipVisible`
+  in that view state's constructor (the state whose `toString` prints `nextLandscapeChatMode=`) through
+  `TwitchChatMode.buttonVisible`, so the button and the tooltip that points at it are gone and mute moves next to
+  rotate. Double-tapping still changes the mode.
+- *Chat mode button: selected modes only* (`chat_mode_button_selected`) passes the list of all modes through
+  `TwitchChatMode.buttonModes` before that `nextChatMode` call. It drops the modes whose checkbox is off, read from
+  Twitch's `twitch_app_prefs` by the three `pref_chat_switching_shortcut_chat_overlay_*` keys (a fingerprint on
+  the preferences class makes sure Twitch still declares them), and returns Twitch's list when fewer than two
+  would be left. The button then shows and switches to the next checked mode, as the double-tap does.
+
+Both act on the view state only: the presenter's own state, the saved chat mode and the double-tap are
+untouched. The video (VOD) player's show/hide chat button is another view and stays. The React Native theatre
+(Use native player off) has its own button (`useChatModeCycle`'s `canCycleChatMode`), which isn't patched.
+
+Checked on the emulator, signed out, on a live channel in landscape. Both switches off, Chat Overlay unchecked in
+Twitch's options: the button and its tooltip show, and from Chat Overlay four taps went No Chat, Column Chat, Chat
+Overlay, No Chat (Twitch's saved `pref_landscape_chat_mode` after each tap). *Selected modes only* on: five taps
+alternated Column Chat and No Chat, and in Column Chat the button showed the No Chat icon. *Hide chat mode button*
+on: no button and no tooltip, and a double-tap still changed the mode. Not checked: a signed-in account (the
+controls are the same view) and the switches taking effect while a stream stays open (the checks restarted Twitch).
+
 ### Declined
 
 These features appear in other Twitch bundles and mods but are deliberately not built:

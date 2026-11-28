@@ -308,3 +308,7 @@ TwitchStreamSettings.sleepTimerRow
 # if vod_chapters
 TwitchVod.bindChapters
 TwitchVod.vodLoaded
+
+# if hide_chat_mode_button
+TwitchChatMode.buttonModes
+TwitchChatMode.buttonVisible
