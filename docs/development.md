@@ -71,9 +71,12 @@ Only from **APKMirror**, **Google Play** or **Uptodown**. No other mirrors.
   [apkeep's Google Play guide](https://github.com/EFForg/apkeep/blob/master/USAGE-google-play.md).
   Use a spare account.
 
-`bin/apk-add` reads the package and version, checks the base APK's signature, and compares the
-signing cert with the one pinned in the app's `Constants.kt`. It pins the cert on an app's first
-APK and refuses a mismatch after that. Files land in `apks/<app>/<version>/`.
+`bin/apk-add` reads the package and version from the base APK's manifest, checks the base APK's
+signature, and compares the signing cert with the one pinned in the app's `Constants.kt`. It pins the
+cert on an app's first APK and refuses a mismatch after that. Every split APK of a bundle has to verify
+with the base APK's cert as well, and a bundle whose own metadata (`info.json`, `manifest.json`, which no
+signature covers) names another package or version than its base APK is refused. Files land in
+`apks/<app>/<version>/`.
 
 Several variants of one version can sit side by side, and should: the phone's arm64-v8a build and
 an x86_64 (or universal) one for the emulator. The patches change dex, Hermes and resources, not
