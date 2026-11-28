@@ -15,6 +15,11 @@ checks=(
     tests/twitch/test_vod_requests.py
     tests/twitch/test_privacy_consent.py
     tests/twitch/test_portals.py
+    tests/twitch/test_http.py
+    tests/twitch/test_layout.py
+    tests/twitch/test_chat_mode.py
+    tests/twitch/test_chat_bars.py
+    tests/twitch/test_favorite_sheet.py
     tests/twitch/test_providers.py
     tests/twitch/test_seventv_badges.py
     tests/twitch/test_image_cache.py
@@ -37,7 +42,7 @@ checks=(
 
 # Source rules for the whole bundle. The fingerprint-string rule reads the stored APK of each target
 # version, or where that isn't stored (as in CI) the app's committed tests/<app>/fingerprint-strings.json.
-checks+=(tests/verify_version_literals.py tests/verify_smali_imports.py tests/verify_fingerprint_strings.py)
+checks+=(tests/verify_version_literals.py tests/verify_smali_imports.py tests/verify_fingerprint_strings.py tests/verify_log_privacy.py)
 
 failed=0 skipped=()
 for check in "${checks[@]}"; do

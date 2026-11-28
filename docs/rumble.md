@@ -113,7 +113,7 @@ bash bin/test-rumble ~/build/lurk-morphe-patches/out/rumble-3.22.0-patched.apk
 | `AdsProbe` | Block ads: the repository's ad answers, Boosted videos left out of the five video lists, `Video.boosted`, `ad_block` sections |
 | `PrivacyProbe` | Disable analytics and Keep watch progress, Block cookie notice (Ketch, cached consent, the Airship-only start loop, Airship features), Clean share links |
 | `HideProbe` | Hide Shorts (parser, channel tabs, My Feed's pills, `ShortsListView`), Hide Premium upsells, Hide tipping and Rants |
-| `PlaybackProbe` | Fill screen (Media3's real `AspectRatioFrameLayout` measured in landscape and portrait), Seek interval, the sleep timer's pause through the listener |
+| `PlaybackProbe` | Fill screen (Media3's real `AspectRatioFrameLayout` measured in landscape and portrait), Seek interval, the sleep timer's pause through the listener, and its play-when-ready read (a stall keeps the timer, a pause stops it) |
 | `ChatProbe`, `KeywordsProbe` | Hide chat clutter, Show deleted messages, Chat timestamps, Chat keywords |
 | `CountProbe`, `InterfaceProbe`, `SearchProbe`, `UpdateProbe` | Show exact counts, startup tab and Home sections, Don't save searches, Block update prompts |
 | `ThemeProbe` | AMOLED black: the theme's color set and the palette |
@@ -209,7 +209,9 @@ each app's `LurkApp.icon`; Twitch and Kick keep their own icon untouched and add
   defaults and Import) and at every start, which repairs a state with both or neither enabled. If enabling
   fails nothing is disabled, so the app always keeps a launcher entry. Android drops the Lurk settings
   launcher shortcut with the entry it was published for, so the extension publishes it again after a switch.
-  The choice isn't a switch: Pause Lurk leaves it alone.
+  Pause Lurk leaves the choice alone (it is the one choice that keeps its value while paused: the icon must
+  not change because Lurk was paused), and so does a start before the device's first unlock, when the choice
+  can't be read.
 - A root mount install keeps the original manifest, which has neither alias: the choice does nothing there
   and logs `app icon: the installed app has no Lurk launcher entries` once per process.
 - Around a switch, Android and the launcher do the rest: the launcher can take a moment to update; Pixel
@@ -377,7 +379,7 @@ finds its switch off after updating, unless it was changed on the screen before.
 | Video info while paused (under Remote control) | `remote_paused_info` | at the next key |
 | Keep playing during other sounds (a choice; "Pause" is 0) | `audio_focus` | at the next interruption |
 | Keep screen on while paused | `keep_screen_on_paused` | at the next pause |
-| Sleep timer (a choice in minutes; "Off" is 0) | `sleep_timer` | when playback next starts |
+| Sleep timer (a choice in minutes; "Off" is 0) | `sleep_timer` | at once: it counts from the change for what is playing, and Off cancels |
 | Refresh stream | `refresh_stream` | when the error panel is drawn again |
 | Seek interval (a choice in seconds; "15 seconds (Rumble's)" is 0) | `seek_seconds` | at the next tap |
 | Default startup tab (a choice; "Rumble's choice" is -1) | `startup_tab` | after a restart |
@@ -976,7 +978,10 @@ video frame, at least half the window wide), away from its top 15% and bottom 20
 bar). It becomes a swipe once it moves vertically past the touch slop and twice as far as sideways; the rest of
 the app then gets `ACTION_CANCEL`, so Rumble's taps, double-taps and drags work as before. Up on the left raises
 the window's brightness, on the right the media volume, with an indicator over the video. Back in portrait, the
-next touch hands brightness back to the system.
+next touch hands brightness back to the system; so does the first touch in landscape with no video frame at
+least half the window wide on screen (a tablet or a phone locked to landscape, where the override used to stay
+on the app's window). The swipe starts from the system's brightness as a share of the device's own range
+(`ScreenBrightness`; not run on a device with a range above 255).
 
 Rumble already skips 15 s on a double-tap at either side of the video (Seek interval changes that distance
 through the same default-argument twins), so the patch adds no double-tap.
@@ -1154,6 +1159,22 @@ and the service's media session player (an inner class of the service) overrides
 even when another app owns the active media session. Only if no listener could be paused does the extension
 send `KEYCODE_MEDIA_PAUSE` through `AudioManager.dispatchMediaKeyEvent`, which the system routes to the active
 media session. Twitch's sleep timer uses the same class with Twitch's own pause action.
+
+`onIsPlayingChanged(false)` is also what a stream that buffers reports, with the player still set to play. Taken
+as a stop, every stall started the chosen time over, and a time that ran out during a stall paused nothing: a
+live stream that stalled now and then was never paused. So the extension asks the player's `playWhenReady`,
+through `lurkPlayWhenReady`, a second method the patch adds to the listener: the listener's service, the
+service's player, the ExoPlayer the service puts this listener on (the one no-argument ExoPlayer getter of
+Rumble's player that the service calls where it creates the listener; Rumble's player holds a second ExoPlayer)
+and Media3's `getPlayWhenReady()`, found as the one `()Z` call in `BasePlayer.isPlaying()` (playback state
+`== 3`, play-when-ready, suppression reason). Not playing but set to play is a stall or the gap before the next
+video: the timer keeps its time, still pauses when it runs out, and the picture coming back doesn't start it
+over. Not set to play is a pause, which stops the timer, and the play after it starts it again. Two limits: a
+pause made while the stream is buffering reports nothing, so the resume after it doesn't start the time over;
+and after the last video of a row ended the timer still runs out and says so. `tests/rumble/test_state_transitions.py`
+(`sleep`) runs stalls, a time running out during a stall, pauses and resumes through the production classes;
+`PlaybackProbe` calls `lurkPlayWhenReady` on ART with the real listener, service and player classes and an
+ExoPlayer double. A real stall wasn't produced on the emulator.
 
 Checked on 2026-10-22 with a test build that counts minutes as seconds, "Keep playing during other sounds"
 at "Keep playing" and the timer at 30: Rumble played a VOD, then a cloned Rumble (Clone app) played another

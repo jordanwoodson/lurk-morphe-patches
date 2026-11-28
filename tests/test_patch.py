@@ -326,7 +326,9 @@ class BumpSummaryTests(unittest.TestCase):
 
     def test_pins_are_found_where_only_a_class_can_be_named(self):
         pins = self.probes(Probe_java=self.PROBE, verify_py='names.type("twitch.match.spade", "tv/twitch/Spade")\n',
-                           test_twitch_privacy='cat > "$out/stub-src/jb3.java" <<EOF\ncat > "$out/stub-src/com/twitchrn/Edge.java"\n')
+                           test_twitch_privacy='cat > "$out/stub-src/jb3.java" <<EOF\ncat > "$out/stub-src/com/twitchrn/Edge.java"\n'
+                                               # A name the script read from the locators pins nothing.
+                                               'cat > "$out/stub-src/$callback.java" <<EOF\n')
         self.assertEqual(dict(pins.direct), {"r69": {"Probe.java"}, "er6": {"Probe.java"}, "Z0.r": {"Probe.java"},
                                              "jb3": {"bin/test-twitch-privacy"},
                                              "com.twitchrn.Edge": {"bin/test-twitch-privacy"}})
