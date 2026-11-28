@@ -80,6 +80,7 @@ private fun filterHomeTabs(method: MutableMethod, call: String) {
     val smali = when {
         // The Home presenter: the page Home was opened on is a parameter, usually copied to a local first.
         page >= 0 -> {
+            Locators.record("twitch.hide_clips.home_tabs_presenter", method)
             val parameter = method.argumentRegister(page, PAGE)
             val copy = (0 until index).lastOrNull { at -> instructions[at].opcode == Opcode.MOVE_OBJECT_FROM16 &&
                 (instructions[at] as TwoRegisterInstruction).registerB == parameter }
@@ -93,12 +94,14 @@ private fun filterHomeTabs(method: MutableMethod, call: String) {
         }
         // The pager adapter: its fragment, whose arguments hold the same page.
         method.name == "<init>" && fragment != null && fragment >= firstParameter -> {
+            Locators.record("twitch.hide_clips.home_tabs_pager_adapter", method)
             if (writtenBefore(instructions, index, fragment, -1)) throw PatchException("Twitch: Home fragment is overwritten")
             "invoke-static { v$result, v$fragment }, $FILTER"
         }
         // The Turbo rebuild: keep Clips only if the presenter's current list has it. Its boolean
         // argument register is dead after the call and holds the current list.
         else -> {
+            Locators.record("twitch.hide_clips.home_tabs_turbo_rebuild", method)
             val scratch = (instructions[index] as FiveRegisterInstruction).registerD
             if (!deadAfter(instructions, index + 3, scratch)) throw PatchException("Twitch: no free register for the Home tab rebuild " +
                 "in ${method.definingClass}->${method.name}: v$scratch " + instructions.drop(index).take(6).joinToString { it.opcode.name })

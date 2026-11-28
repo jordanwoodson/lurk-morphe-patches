@@ -2137,9 +2137,13 @@ No R8 name is pinned any more. What the probes still assume is Twitch's own, uno
 `toString`s (`ButtonsEligibilityState(`, `MessageBadgeViewModel(name=`, `NoDiscount`), the names of enum constants
 and of kept classes (`com.twitchrn.player.PlaybackEdge`, whose members `bin/test-twitch-ads` stubs), and the wording
 of ART's null-pointer messages. `verify_interface_emitted.py` compares every renamed class of the stock and patched
-output: a class whose code changed must be named by a locator or call into Lurk. On 32.2.0 that is 126 classes, 13
-of them call sites a patch found by scanning and didn't record (Block display ads' four `wrapAdEdge` sites, the
-native Home tabs' three, Tablet layout's four, Player gestures' seek icons and one of Disable analytics').
+output: a class whose code changed must be named by a locator or call into Lurk. On 32.2.0 that is 126 classes,
+every one named by a locator. The call sites a patch finds by scanning are recorded too, numbered in the order of
+their names where nothing else tells them apart: Block display ads' four `wrapAdEdge` sites
+(`twitch.block_display_ads.ad_edge_creator_<n>`), the native Home tabs' three (`twitch.hide_clips.home_tabs_presenter`,
+`_pager_adapter`, `_turbo_rebuild`), Tablet layout's reads (`twitch.tablet_layout.form_factor_read_<n>`,
+`cast_dialog_read_<n>`, `sidebar_read_<n>`), Player gestures' seek icon users (`twitch.player_gestures.seek_icon_<n>`)
+and Crashlytics' key storage (`twitch.disable_analytics.crashlytics_key_storage`).
 `verify_playback_bytecode.py` finds its methods by content and pins no names. `DelayedHermesProbe` finds each Metro
 module of the chat contract twice (from the registration to the exports, as the patch does, and from the function
 that writes the exports to its registration) and compares.

@@ -188,6 +188,7 @@ val disableAnalyticsPatch = bytecodePatch(
             (it as? ReferenceInstruction)?.reference as? MethodReference
         }.singleOrNull { it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == stringPair }
             ?: throw PatchException("Twitch: Crashlytics custom key storage changed")
+        Locators.record("twitch.disable_analytics.crashlytics_key_storage", storeKey)
         // These are fire-and-forget APIs; no Task or callback is left unresolved. The arbiter also
         // prevents stored reports being sent during startup before these public setters run.
         // An overload R8 left without a local register can't ask the switch. That is fine only while it

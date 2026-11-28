@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.copyDrawablePaths
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
@@ -139,6 +140,7 @@ val playerGesturesPatch = bytecodePatch(
         val back = setOf(resourceId(ResourceType.DRAWABLE, "ic_rewind_10"), resourceId(ResourceType.DRAWABLE, "skip_backwards_10"))
         val forward = setOf(resourceId(ResourceType.DRAWABLE, "ic_forward_30"), resourceId(ResourceType.DRAWABLE, "skip_forward_30"))
         var icons = 0
+        val iconUsers = sortedSetOf<String>()
         SeekIconFingerprint.matchAll().forEach { match ->
             val method = match.method
             val code = method.implementation!!.instructions
@@ -153,8 +155,11 @@ val playerGesturesPatch = bytecodePatch(
                     move-result v$register
                 """)
                 icons++
+                iconUsers += "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
             }
         }
+        // Found by the drawables they use, so numbered in the order of their names.
+        iconUsers.forEachIndexed { number, user -> Locators.record("twitch.player_gestures.seek_icon_${number + 1}", user) }
         if (icons != EXPECTED_ICON_USES) throw PatchException("Twitch: expected $EXPECTED_ICON_USES seek icon uses, found $icons")
 
         // Brightness and volume swipes on the theatre root shared by every player screen.
