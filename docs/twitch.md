@@ -1638,7 +1638,10 @@ run by `bin/verify-hooks`, now checks every branch of every hooked method of a p
 toString. The overlay is a plain view on `android.R.id.content` that ignores all touches. It attaches
 only in landscape outside picture-in-picture while a video surface covers at least half the width,
 and detaches in portrait, in picture-in-picture, when the video goes away, or after 15 s without
-chat. The exact viewer feeder owns posted messages. Its stream-model observer retires the former
+chat. A line shows the sender's display name, read through the `displayName=` label of the sender model's
+`toString`; when the display name is spelled like the login both fields print after that label, so the field
+is then used for that line only and not remembered (remembering it showed everyone by login until the app
+restarted; `UiBoundaryProbe overlay-name`). The exact viewer feeder owns posted messages. Its stream-model observer retires the former
 destination without waiting for another message, and onDestroyView retires that feeder without removing
 a newer viewer's overlay. A recreated view can reuse the feeder with fresh state. This takes effect at
 the measured model emission or teardown, not before a navigation intent reaches either boundary.
