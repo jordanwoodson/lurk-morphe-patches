@@ -21,7 +21,7 @@ source "$(dirname "$0")/lib/common.sh"
 usage="usage: bin/hermes-find <app|hermes directory> [version] find|dis|bytes|str|functions ... (see the top of bin/hermes-find)"
 (( $# >= 2 )) || die "$usage"
 if [[ -d "$1" ]]; then
-    dir="$(cd "$1" && pwd)"
+    dir="$(cd "$1" && pwd -P)"
     shift
 else
     slug="$1"
@@ -35,6 +35,7 @@ else
     version="$(app_version "$slug" "$version")"
     dir="$WORK/$slug/$version/hermes"
     [[ -d "$dir" ]] || die "no $dir: run bin/decompile $slug $version (React Native apps only)"
+    dir="$(cd "$dir" && pwd -P)"  # one function table per directory, whichever worktree asks
 fi
 (( $# >= 1 )) || die "$usage"
 index="$WORK/hermes-find/$(printf '%s' "$dir" | cksum | cut -d' ' -f1)-$(basename "$(dirname "$dir")").tsv"

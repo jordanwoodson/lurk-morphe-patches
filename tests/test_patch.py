@@ -168,6 +168,61 @@ class PatchInputTests(unittest.TestCase):
         self.assertNotEqual(records[0]["args"][-1], records[1]["args"][-1])
 
 
+class WorkDirectoryTests(unittest.TestCase):
+    """Where bin/lib/common.sh puts a checkout's output: a linked git worktree gets a directory of its own."""
+
+    def setUp(self):
+        scratch = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "patch-tests"
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.fixture = Path(tempfile.mkdtemp(prefix="work-", dir=scratch))
+        self.addCleanup(shutil.rmtree, self.fixture)
+        self.main = self.fixture / "checkout"
+        constants = "patches/src/main/kotlin/io/github/jordanwoodson/patches/kick/shared/Constants.kt"
+        for path, text in {"bin/lib/common.sh": (REPO / "bin/lib/common.sh").read_text(), constants: "// kick\n",
+                           "apks/keep": "", "tools/keep": ""}.items():
+            (self.main / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.main / path).write_text(text)
+        (self.main / ".gitignore").write_text("apks/\ntools/\n")
+        self.linked = self.fixture / "second"
+        for command in (["init", "--quiet", "-b", "main"], ["add", "."],
+                        ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "-m", "fixture"],
+                        ["worktree", "add", "--quiet", str(self.linked)]):
+            subprocess.run(["git", *command], cwd=self.main, check=True, capture_output=True)
+        self.base = self.fixture / "home/build/lurk-morphe-patches"
+
+    def variables(self, checkout, **env):
+        """WORK, SHARED_WORK, APKS and TOOLS as a script of that checkout sees them."""
+        environment = {k: v for k, v in os.environ.items() if k != "MORPHE_WORK"}
+        environment.update(HOME=str(self.fixture / "home"), **env)
+        result = subprocess.run(["bash", "-c", 'source bin/lib/common.sh; printf "%s\\n" "$WORK" "$SHARED_WORK" "$APKS" "$TOOLS"'],
+                                cwd=checkout, env=environment, text=True, capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.splitlines()
+
+    def test_the_main_checkout_writes_to_the_shared_directory(self):
+        self.assertEqual(self.variables(self.main), [str(self.base), str(self.base), str(self.main / "apks"),
+                                                    str(self.main / "tools")])
+        self.assertFalse((self.base / "worktrees").exists())
+
+    def test_a_linked_worktree_gets_its_own_directory_with_the_shared_trees_linked_in(self):
+        work = self.base / "worktrees/second"
+        self.assertEqual(self.variables(self.linked), [str(work), str(self.base), str(self.main / "apks"),
+                                                      str(self.main / "tools")])
+        for shared in ("kick", "refs", "apktool-framework", "avd", "hermes-find"):
+            self.assertEqual((work / shared).resolve(), self.base / shared)
+        # A decompiled version written through the link is the shared one; out/ is the worktree's own.
+        (work / "kick/1.0").mkdir()
+        self.assertTrue((self.base / "kick/1.0").is_dir())
+        (work / "out").mkdir()
+        self.assertFalse((self.base / "out").exists())
+        self.assertEqual(self.variables(self.linked)[0], str(work), "A second run keeps the links it finds")
+
+    def test_an_explicit_work_directory_is_used_as_it_is(self):
+        chosen = str(self.fixture / "chosen")
+        self.assertEqual(self.variables(self.linked, MORPHE_WORK=chosen)[:2], [chosen, chosen])
+        self.assertFalse(self.base.exists())
+
+
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, REPO / path)
     module = importlib.util.module_from_spec(spec)

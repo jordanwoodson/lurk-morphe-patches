@@ -15,6 +15,8 @@ done
 serial=${ANDROID_SERIAL:-emulator-5580}
 out="$WORK/twitch-playback/art-probe"
 remote=/data/local/tmp/lurk-twitch-playback
+# Start clean: a class left from an earlier probe source would be dexed with the new ones.
+rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/classes" "$out/dex" "$out/tmp"
 export TMPDIR="$out/tmp"
 android="$ANDROID_HOME/platforms/android-36/android.jar"

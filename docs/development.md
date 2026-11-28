@@ -28,6 +28,17 @@ gh login, which loses the scope when it is renewed.
 Everything regenerable (decompiled code, patched APKs, the emulator, logs) goes to
 `$MORPHE_WORK`, default `~/build/lurk-morphe-patches/`. Set `MORPHE_WORK` to put it somewhere else.
 
+A git worktree of the repo shares the main checkout's `apks/` and `tools/`, and gets a work directory of
+its own without setting anything: `~/build/lurk-morphe-patches/worktrees/<worktree name>/`. Its patched
+APKs (`out/`), bump results, compiled probes, test fixtures, screenshots and scratch files go there, so
+two worktrees patching the same app version don't overwrite each other's builds. What is big and the
+same for every checkout stays in one place and is linked in: each app's decompiled versions, the
+reference repos, apktool's framework, the emulators (`avd/`) and `bin/hermes-find`'s tables.
+`bin/decompile` takes a lock per app version, so two worktrees asking for the same one produce it once.
+With `MORPHE_WORK` set, that directory is used as it is, for everything. Nothing prunes these
+directories: `bin/patch`, `bin/bump` and `bin/decompile` say so when the disk runs low, and name the
+directories of worktrees that no longer exist; delete those, and old `out/` APKs, by hand.
+
 ## Layout
 
 | Path | What |
@@ -108,8 +119,11 @@ bin/emu save rumble-home # keep this state; bin/emu start rumble-home boots into
 ```
 
 `bin/ui --help` lists the rest (find, swipe, type, key, stop, reset, apps, shot). It honors
-`ANDROID_SERIAL`. `bin/emu --port 5582 start` runs a second emulator with its own AVD for parallel
-work; `bin/emu --port 5582 serial` prints its serial for `--install=` and `ANDROID_SERIAL`.
+`ANDROID_SERIAL`, and keeps the last screen it read per device, so `bin/ui tap '#12'` refers to the tree
+of the device it is pointed at. `bin/emu --port 5582 start` runs a second emulator with its own AVD for
+parallel work; `bin/emu --port 5582 serial` prints its serial for `--install=` and `ANDROID_SERIAL`.
+Parallel work means one worktree per job, each with its emulator: a worktree has its own work directory
+(see [Setup](#setup)), two jobs in one checkout share `out/` and the compiled probes.
 
 - `bin/app-icon <app> <artwork.png>` regenerates an app's launcher icon from square two-color
   artwork (a flat logo on a flat background).

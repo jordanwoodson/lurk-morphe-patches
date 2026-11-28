@@ -7,6 +7,8 @@ if [[ ${1:-} == --compile-only ]]; then compile_only=true; shift; fi
 serial=${ANDROID_SERIAL:-emulator-5580}
 out="$WORK/twitch-privacy/art-probe"
 remote=/data/local/tmp/lurk-twitch-privacy
+# Start clean: a class left from an earlier probe source would be dexed with the new ones.
+rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/stub-src" "$out/stub-classes" "$out/classes" "$out/dex" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 # Twitch 32.1.0's R8 names for the Spade callback and its error type.

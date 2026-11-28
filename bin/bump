@@ -68,6 +68,7 @@ fi
 out="$WORK/bump/$slug-$version"
 rm -rf "$out"
 mkdir -p "$out"
+low_space_note 2000 "patching copies the input, unpacks it and writes an APK of up to 300 MB"
 
 # Patches that aren't selected by default break on updates too: enable all of the app's. The list comes
 # from Morphe Desktop's own listing; when that fails or reads differently, stop instead of quietly
