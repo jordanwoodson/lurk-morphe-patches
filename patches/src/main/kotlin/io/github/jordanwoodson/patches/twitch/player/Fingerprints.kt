@@ -2,6 +2,7 @@ package io.github.jordanwoodson.patches.twitch.player
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
@@ -271,4 +272,31 @@ internal object ExoPlayerTeardownFingerprint : Fingerprint(
 internal object ChatModeSnackbarFingerprint : Fingerprint(
     returnType = "V", parameters = listOf("L"),
     filters = listOf(resourceLiteral(ResourceType.STRING, "one_chat_next_mode")),
+)
+
+// The live player's bottom controls (viewers, mute, expand video, chat mode, rotate): the view state their
+// presenter makes for each render. The presenter's own state prints landscapeChatMode instead.
+internal object BottomControlsViewStateFingerprint : Fingerprint(
+    name = "toString", returnType = "Ljava/lang/String;", parameters = emptyList(),
+    strings = listOf(", nextLandscapeChatMode=", ", isChatVisibilityToggleVisible=", ", isTooltipVisible="),
+)
+
+// Where that presenter picks the mode its chat mode button shows and switches to: the one after the current
+// mode among the chat mode enum's values(). The enum keeps nextChatMode's name.
+internal object ChatModeButtonNextFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(name = "values", parameters = emptyList(), opcode = Opcode.INVOKE_STATIC),
+        methodCall(name = "nextChatMode", parameters = listOf("Z", "Ljava/util/List;"), location = MatchAfterWithin(3)),
+    ),
+)
+
+// Twitch's theatre preferences declaring the three Chat switching shortcut checkboxes, which TwitchChatMode
+// reads by these keys.
+internal object ChatSwitchingShortcutFingerprint : Fingerprint(
+    name = "<init>",
+    strings = listOf(
+        "pref_chat_switching_shortcut_chat_overlay_checkbox",
+        "pref_chat_switching_shortcut_chat_overlay_column_chat",
+        "pref_chat_switching_shortcut_chat_overlay_no_chat",
+    ),
 )

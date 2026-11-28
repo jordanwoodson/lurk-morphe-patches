@@ -1824,6 +1824,163 @@ ExoPlayer. `androidx.media3` in the APK is the React Native transparent-video vi
 All three were verified on the emulator signed out. The Following sidebar is checked only
 statically.
 
+### Chat mode button
+
+The native live player's landscape controls have a chat mode button between mute and rotate (issue 109). Twitch's
+"Chat switching shortcut" checkboxes (the player's gear › Options: Chat Overlay, Column Chat, No Chat) don't
+govern it, and aren't meant to: their text says they pick the modes "to switch through when double-tapping the
+video", and the button's tooltip says "Tap this icon to switch through all 3 chat modes". In the code the
+double-tap asks the theatre preferences for the checked modes (`nextChatMode(oneChatAvailable, checkedModes)`),
+while the controls' presenter gives its view state `mode.nextChatMode(oneChatAvailable, values().toList())`, every
+mode in the enum's order (No Chat, Column Chat, Chat Overlay), shows that mode's icon on the button and switches to
+it on a tap. The button itself shows whenever the player is in landscape with video and chat. So with Chat Overlay
+unchecked, the button in Column Chat still shows the Chat Overlay icon and goes there; that is stock behavior.
+
+*Hide player buttons* has two switches for it, both off by default:
+
+- *Hide chat mode button* (`hide_chat_mode_button`) filters `isChatVisibilityToggleVisible` and `isTooltipVisible`
+  in that view state's constructor (the state whose `toString` prints `nextLandscapeChatMode=`) through
+  `TwitchChatMode.buttonVisible`, so the button and the tooltip that points at it are gone and mute moves next to
+  rotate. Double-tapping still changes the mode.
+- *Chat mode button: selected modes only* (`chat_mode_button_selected`) passes the list of all modes through
+  `TwitchChatMode.buttonModes` before that `nextChatMode` call. It drops the modes whose checkbox is off, read from
+  Twitch's `twitch_app_prefs` by the three `pref_chat_switching_shortcut_chat_overlay_*` keys (a fingerprint on
+  the preferences class makes sure Twitch still declares them), and returns Twitch's list when fewer than two
+  would be left. The button then shows and switches to the next checked mode, as the double-tap does.
+
+Both act on the view state only: the presenter's own state, the saved chat mode and the double-tap are
+untouched. The video (VOD) player's show/hide chat button is another view and stays. The React Native theatre
+(Use native player off) has its own button (`useChatModeCycle`'s `canCycleChatMode`), which isn't patched.
+
+Checked on the emulator, signed out, on a live channel in landscape. Both switches off, Chat Overlay unchecked in
+Twitch's options: the button and its tooltip show, and from Chat Overlay four taps went No Chat, Column Chat, Chat
+Overlay, No Chat (Twitch's saved `pref_landscape_chat_mode` after each tap). *Selected modes only* on: five taps
+alternated Column Chat and No Chat, and in Column Chat the button showed the No Chat icon. *Hide chat mode button*
+on: no button and no tooltip, and a double-tap still changed the mode. Not checked: a signed-in account (the
+controls are the same view) and the switches taking effect while a stream stays open (the checks restarted Twitch).
+
+### Compact stream info
+
+In landscape the native player shows a bar under the video whenever its controls are up (issue 114): the avatar,
+the channel name, the title and the category, and below them a row of buttons (Follow or the heart, the
+notifications bell, Gift A Sub, Subscribe). It is `player_metadata_view_extended`, one layout for both
+orientations: a `ConstraintLayout` with the text block (`metadata_info`) at the top, the buttons' `ComposeView`
+(`metadata_buttons_container`) under it across the whole width, and an empty `FrameLayout`
+(`collapsed_follow_sub_button_container`) pinned to the top right, which the text block already ends at. On the
+emulator's 1464×720 landscape screen the bar is 220 px high with Follow alone and 233 px with four buttons, a third
+of the screen.
+
+*Compact stream info* (`compact_stream_info`, off by default) moves the button row into that empty container
+while the phone is in landscape, so the buttons sit beside the text and the bar is as high as the text. The view
+delegate's constructor (found by the three view IDs it looks up) hands the inflated bar to
+`TwitchStreamInfo.attach`, which watches the window's layout passes while the bar is attached. With the switch on
+and the configuration in landscape it takes the `ComposeView` out of the `ConstraintLayout` and puts it into the
+container inside a `HorizontalScrollView`: Twitch's row fills the width it is offered and puts its buttons at the
+end, and a scroll view offers its child no limit, so the row becomes as wide as its buttons (and would scroll if
+they ever didn't fit). The container is shifted down to the middle of the text. In portrait, or once the switch is
+off, the row goes back to its place with the layout parameters it had. Twitch's video player moves the same row
+into its own controls in some landscape states and back; the extension only moves the row when it is where it
+last left it. The child switch *Hide category* (`compact_stream_info_category`) sets the category line's height to
+0 while the bar is compact, leaving its text and visibility to Twitch. Nothing else in the bar changes, and the
+React Native theatre has its own bar, which isn't touched.
+
+Checked on the emulator, signed out, on a live channel in landscape with Column Chat (a 1025 px wide bar). Switch
+off: the bar is laid out as in the stock app (220 px, buttons at 14,149–1011,206, the container empty). Switch on:
+149 px, Follow beside the title, and the video 71 px taller. A throwaway build (not part of the bundle) that made
+the signed-out viewer a follower who can subscribe showed the row of the issue (heart, bell, Gift A Sub,
+Subscribe): 233 px stock, 179 px compact with the title wrapped to two lines beside the 457 px row, 143 px with
+*Hide category* too; a tap on Gift A Sub in the moved row opened its sheet; turning to portrait put the row back
+(log line, and the views at their stock positions) and landscape moved it again. A past broadcast in landscape got
+the same compact bar. Not checked: a real signed-in account, tablets, and the switch changing while a stream stays
+open (it is applied at the next layout pass; the checks restarted Twitch).
+
+### Hide chat header and input
+
+Native live chat is one layout, `chat_view_delegate`, in both orientations: a header container
+(`chat_header_container`), the leaderboard row, the messages, and under them the input container
+(`chat_message_input_view_container`: the "Login to Chat" or restriction line, the message box and the emote,
+Bits and channel points buttons). In portrait the header holds Follow and Subscribe; in the landscape chat column
+it is an 86 px bar with the title "Chat", the leaderboard button and the extensions, and the input takes another
+163 px signed out, so on the emulator's 720 px high screen 249 px of the column aren't messages (issue 111).
+
+The patch hooks the chat view delegate's constructor (found by the three container IDs it looks up) with
+`TwitchChatBars.attach`, which follows the window's layout passes while the chat is attached and, per pass,
+decides for the two containers:
+
+- *Hide landscape chat header* (`chat_hide_landscape_header`, off by default): the header, only while the
+  configuration is landscape. The leaderboard and extension buttons in it go with it; in portrait it stays.
+- *Hide chat input* (`chat_hide_input`: Off, In landscape, Always; Off by default): the input container.
+
+A hidden container gets layout height 0 and the height it had when the setting or the orientation no longer asks
+for it. Its visibility and what Twitch puts in it are never touched, so Twitch's own showing and hiding (no header
+buttons, a banned chat, the keyboard) works as before underneath. With the header and input off no layout
+parameter is written. VOD chat replay and React Native chat are other views and unchanged.
+
+Checked on the emulator, signed out, on a live channel. Both on (input In landscape): in the landscape chat column
+the header is 0 high and the input 0 high, and the messages fill the column from top to bottom (1161,0–1600,720);
+turned to portrait, the header (86 px, with Follow) and the input (163 px) are back. Input Always: no input in
+portrait either, the header stays. All off: the column is laid out as in the stock app (header 0–86, messages
+86–557, input 557–720). `tests/twitch/test_chat_bars.py` pins the same decisions and the height bookkeeping on the
+JVM. Not checked: a signed-in account (the same containers, with the message box enabled), tablets, and a setting
+changing while a stream stays open (applied at the next layout pass; the checks restarted Twitch).
+
+### Favorites from the emote sheet
+
+*Favorite emotes* takes a long press in the emote picker. Issue 112 asked for the same from the sheet that
+*Emote and badge info* shows for an emote tapped in chat. With both switches on, the sheet of a 7TV, BetterTTV or
+FrankerFaceZ emote gets a second row under *Copy name*: *Add to favorites* with a star outline, or *Remove from
+favorites* with a filled star when it is one. No patch or hook changed: the sheet is Lurk's own dialog
+(`TwitchChatInfo.show`).
+
+The sheet only has the chat image's URL and the emote's code, while a favorite is stored as the picker's copy of
+the emote: Lurk's ID for it (`lurk7a_<id>`, the letter after the service's tag saying whether it is animated), the
+code, the asset type and the emote type. `TwitchEmotes.idOf` finds the ID by the service's emote ID in the CDN URL
+in the lists Lurk has loaded, as `describe` finds the emote's owner; the list has to be asked because a still
+image's URL (Twitch's animated-emotes setting off) doesn't say that the emote is animated. `TwitchEmoteFavorites
+.toggleUrl` then stores the line a long press in the picker stores (`ANIMATED` or `STATIC` from the ID, type
+`OTHER`), shows the same toast and reloads an open picker. The row isn't offered for Twitch's own emotes (signed in
+they open Twitch's emote card instead of the sheet, and signed out there is no picker), for badges, for an emote no
+loaded list holds, or while *Favorite emotes* is off.
+
+Checked on the emulator, signed out, on a live channel with 7TV emotes: the sheet of "LO" showed *Add to
+favorites*; a tap stored `lurk7s_01JN9NY7XCR7CRPR1NEXC7GCC5<tab>LO<tab>STATIC<tab>OTHER` in
+`lurk_emote_favorites.xml`; the sheet then showed *Remove from favorites* with the filled star, a tap emptied the
+list, and adding it again stored the same line. With *Favorite emotes* off the sheet of a 7TV emote had *Copy name*
+alone, as did a Twitch emote's. `tests/twitch/test_favorite_sheet.py` pins the URL-to-ID lookup for each service
+and that the stored line is the picker's. The Favorites section showing an emote added this way wasn't seen in the
+app: the picker needs a signed-in account (`bin/test-twitch-emotes` builds the section from stored lines of this
+form on ART).
+
+### Hold to delete in emote picker
+
+The emote picker's bottom bar ends in a backspace button (`delete_emote_button`). A tap sends the picker's delete
+event, which chat's message input and whispers answer by giving their text field one `KEYCODE_DEL` key press: one
+character (the cheer message box and the media picker take the same event in handlers of their own). An emote
+picked by mistake is its whole code, so it takes a tap per letter, and holding the button does nothing more
+(issue 108).
+
+*Hold to delete in emote picker* (`emotes_picker_hold_delete`, off by default) hooks the picker view delegate's
+constructor (found by the bar's view IDs) right after it looks the button up: `TwitchEmoteBackspace.attach` gives
+the button a touch listener that never consumes a touch. With the switch on, a press that lasts the system's
+long-press time (400 ms by default) starts clicking the button again every 60 ms, through Twitch's own click
+listener, so each repeat deletes exactly what a tap deletes, wherever the picker is used. From the first repeat on
+the button is no longer pressed, so letting go doesn't add a click. The repeats stop when the finger lifts, leaves
+the button or the touch is cancelled, when the button is detached, hidden or disabled, and after 500 repeats. A
+short tap is Twitch's single click as before, and with the switch off the listener only watches.
+
+Deleting a whole emote per tap, the request's other idea, would need the text field, which the picker doesn't
+have; it wasn't done.
+
+The picker can't be opened on the emulator: signed out, the emote button opens Twitch's "Join the conversation"
+sheet. `bin/test-twitch-backspace <apk>` (`BackspaceArtProbe`) instead makes Twitch's real, patched view delegate on
+ART for a picker made of framework views with the layout's IDs, wraps the click listener Twitch's constructor set
+to count clicks (and still runs it, which sends the delete event), and presses the button with real
+`MotionEvent`s: held for 1.3 s with the switch on it clicked 15 times and the release added none; a 150 ms press
+was one click on release; with the switch off a 1.3 s hold was one click on release, as in the stock app. It runs
+with the press shown after the tap timeout (the picker's `ConstraintLayout` delays it, like any scrolling
+container) and at once. Not checked: the picker itself with an account, so the text actually shrinking in chat's
+message box was not seen; the delete event's way to the text field is Twitch's own and unchanged.
+
 ### Declined
 
 These features appear in other Twitch bundles and mods but are deliberately not built:
@@ -2103,6 +2260,9 @@ for the target methods:
   with Twitch's recaps flag off and on (`HomeStoriesProbe.kt`, see [Hide Stories](#hide-stories)).
 - `bash bin/test-twitch-emotes <patched.apk>`: the emote picker presenter's section building and the
   autocomplete filter with *Emotes in the picker* on and off (`EmotePickerArtProbe`).
+- `bash bin/test-twitch-backspace <patched.apk>`: *Hold to delete in emote picker* with Twitch's real emote
+  picker view delegate: repeated clicks while the backspace button is held, none added by the release, and
+  the stock single click with the switch off (`BackspaceArtProbe`).
 - `bash bin/test-twitch-drops <patched.apk>`: *Auto-claim Drops* through the drops notification's own Claim
   handler, once per drop, only for claimable drops, and *Keep Drops banner*'s countdown hook with the real
   countdown class (`DropsArtProbe`).
