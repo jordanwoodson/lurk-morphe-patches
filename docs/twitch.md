@@ -1585,12 +1585,20 @@ badges patch now depends on that patch) and from React Native rows' room; the co
 (unsubscribe, subscribe) and closes after ten minutes without a chat line, when the switch goes off, or when 7TV
 asks for a reconnect, reopening on the next line (a minute later after a failure). Twitch's OkHttp is renamed by
 R8, so the client is a small RFC 6455 implementation over `SSLSocket` with hostname verification: masked text
-frames out, text, continuation, ping and close in, frames capped at 1 MB. Holders are kept for up to 20,000
+frames out, text, continuation, ping and close in, frames capped at 1 MB. Chat reports a new channel on the UI
+thread, where Android refuses network I/O, so the move is only noted there and written by a sender thread; a
+move that can't be written closes the connection, and the next chat line opens one for the channel that is
+wanted. (The write used to happen on the UI thread, where it failed, and the connection stayed on the previous
+channel: badges stopped after a channel switch.) The connect and the handshakes are bounded (10 s and 15 s). 7TV
+sends a heartbeat every interval its hello names; after two missed ones the connection counts as dead and is
+opened again, which is how a network change or a dropped NAT entry is noticed. A read that times out between
+frames only triggers these checks; one that times out inside a frame ends the connection. Holders are kept for up to 20,000
 chatters (oldest out) and badge definitions for the session; the largest file up to 3x is used, its still copy for
 an animated badge. Badges appear after Twitch's own on native lines through the same badge model, and in React
 Native rows through the same snapshot, with *Emote and badge info* naming them "7TV badge". Checked on the JVM
 (`tests/twitch/test_seventv_badges.py`: the event shapes above as 7TV sent them on 2026-11-04, and the client
-against a local server) and on the emulator, signed out, in a 10,000-viewer chat: the connection opens for the
+against a local server, including a channel change from a thread that refuses socket writes, a server that
+goes silent, a handshake that never answers and a frame cut off) and on the emulator, signed out, in a 10,000-viewer chat: the connection opens for the
 channel's ID and badge definitions and holders arrive within seconds (Debug logging shows the counts). 7TV only
 pushes entitlements for chatters its own users have seen, so a quiet channel shows none.
 
