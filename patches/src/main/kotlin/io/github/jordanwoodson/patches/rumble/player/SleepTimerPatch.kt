@@ -1,7 +1,5 @@
 package io.github.jordanwoodson.patches.rumble.player
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -20,12 +18,16 @@ import io.github.jordanwoodson.patches.rumble.playback.QualitySwitchFingerprint
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
-import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYBACK
 import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.Locators
+import io.github.jordanwoodson.patches.shared.addInstruction
+import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val EXO_PLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
 private const val PAUSE = "lurkPause"
@@ -64,10 +66,14 @@ val sleepTimerPatch = bytecodePatch(
             ?: throw PatchException("Rumble: expected one player service listener, found ${listeners.size}")
         mutableClassDefBy(listener).methods.single {
             it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
-        }.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p1 }, $RUMBLE_PLAYBACK->onPlayingChanged(Ljava/lang/Object;Z)V",
-        )
+        }.apply {
+            // The listener and its one argument, which follow each other.
+            addInstruction(
+                0,
+                "invoke-static/range { v${thisRegister()} .. v${argumentRegister(0, "Z")} }, " +
+                    "$RUMBLE_PLAYBACK->onPlayingChanged(Ljava/lang/Object;Z)V",
+            )
+        }
 
         addListenerPause(listener)
 

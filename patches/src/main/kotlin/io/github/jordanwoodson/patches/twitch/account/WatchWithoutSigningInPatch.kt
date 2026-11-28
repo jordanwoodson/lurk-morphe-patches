@@ -94,6 +94,6 @@ val watchWithoutSigningInPatch = bytecodePatch(
 
         twitchSettings.add(SwitchSetting(KEY, "Watch without signing in",
             "Skip the Log In / Sign Up screen while signed out. Account actions still ask you to sign in.",
-            Section.PRIVACY, restart = true))
+            Section.PRIVACY, restart = true, keepWhenPaused = true))
     }
 }

@@ -250,7 +250,7 @@ details and validation follow.
 | Block update prompts | Yes | On | Kick's forced-update screen and update sheet, and the Play Store version lookup behind them. |
 | Hide rating prompt | Yes | On | Kick's automatic "rate the app" prompts. |
 | Show deleted messages | Yes | On; Ignore chat clears, on | Moderator-style struck-through deleted, timed-out and banned messages in chat, set inside the chat page so Kick's server sees no change; a moderator's clear keeps the messages. |
-| Hide chat highlights | Yes | Nine switches, all off | Pinned messages, polls and predictions, goals, sub and gift messages, host messages, reward redemptions, event and drops banners, pinned KICKs, celebration prompts. |
+| Hide chat highlights | Yes | Ten switches, all off | Pinned messages, polls and predictions, goals, sub and gift messages, host messages, reward redemptions, event and drops banners, pinned KICKs, celebration prompts, the gift leaderboard line. |
 | Stay on channel when it hosts | Yes | Off | The host dialog waits for Watch now instead of switching when its countdown ends. |
 | Background audio | Yes | On; a second switch for picture-in-picture, off | Audio keeps playing through Kick's own audio service when you leave the app. |
 | Normal latency | Yes | Off | Turns off low-latency mode for live streams. |
@@ -379,6 +379,26 @@ Hermes bytecode 99, same compiler), `bin/verify-hooks`, `bin/test-kick` and the 
   `getDurationInSeconds()`. The bridge used to call `getDuration()D`, which no longer exists and would have failed
   when an ad event arrived; the patch picks the getter that returns a double and fails at patch time without one.
   `PlayerProbe` found this.
+
+### The space above a VOD (issue #106, not patched)
+
+[Issue #106](https://github.com/jordanwoodson/lurk-morphe-patches/issues/106) shows a VOD on 40.35.4 whose video
+starts one status-bar height lower than a live stream's on the same phone. It didn't reproduce on 40.35.7 on the
+emulator (Android 16, a 136 px cutout inset, signed out), so nothing was patched. What the screens do:
+
+- The stream, VOD and clip routes have the same stack options, and `PlayerStreamScreen` and `VODScreen` both draw
+  inside `PlayerScreenManager`. Its animated style (`PlayerScreenManagerTsx1`, readable in the bundle as a worklet's
+  source) is the only space above the video: `paddingTop: screenMeasures.top`. `PlayerVideoManager` below it is
+  16:9 in portrait. The stream screen has one more child between the two, `StreamEventHeader`; the VOD screen has
+  none.
+- `screenMeasures` is react-native-safe-area-context's insets and frame (`InsetsUpdater`), turned to match the
+  orientation Kick's own store believes in (`InsetsSharedValueUpdater`: when the two disagree it shifts the edges).
+- On the emulator the video started at y=136 on a live stream and on a VOD alike: opened from a channel's Videos
+  tab, after landscape and back, and with Fill screen, Show video stats and Player gestures on.
+- Once, after Lurk's Restart Kick with a link opened while Kick was still starting, the stream screen drew in
+  portrait with the landscape insets (no space above the video, 136 px to its left) and stayed that way: the
+  transposed insets can go stale. That a stale inset is also what the issue shows is a guess; a fix would need the
+  reporter's phone model, Android version and whether it still happens on 40.35.7.
 
 ## Second batch
 
@@ -559,6 +579,7 @@ the app's value.
 | Hide event and drops banners | `DropsBanner`, `StreamEventBanner` return null | Drops campaign and "Only on Kick" event banners |
 | Hide pinned KICKs | `PinnedKicks` returns null | KICKs gifts pinned above chat |
 | Hide celebration prompts | `ConsumingCelebration` returns null | The celebration button in the chat footer |
+| Hide leaderboard | `LeaderboardRow` returns null | The line of top gifters between the video and the chat |
 
 The components' parents are ordinary lists and footers, so the space closes up. A new
 subscriber, a gift and a host each queue a timed card (`EventBanner`) in the floating stack
@@ -578,6 +599,26 @@ minutes were drawn by the page and hidden. Subs, gifts and hosts were rare durin
 those were handed to the page's socket as realtime frames in a test build (see Show deleted
 messages): with the switches on Kick drew each line and it stayed hidden; with them off each
 showed, as in stock.
+
+*Hide leaderboard* ([issue #107](https://github.com/jordanwoodson/lurk-morphe-patches/issues/107), off by default) is
+about the line of the channel's top KICKs gifters ("1 Kashm15 160, 2 avalolaxxx2 1") that scrolls between the video and
+the chat on the stream screen (`PlayerChatContent`) and under the tabs on a channel's Chat tab
+(`ChannelChatFloatings`). Both render `LeaderboardRow` first in the list that also holds `PinnedKicks` and the floating
+stack. `LeaderboardRow` reads Kick's own preference (`usePreferencesStore(state => state.showLeaderboard)`, on by
+default), the channel (`useQuery(ChannelQueries.info(slug)).isLoading`) and `useHasChannelGiftsEnabled`, and returns
+null unless gifts are on, the preference is on and the channel has loaded. Kick's switch for that preference, Show
+leaderboard, is in the chat settings behind the gear under the chat, and signed out the gear opens the sign-in screen,
+so a signed-out viewer can't turn the line off. The patch returns null at the component's entry, the result Kick's own
+preference gives, without running its three hooks; the preference itself isn't touched, so with the Lurk switch off
+Kick's setting decides as before. Tapping the line is the only way to the leaderboard sheet (`/(bs)/leaderboards`), so
+the sheet goes with it.
+
+`verify_interface.py` runs `LeaderboardRow` with its store, queries and `jsx` as doubles (the selector it passes is
+Kick's own closure, run on a state object): off, a channel with gifts gets the row, and Kick's preference off, gifts off
+or a loading channel get none, as in stock; on, it returns null in each case and calls no hook. Checked on the emulator
+(40.35.7, signed out, a live channel with gifts): with the switch off the line showed on the stream screen and on the
+channel's Chat tab; with it on and Kick restarted both were gone and the chat started right under the video and the
+tabs, with the pinned message and poll cards still floating over it; off again and restarted, the line was back.
 
 ### Chat search
 
@@ -1128,9 +1169,15 @@ your name in the chat you read as a guest. `KickHttp`, the OkHttp interceptor th
 `/api/v2/messages/send/{chatroom}` (messages, replies and quick emotes) and
 `/api/v2/chatrooms/{id}/celebrations/{id}/action` (which can post a celebration message) with an `IOException`, before
 they reach the network. React Native's fetch then rejects as on a lost connection and Kick's send handler gets
-an error; what Kick shows for it couldn't be seen without an account. The interceptor is added when Kick builds its
-clients at start, so this also applies after a restart, together with the config edit. Mentions of you aren't
-highlighted while it's on, by Kick's page or by Chat keywords, since both take your name from `selfUser`.
+an error. Its `errorHandler` (`useSendChatMessageHandlers`) has a message for each of Kick's API errors
+(`ErrorWithCode`, made from an error response's `status.message`) and, for anything else, shows "We encountered an
+issue sending your message. Please retry." and puts the text back in the input; a rejected fetch is one of those. That
+message doesn't say why ([issue #110](https://github.com/jordanwoodson/lurk-morphe-patches/issues/110) shows it; which
+switches that reporter had on isn't known), so `KickHttp` also shows a toast, "Anonymous chat is on: sending is
+disabled", the words Rumble's Anonymous chat uses, at most once in two seconds. Read from the bundle and run on the
+JVM (`tests/kick/test_http.py`); not seen in the app, since sending needs an account. The interceptor is added when
+Kick builds its clients at start, so this also applies after a restart, together with the config edit. Mentions of you
+aren't highlighted while it's on, by Kick's page or by Chat keywords, since both take your name from `selfUser`.
 
 What it doesn't change: the app's own realtime connection, which subscribes to the channel's chatroom events for the
 stream screen (hosting, subs and gifts) and authenticates with the account, and the player's playback request
@@ -1229,6 +1276,20 @@ host event counter, followed by stock draft/selection setters. Text and caret ch
 atomically, so the later native span replacement preserves the caret's distance from
 the new end. There is no delayed correction to overwrite later user movement. Authenticated
 send correctness requires a separately authorized send test.
+
+**Sending** (looked at for [issue #110](https://github.com/jordanwoodson/lurk-morphe-patches/issues/110)). Kick's
+send (`useSendChatMessage`) passes the draft through `parseChatMessageToAPI(text, allowedEmotes)`, which turns every
+`:name:` whose name is an allowed emote's into `[emote:<id>:<name>]` and leaves any other `:name:` as typed; its KICKs
+gift message does the same. `allowedEmotes` is also what the `:query` autocomplete lists, so it holds the 7TV entries,
+whose IDs are Lurk's (`lurk7tv_<7TV id>`). Picking a 7TV emote types the plain word, but a `:name:` typed by hand that
+names one would have left as `[emote:lurk7tv_…:name]`, an emote Kick doesn't have. The compiled bootstrap therefore
+wraps `fetch`, which Kick's `APIRequest.send` reads from the global object at each call: a text body holding such a
+token is sent with the token replaced by the plain word, and every other request passes through with its own
+arguments. Kick's emotes and emojis (`:emojiAngry:` in the issue's screenshot) aren't touched, with 7TV on or off: the
+merge keeps every native entry of `emotes` and `allowedEmotes` and only appends. Kick shows its own copy of a sent
+message until the server's arrives; in that copy a hand-typed 7TV `:name:` is still Kick's token, so it can show a
+missing image for that moment. `test_composer.js` runs Kick's parser rule on the merged list and checks what the
+wrapped `fetch` passes on; what Kick's server answered to the old token isn't known (no account to send with).
 
 ### Third-party badges
 
@@ -1349,9 +1410,10 @@ ANDROID_SERIAL=emulator-5580 bin/test-kick "$MORPHE_WORK/out/kick-<version>-patc
 ANDROID_SERIAL=emulator-5580 bin/test-kick-chat "$MORPHE_WORK/out/kick-<version>-patched.apk"
 ```
 
-Probes that call Kick's own methods take their names from the patched APK where they can: the
-patches record what they matched with `Locators.record` (`patches/shared/Locators.kt`), and the
-settings patch writes the records into `assets/lurk/locators.json`. Kick records the Disable
+Probes that call Kick's own methods take their names from the patched APK where they can: `kickMatch`
+records the method each fingerprint matched as `kick.match.<fingerprint>` (`kick.match.insider_event`),
+the patches record what else they need with `Locators.record` (`patches/shared/Locators.kt`), and the
+settings patch writes the records into `assets/lurk/locators.json`. Kick also records the Disable
 analytics hooks (`kick.disable_analytics.firebase_log_event`, `datadog_initialize`,
 `pal_generate_nonce`, `insider_session_upload_job`, `insider_amplification_job`,
 `fingerprintjs_visitor_data`, `fingerprintjs_visitor_id`, each a full method reference) and Fill
@@ -1412,7 +1474,9 @@ version bump edits them in `Hermes.kt` and `Constants.kt` only.
   hole and Chat moves up, the category header keeps Live only, the PopularClipsRow element
   becomes null, ChannelSubButton returns null only on its unsubscribed path, the tipping, gift,
   leaderboard, Home row and update components return null at entry, and the AMOLED surface
-  object holds each choice's colours with its other values unchanged. It also shows that the
+  object holds each choice's colours with its other values unchanged. For Hide leaderboard it runs
+  `LeaderboardRow` itself: Kick's row and Kick's own reasons for drawing none when off, null and no
+  hook call when on. It also shows that the
   registers Hide Clips overwrites with undefined hold undefined there in stock code; the patch
   checks the same at patch time (every instruction naming the register first must load
   undefined or return it).

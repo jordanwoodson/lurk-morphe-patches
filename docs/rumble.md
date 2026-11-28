@@ -118,6 +118,7 @@ bash bin/test-rumble ~/build/lurk-morphe-patches/out/rumble-3.22.0-patched.apk
 | `ThemeProbe` | AMOLED black: the theme's color set and the palette |
 | `PlayerProbe`, `QualityProbe`, `RefreshProbe` | Remember speed, audio focus, keep screen on; Default video quality; Refresh stream |
 | `PremiumProbe` | Unlock Premium's getter and mapper |
+| `PausedInfoProbe` | Video info while paused: the player's video, its title and channel name, the Media3 position and duration, the time texts |
 
 Disable autoplay changes DataStore defaults inside coroutine readers that can't run under `app_process`;
 `verify_switch_reads.py` checks that its keys are read, and the 2026-10-14 walk-through covers the behavior.
@@ -130,9 +131,10 @@ getter and mapper on `emulator-5580` using free and paid fixtures, including abs
 metadata. It also checks unrelated account state. No probe uses a Rumble account or sends API
 requests.
 
-The probes reach obfuscated classes, methods and fields through locators: while patching, each patch records
-what it matched with `Locators.record("rumble.<patch>.<what>", …)` (79 entries with the default patches:
-classes as `Lpkg/A;`, methods as `Lpkg/A;->name(…)R`, fields as `Lpkg/A;->name:T`), and the settings patch
+The probes reach obfuscated classes, methods and fields through locators: while patching, `single()` records
+the method each fingerprint matched as `rumble.match.<fingerprint>`, and each patch records what else it
+found with `Locators.record("rumble.<patch>.<what>", …)` (157 entries in 3.24.0 with every patch, 67 of them
+`rumble.match.*`: classes as `Lpkg/A;`, methods as `Lpkg/A;->name(…)R`, fields as `Lpkg/A;->name:T`), and the settings patch
 writes them into the patched APK as `assets/lurk/locators.json`. `ProbeSupport.locate`, `type`, `method` and `fieldName` read that
 file from the APK on the probe's classpath and fall back to the names of the version the probe was written
 against while it is absent (the stock APK, or a build from before the asset). A new Rumble version then needs
@@ -368,6 +370,7 @@ finds its switch off after updating, unless it was changed on the screen before.
 | Fill screen | `fill_screen` | when the player is laid out again |
 | Player gestures | `player_gestures` | at the next touch |
 | Remote control | `remote_keys` | at the next key |
+| Video info while paused (under Remote control) | `remote_paused_info` | at the next key |
 | Keep playing during other sounds (a choice; "Pause" is 0) | `audio_focus` | at the next interruption |
 | Keep screen on while paused | `keep_screen_on_paused` | at the next pause |
 | Sleep timer (a choice in minutes; "Off" is 0) | `sleep_timer` | at once: it counts from the change for what is playing, and Off cancels |
@@ -1055,6 +1058,67 @@ keyboard) and `input dpad keyevent` (a D-pad):
 
 Not checked: a real TV box and remote; a comment or chat field (signed in); Back on Android 15 and older, where
 the extension's `onBackPressed()` runs; a live stream without rewind (Rumble's own "can seek" decides).
+
+### Video info while paused
+
+Rumble's phone player shows its title, time and seek bar only after a touch (the controls a tap brings up stay
+while the video is paused), so a video paused with the remote says nothing about itself: in full screen there is
+only the picture ([issue #113](https://github.com/jordanwoodson/lurk-morphe-patches/issues/113)).
+The *Video info while paused* patch (its switch, `remote_paused_info`, sits under Remote control's and starts off)
+draws a bar over the bottom of the video while Remote control has it paused: the title, the channel, a progress line and "1:18 / 1:14:44". Left and right move it
+with the skip. It goes when the video plays again (the remote's OK, a touch on Rumble's own Play, or Rumble itself:
+the bar looks twice a second), when the video's place on screen changes (full screen, Back into the mini player,
+another page) and when the switch is turned off. A live stream shows where it is in its rewind window; a stream or
+video without a length shows the title and channel alone. The bar is a plain view added to the window over the part
+of the video frame that is on screen. It takes no touches and no focus, and Rumble's own controls are untouched.
+
+`RumbleRemote` tells `RumblePausedInfo` after each key what it left the player doing. The patch
+(`player/PausedInfoPatch.kt`) depends on Remote control and builds on what that patch matched (the player, its
+"is playing" and seek forward, the Media3 player view). It is a patch of its own so that a Rumble version where its
+lookups fail still gets Remote control; without it the extension's stubs stay empty and the switch isn't registered.
+
+- The video is the one type among the player's fields whose `toString()` starts with `RumbleVideo(videoId=`, read
+  through the player's plain public getter of it (the one method that only returns that field). Its title and
+  channel name are the getters of the fields `toString()` prints after `, title=` and `, channelName=`.
+- Position and duration are Media3's, on the player the video frame's `PlayerView` shows. Their names come from
+  the player's seek forward, which is `position + step`, capped at the duration: it must call exactly two `()J`
+  methods of the Media3 player, the position first, or the patch fails.
+
+Checked on 2026-11-28 on the emulator, signed out, at 1600x900 and 200 dpi with `input dpad keyevent`, on
+Rumble 3.24.0:
+
+- The video page, a 54-minute VOD: OK paused it and the bar showed its title, "WWE", and "0:33 / 54:03"; right moved it to "0:43 / 54:03" without redrawing the bar; OK played and
+  the bar went. Paused again, a tap on the video and on Rumble's Play removed it within half a second, and Back
+  (the page into the mini player) removed it too.
+- Full screen (1920x1080 at 320 dpi, a phone-sized layout, which Rumble shows full screen when turned to
+  landscape): the same, "1:18 / 1:14:44"
+  while the media session reported 78.8 s, and "1:28" after a skip.
+- A live stream with rewind: its title, channel and "1:19:08 / 1:19:14".
+- The switch off (its default): OK paused with only Remote control's "Paused" label, as before.
+
+`PausedInfoProbe` (in `bin/test-rumble`) runs the bridged stubs on ART: Rumble's real video class gives its title
+and channel name, the real player its video, a stand-in Media3 player that answers only the two matched methods its
+position and duration, and anything that isn't a Media3 player neither; and the texts ("1:18 / 1:14:44", a position
+past the end, no clock without a length).
+
+After the code moved out of the Remote control patch into its own (no extension code changed), on a fresh
+install: the probe passed, OK paused with no bar at the default (off), and with the switch on the bar showed
+"0:27 / 54:03".
+
+When Rumble's own controls are up at the same time (after a touch, or on coming back to a paused video from another
+screen), the bar lies over Rumble's time and seek bar along the bottom of the video until the video plays.
+
+Not checked: a real TV box; an ad break (the bar would show the ad's position and length under the video's
+title); Rumble 3.22.0, which isn't stored here (the lookups are by `toString()` labels and the shape of seek forward,
+and the patch fails by itself if they don't hold).
+
+On the other half of that request, titles missing while scrolling a feed with the remote: Rumble's video lists
+(seen on Home sections' View all) have two views, picked with
+the two buttons at the top right. The tiles view draws each video across the list's whole width, so on a landscape
+screen one video fills the screen and its title and channel sit below the fold (at 1920x1080 and 320 dpi the first
+tile runs from the header to the bottom bar). The list view puts a small thumbnail next to the title, channel and
+age, four rows to a screen. Rumble keeps the choice across lists and restarts, so nothing was patched. My Feed
+needs an account and wasn't seen.
 
 ### Keep playing during other sounds
 

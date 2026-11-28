@@ -25,7 +25,7 @@ internal fun HermesBundle.metroModule(exports: List<String>, direct: Boolean = t
     return candidates.singleOrNull() ?: throw PatchException("Twitch Hermes: expected one direct Metro owner of ${exports.joinToString()}: $candidates")
 }
 
-private const val LENGTHS = "16ab238a4434433839333344444444444444444444444433445534345454522336755689686688668847476847455445446545565644455675747322423321136879574543636a46462222223233336443223eii573433253636368474747474747474747474747474747474747"
+private const val LENGTHS = HermesBundle.V98_LENGTHS
 private class Instruction(val op:Int,val bytes:ByteArray) {
     fun u8(i:Int)=bytes[i].toInt() and 255
     fun u16(i:Int)=u8(i) or (u8(i+1) shl 8)
@@ -41,6 +41,8 @@ private fun metroInstructions(function:HermesFunction):List<Instruction> {
         val size=LENGTHS[op].digitToInt(36)
         if(at+size>end) throw PatchException("Twitch Hermes: truncated Metro instruction")
         val instruction=Instruction(op,body.copyOfRange(at,at+size))
+        // A switch's jump table follows the instructions, padded to four bytes in the file. Stopping at its
+        // unaligned offset keeps both the padding and the table from being read as instructions.
         if(op==0xa6) end=minOf(end,at+instruction.u32(2))
         if(op==0xa7) end=minOf(end,at+instruction.u32(6))
         out+=instruction;at+=size

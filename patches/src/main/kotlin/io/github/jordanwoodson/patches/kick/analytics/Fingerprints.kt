@@ -69,7 +69,3 @@ internal object FingerprintDataFingerprint : Fingerprint(
     definingClass = "Lcom/fingerprint/reactnative/RNFingerprintModule;", name = "getVisitorData", returnType = "V",
     parameters = listOf(READABLE_MAP, STRING, "Ljava/lang/Double;", REACT_PROMISE),
 )
-internal object AnalyticsStartupFingerprint : Fingerprint(
-    definingClass = "Lcom/kick/mobile/MainApplication;", name = "onCreate", returnType = "V",
-    parameters = emptyList(), strings = listOf("experimental"),
-)

@@ -30,8 +30,8 @@ val tabletLayoutPatch = bytecodePatch(
     name = "Tablet layout",
     description = "Adds a switch that makes Twitch treat the phone as a tablet: Home and the player rotate, the " +
         "player shows chat beside the video in landscape, and a navigation rail on the left replaces the bottom " +
-        "bar in landscape (and in portrait too with a second switch). Off until turned on in Lurk settings; " +
-        "applies after a restart.",
+        "bar in landscape (and in portrait too with a second switch). Applies after a restart. Starts off. Turn " +
+        "it on in Lurk settings > Interface.",
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
