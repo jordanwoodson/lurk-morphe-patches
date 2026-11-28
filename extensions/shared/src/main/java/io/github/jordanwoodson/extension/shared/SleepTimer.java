@@ -89,8 +89,9 @@ public final class SleepTimer {
     }
 
     /**
-     * The chosen time changed while something may be playing (the player's Sleep timer row): arms again from
-     * now for the current playback, as a play would, or cancels the pending pause when it was turned off.
+     * The chosen time changed while something may be playing, on the Lurk settings screen (Settings calls this
+     * for every change of the choice, and for a reset) or in an app's own player menu: arms again from now for
+     * the current playback, as a play would, or cancels the pending pause when it was turned off.
      */
     public static void settingChanged() {
         synchronized (STARTED) {
@@ -151,6 +152,10 @@ public final class SleepTimer {
             DISPATCHING.set(expiry);
             try {
                 action.accept(expiry);
+            } catch (Throwable t) {
+                // App code on the main thread: a pause that fails must not take the app down with it.
+                Logger.w("sleep timer: the pause failed: " + t);
+                return;
             } finally {
                 DISPATCHING.remove();
             }
