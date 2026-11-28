@@ -12,14 +12,16 @@
 <p align="center">
   <a href="https://github.com/jordanwoodson/lurk-morphe-patches/releases/latest"><img src="https://img.shields.io/github/v/release/jordanwoodson/lurk-morphe-patches?label=release&color=39F8AE" alt="Latest release"></a>
   <a href="https://github.com/jordanwoodson/lurk-morphe-patches/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/jordanwoodson/lurk-morphe-patches/release.yml?branch=main&label=build" alt="Build"></a>
+  <a href="https://github.com/jordanwoodson/lurk-morphe-patches/releases"><img src="https://img.shields.io/github/downloads/jordanwoodson/lurk-morphe-patches/total?label=downloads&color=39F8AE" alt="Downloads"></a>
+  <a href="https://github.com/jordanwoodson/lurk-morphe-patches/stargazers"><img src="https://img.shields.io/github/stars/jordanwoodson/lurk-morphe-patches?label=stars&color=39F8AE" alt="GitHub stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
 </p>
 
 <p align="center">
+  <a href="#screenshots">Screenshots</a> &nbsp;•&nbsp;
   <a href="#install">Install</a> &nbsp;•&nbsp;
   <a href="#lurk-settings">Lurk settings</a> &nbsp;•&nbsp;
   <a href="#patches">Patches</a> &nbsp;•&nbsp;
-  <a href="#screenshots">Screenshots</a> &nbsp;•&nbsp;
   <a href="#faq">FAQ</a> &nbsp;•&nbsp;
   <a href="#reporting-problems">Reporting problems</a> &nbsp;•&nbsp;
   <a href="#contributing">Contributing</a>
@@ -47,6 +49,19 @@ What Lurk does that other Morphe patch bundles don't (as of October 2026):
 Each patch's description says what it does and what it doesn't, and the [app pages](docs/README.md)
 say what each one sends where. Lurk has no connection to Twitch, Kick, Rumble or the Morphe
 project. The name "Morphe" is used only to say what the patches are for (see [NOTICE](NOTICE)).
+
+If Lurk is useful to you, [star this page](https://github.com/jordanwoodson/lurk-morphe-patches/stargazers): most people get Lurk through
+Manager and never come here, and stars are how others find it.
+
+## Screenshots
+
+The Lurk settings screen in patched Twitch, Kick and Rumble:
+
+<p align="center">
+  <img src="assets/screenshots/twitch-settings.png" width="240" alt="The Lurk settings screen in patched Twitch">
+  <img src="assets/screenshots/kick-settings.png" width="240" alt="The Lurk settings screen in patched Kick">
+  <img src="assets/screenshots/rumble-settings.png" width="240" alt="The Lurk settings screen in patched Rumble">
+</p>
 
 ## Install
 
@@ -113,6 +128,7 @@ The screen has:
 - **Report a problem**: opens the GitHub bug report with the app, its version, the Lurk version and
   which switches are on filled in. Nothing is sent until you submit it; word and user lists are
   never included.
+- **Star Lurk on GitHub**: opens this page in your browser. Nothing is sent or asked; it is only a link.
 - **Debug logging** (Advanced, off by default): detailed lines for bug reports, read with
   `adb logcat -s lurk`.
 
@@ -352,16 +368,6 @@ switch that starts off; the full list says which, and where to turn it on.
 
 <!-- PATCHES_END -->
 
-## Screenshots
-
-The Lurk settings screen in patched Twitch, Kick and Rumble:
-
-<p align="center">
-  <img src="assets/screenshots/twitch-settings.png" width="240" alt="The Lurk settings screen in patched Twitch">
-  <img src="assets/screenshots/kick-settings.png" width="240" alt="The Lurk settings screen in patched Kick">
-  <img src="assets/screenshots/rumble-settings.png" width="240" alt="The Lurk settings screen in patched Rumble">
-</p>
-
 ## FAQ
 
 **Why do I still see ads on Twitch?**
@@ -450,6 +456,16 @@ documented limits, for example ads Twitch stitches into the stream on the server
 Morphe Manager itself go to [the Morphe project](https://github.com/MorpheApp/morphe-manager/issues).
 Security issues go through [SECURITY.md](SECURITY.md), not the public tracker.
 Questions, setup help and ideas that aren't a bug go to [Discussions](https://github.com/jordanwoodson/lurk-morphe-patches/discussions).
+
+## Supporting Lurk
+
+Lurk has no ads, no donations and no telemetry, so it can't tell who uses it. What helps:
+
+- **Star the repository**, here or from the Lurk settings screen's *Star Lurk on GitHub* row.
+- **Report what breaks** with the settings screen's *Report a problem*, which fills in the details.
+- **Tell people** who watch Twitch, Kick or Rumble on Android; the [Add to Morphe](https://morphe.software/add-source?github=jordanwoodson/lurk-morphe-patches&name=Lurk)
+  link is all they need.
+- **Ask and suggest** in [Discussions](https://github.com/jordanwoodson/lurk-morphe-patches/discussions).
 
 ## Contributing
 
