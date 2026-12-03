@@ -234,7 +234,7 @@
     "Default video quality": "Calidad de video predeterminada",
     "Caps the starting and Auto quality at 1080p, or the next quality below it (the lowest when all are above it). Picking a quality in the player works normally.": "Limita la calidad inicial y la de Automático a 1080p, o a la siguiente calidad por debajo (la más baja cuando todas están por encima). Elegir una calidad en el reproductor funciona con normalidad.",
     "Disable autoplay": "Desactivar reproducción automática",
-    "Default feed previews to off. Kick's saved preference takes precedence. Restart required.": "Deja desactivadas de forma predeterminada las vistas previas del feed. La preferencia guardada de Kick tiene prioridad. Requiere reiniciar.",
+    "Default feed previews to off. Kick's saved preference takes precedence.": "Deja desactivadas de forma predeterminada las vistas previas del feed. La preferencia guardada de Kick tiene prioridad.",
     "Disable low latency": "Desactivar baja latencia",
     "Turns off low-latency mode for live streams: more delay (about 15 seconds), fewer rebuffers. Applies to streams opened afterwards.": "Desactiva el modo de baja latencia en los streams en vivo: más retraso (unos 15 segundos) y menos pausas por carga. Se aplica a los streams que abras después.",
     "Fill screen": "Llenar la pantalla",
