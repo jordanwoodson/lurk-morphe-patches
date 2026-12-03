@@ -398,6 +398,40 @@ public final class PlayerProbe {
         pump(800);
         check(!covered(view) && mutes(mutes).size() == 2, "MediaTailor adEnd didn't end the break: " + mutes);
 
+        // An ad as long as the longest break (240 s) gets that long, not the 30 s of an ad without a length.
+        mutes.clear();
+        Object longAd = payload.newInstance();
+        payloadName.set(longAd, "adStart");
+        payloadSeconds.set(longAd, 240.0);
+        payloadAd.set(longAd, "ad-2");
+        adEvent.invoke(monitor, longAd);
+        pump(33_000);
+        check(covered(view), "a 240 s ad was treated as one without a length: uncovered after 33 s");
+
+        // The switch turned off during that break: Kick's next unmute ends it and reaches the player.
+        switches.put("mute_live_ads", false);
+        setMuted.invoke(player, false);
+        check(!covered(view), "the switch going off left the player covered at Kick's unmute");
+        List<String> after = mutes(mutes);
+        check(!after.isEmpty() && after.get(after.size() - 1).startsWith("muted[false"),
+            "the switch going off kept Kick's unmute back: " + mutes);
+        // And so does whatever the ad reports next.
+        switches.put("mute_live_ads", true);
+        adEvent.invoke(monitor, longAd);
+        check(covered(view), "no break for the next ad");
+        switches.put("mute_live_ads", false);
+        Object progress = payload.newInstance();
+        payloadName.set(progress, "adProgress");
+        payloadAd.set(progress, "ad-2");
+        adEvent.invoke(monitor, progress);
+        pump(200);
+        check(!covered(view), "the switch going off left the player covered at the ad's next event");
+        Object over = payload.newInstance();
+        payloadName.set(over, "adEnd");
+        payloadAd.set(over, "ad-2");
+        adEvent.invoke(monitor, over);
+        switches.put("mute_live_ads", true);
+
         // A player Kick had muted stays muted after the break; the switch going off mid-break still ends it.
         setMuted.invoke(player, true);
         mutes.clear();

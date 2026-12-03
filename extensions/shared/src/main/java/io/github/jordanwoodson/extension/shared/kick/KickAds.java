@@ -32,8 +32,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * stream loads. The ad itself still plays: it is part of the stream. Two signals start a break, neither of which a
  * signed-out session received (docs/kick.md): an SCTE-35 splice insert in the stream, which Media3 hands to the player's
  * listener as timed metadata (onMetadata, added to Kick's listener), and the ads of the MediaTailor session Kick's
- * player keeps through Datazoom. With the switch off nothing starts; a break already running still ends, so Lurk never
- * leaves a player muted or covered.
+ * player keeps through Datazoom. With the switch off nothing starts; a break already running still ends, and ends
+ * at the next ad signal or unmute once the switch is turned off, so Lurk never leaves a player muted or covered.
  */
 @SuppressWarnings("unused")
 public final class KickAds {
@@ -102,7 +102,10 @@ public final class KickAds {
                 Class<?> splice = entry.getClass();
                 if (splice.getField("spliceEventCancelIndicator").getBoolean(entry)) continue;
                 if (splice.getField("outOfNetworkIndicator").getBoolean(entry)) {
-                    if (!enabled()) continue;
+                    if (!enabled()) {
+                        post(() -> end(view, "Mute live ads was turned off"));
+                        continue;
+                    }
                     long duration = splice.getField("breakDurationUs").getLong(entry);
                     long breakMs = duration > 0 && duration != KickStats.TIME_UNSET ? duration / 1000 : DEFAULT_MS;
                     post(() -> start(view, breakMs, "SCTE-35 splice insert"));
@@ -125,11 +128,16 @@ public final class KickAds {
     public static void onMediaTailorEvent(View view, Object event) {
         if (view == null || event == null) return;
         String name = adEventName(event);
+        if (!enabled()) {
+            // Turned off during a break: whatever the ad reports next gives sound and video back.
+            post(() -> end(view, "Mute live ads was turned off"));
+            return;
+        }
         if ("adStart".equals(name)) {
-            if (!enabled()) return;
             Double seconds = adEventSeconds(event);
-            long length = seconds != null && seconds > 0 && seconds < MAX_MS / 1000.0
-                    ? Math.round(seconds * 1000) : DEFAULT_MS;
+            // A length over the longest break is still a length: it gets the longest break, not the default.
+            long length = seconds != null && seconds > 0 && !seconds.isInfinite()
+                    ? Math.round(Math.min(seconds, MAX_MS / 1000.0) * 1000) : DEFAULT_MS;
             post(() -> start(view, length, "MediaTailor ad"));
         } else if ("adEnd".equals(name)) {
             post(() -> endSoon(view));
@@ -161,6 +169,10 @@ public final class KickAds {
         if (view == null) return muted;
         REQUESTED.put(view, muted);
         if (Looper.myLooper() == Looper.getMainLooper() && !muted && BREAKS.containsKey(view)) {
+            if (!enabled()) {
+                end(view, "Mute live ads was turned off");
+                return muted;
+            }
             Logger.d("ads: kept the player muted until the break is over");
             return true;
         }
