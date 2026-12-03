@@ -17,6 +17,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
@@ -75,6 +76,10 @@ final class SettingsScreen {
     static final int REQUEST_EXPORT = 0x4c01;
     static final int REQUEST_IMPORT = 0x4c02;
     static final String STATE_QUERY = "query";
+    /** The key of the choice or text whose dialog is open, the text typed into it and where its cursor is. */
+    private static final String STATE_EDITING = "editing";
+    private static final String STATE_DRAFT = "draft";
+    private static final String STATE_CURSOR = "cursor";
 
     /** The window the screen is shown in. */
     interface Host {
@@ -116,6 +121,11 @@ final class SettingsScreen {
     private TextView restartNote;
     private View restartCard;
     private String query = "";
+    /** The choice or text dialog that is open, to bring it back when the screen is made again (a turn). */
+    private Registry.Entry editing;
+    private EditText editingField;
+    private AlertDialog editingDialog;
+    private Bundle restored;
 
     /** One line of the list. */
     private static final class Row {
@@ -213,6 +223,7 @@ final class SettingsScreen {
         if (!query.isEmpty()) search.setText(query);
         root.requestFocus();
         rebuild();
+        reopen();
     }
 
     /** The values may have changed while the screen was in the background. */
@@ -222,6 +233,58 @@ final class SettingsScreen {
 
     String query() {
         return query;
+    }
+
+    /** What the next screen needs to carry on where this one is: the search and an open dialog with its draft. */
+    void save(Bundle state) {
+        state.putString(STATE_QUERY, query);
+        if (editing == null) return;
+        state.putString(STATE_EDITING, editing.key);
+        if (editingField != null) {
+            state.putString(STATE_DRAFT, editingField.getText().toString());
+            state.putInt(STATE_CURSOR, editingField.getSelectionStart());
+        }
+    }
+
+    /** The state {@link #save} kept, before {@link #attached}. */
+    void restore(Bundle state) {
+        restored = state;
+    }
+
+    /** The host is going away: an open dialog goes with it, without counting as closed by the person. */
+    void detached() {
+        AlertDialog open = editingDialog;
+        if (open == null) return;
+        editingDialog = null;
+        open.setOnDismissListener(null);
+        if (open.isShowing()) open.dismiss();
+    }
+
+    /** Opens the dialog that was open when the state was saved, with what was typed into it. */
+    private void reopen() {
+        Bundle state = restored;
+        restored = null;
+        String key = state == null ? null : state.getString(STATE_EDITING);
+        Registry.Entry entry = key == null ? null : registry.get(key);
+        if (entry == null) return;
+        if (Registry.CHOICE.equals(entry.type)) {
+            showChoice(entry);
+        } else if (!entry.isSwitch()) {
+            showText(entry, state.getString(STATE_DRAFT), state.getInt(STATE_CURSOR, -1));
+        }
+    }
+
+    /** Remembers the open choice or text dialog until it closes. */
+    private void editing(Registry.Entry entry, EditText field, AlertDialog dialog) {
+        editing = entry;
+        editingField = field;
+        editingDialog = dialog;
+        dialog.setOnDismissListener(closed -> {
+            if (editingDialog != dialog) return;
+            editing = null;
+            editingField = null;
+            editingDialog = null;
+        });
     }
 
     /** Back clears the search first; false when there is none and the host should close. */
@@ -274,7 +337,9 @@ final class SettingsScreen {
     private View toolbar() {
         toolbar = new Toolbar(context);
         toolbar.setTitleTextColor(palette.text);
-        toolbar.setNavigationIcon(Icons.icon(Icons.BACK, palette.text, dp(24)));
+        Drawable back = Icons.icon(Icons.BACK, palette.text, dp(24));
+        back.setAutoMirrored(true);  // it points to where Back goes: the other way in a right-to-left language
+        toolbar.setNavigationIcon(back);
         toolbar.setNavigationOnClickListener(view -> host.close());
         return toolbar;
     }
@@ -310,7 +375,7 @@ final class SettingsScreen {
         bar.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(14), 0, 0, 0);
+        texts.setPaddingRelative(dp(14), 0, 0, 0);
         restartTitle = text("", 16, palette.onFill, true);
         restartNote = text("", 13.5f, palette.onFill, false);
         texts.addView(restartTitle);
@@ -328,7 +393,7 @@ final class SettingsScreen {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(dp(14), 0, dp(6), 0);
+        box.setPaddingRelative(dp(14), 0, dp(6), 0);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(palette.raised);
         shape.setCornerRadius(dp(24));
@@ -345,7 +410,7 @@ final class SettingsScreen {
         search.setSingleLine(true);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        search.setPadding(dp(12), dp(12), dp(4), dp(12));
+        search.setPaddingRelative(dp(12), dp(12), dp(4), dp(12));
         search.setOnEditorActionListener((view, action, event) -> {
             if (action == EditorInfo.IME_ACTION_SEARCH
                     || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
@@ -379,7 +444,8 @@ final class SettingsScreen {
         clear.setScaleType(ImageView.ScaleType.CENTER);
         clear.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.ripple), null, null));
         clear.setOnClickListener(view -> search.setText(""));
-        box.addView(clear, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        // 48 dp to tap; the cross inside keeps its size.
+        box.addView(clear, new LinearLayout.LayoutParams(dp(48), dp(48)));
         clearSearch = clear;
 
         FrameLayout outer = new FrameLayout(context);
@@ -488,14 +554,16 @@ final class SettingsScreen {
             notice.warning = true;
             notice.title = Strings.format("%s paused itself.", registry.name);
             notice.summary = Strings.format("%1$s stopped %2$d times in a row within a minute of starting, so "
-                    + "every switch is off and no choice applies. Turn off Pause %3$s to try again, and report "
-                    + "a problem if it keeps happening.", registry.app, Settings.CRASHES_TO_PAUSE, registry.name);
+                    + "%3$s's switches are off and its choices don't apply.", registry.app,
+                    Settings.CRASHES_TO_PAUSE, registry.name)
+                    + keptNote() + " " + Strings.format("Turn off Pause %s to try again, and report a problem "
+                    + "if it keeps happening.", registry.name);
             rows.add(notice);
         } else if (Settings.pausedNow() && Settings.pauseRequested()) {
             Row notice = new Row(NOTICE);
             notice.title = Strings.format("%s is paused.", registry.name);
-            notice.summary = Strings.format("Every switch is off and no choice applies until you turn Pause %s "
-                    + "off. Your settings are kept and come back then.", registry.name);
+            notice.summary = Strings.format("%1$s's switches are off and its choices don't apply until you turn "
+                    + "Pause %1$s off. Your settings are kept and come back then.", registry.name) + keptNote();
             rows.add(notice);
         }
         for (String[] problem : Settings.problems()) {
@@ -515,16 +583,25 @@ final class SettingsScreen {
         row.english = "Pause " + registry.name;
         row.icon = Icons.PAUSE;
         row.checked = requested;
-        String kept = keptWhenPaused();
         row.summary = Strings.format("Turns every switch off and every choice back to %1$s's own from the next "
                 + "start of %1$s, without forgetting your settings.", registry.app)
-                + (kept.isEmpty() ? "" : " " + Strings.format("Stays on: %s.", kept))
+                + keptNote()
                 + (requested != Settings.pausedNow() ? " " + Strings.t("Applies after a restart.") : "");
         row.click = () -> {
             Settings.setPaused(!Settings.pauseRequested());
             rebuild();
         };
         return row;
+    }
+
+    /**
+     * What a pause leaves as it is, as sentences to end a text about the pause with (led by a space), or nothing:
+     * the switches kept on, and the launcher icon, which belongs to the launcher and not to the running app.
+     */
+    private String keptNote() {
+        String kept = keptWhenPaused();
+        return (kept.isEmpty() ? "" : " " + Strings.format("Stays on: %s.", kept))
+                + (registry.get(AppIcon.KEY) == null ? "" : " " + Strings.t("The app icon stays as chosen."));
     }
 
     /** The titles of the switches Pause Lurk leaves alone. */
@@ -704,7 +781,7 @@ final class SettingsScreen {
         top.addView(logo, new LinearLayout.LayoutParams(dp(56), dp(56)));
         LinearLayout names = new LinearLayout(context);
         names.setOrientation(LinearLayout.VERTICAL);
-        names.setPadding(dp(16), 0, 0, 0);
+        names.setPaddingRelative(dp(16), 0, 0, 0);
         TextView name = text(registry.name, 24, palette.text, true);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         names.addView(name);
@@ -739,7 +816,7 @@ final class SettingsScreen {
         card.addView(icon, iconParams);
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(14), 0, 0, 0);
+        texts.setPaddingRelative(dp(14), 0, 0, 0);
         texts.addView(text(row.title, 15, row.warning ? palette.warning : palette.text, true));
         if (row.summary != null) {
             TextView summary = text(row.summary, 13.5f, palette.secondary, false);
@@ -754,12 +831,12 @@ final class SettingsScreen {
         LinearLayout line = new LinearLayout(context);
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(dp(32), dp(18), dp(16), dp(8));
+        line.setPaddingRelative(dp(32), dp(18), dp(16), dp(8));
         if (row.icon != null) {
             ImageView icon = new ImageView(context);
             icon.setImageDrawable(Icons.icon(row.icon, palette.accent, dp(18)));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(18), dp(18));
-            params.rightMargin = dp(10);
+            params.setMarginEnd(dp(10));
             line.addView(icon, params);
         }
         TextView title = text(row.title, 14, palette.accent, true);
@@ -794,7 +871,7 @@ final class SettingsScreen {
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setMinimumHeight(dp(64));
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(24), dp(24));
-            iconParams.rightMargin = dp(16);
+            iconParams.setMarginEnd(dp(16));
             card.addView(icon, iconParams);
             texts.setOrientation(LinearLayout.VERTICAL);
             value.setPadding(0, dp(2), 0, 0);
@@ -810,7 +887,7 @@ final class SettingsScreen {
             toggle.setTrackTintList(palette.track());
             LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            toggleParams.leftMargin = dp(12);
+            toggleParams.setMarginStart(dp(12));
             card.addView(toggle, toggleParams);
             card.setOnClickListener(view -> {
                 if (row == null || !row.enabled || row.click == null) return;
@@ -837,7 +914,7 @@ final class SettingsScreen {
 
     private View bindRow(RowView view, Row row) {
         view.row = row;
-        view.card.setPadding(dp(row.indent ? 36 : 16), dp(14), dp(16), dp(14));
+        view.card.setPaddingRelative(dp(row.indent ? 36 : 16), dp(14), dp(16), dp(14));
         view.card.setBackground(cardBackground(row.first, row.last));
         view.icon.setVisibility(row.icon == null ? View.GONE : View.VISIBLE);
         if (row.icon != null) view.icon.setImageDrawable(Icons.icon(row.icon, palette.accent, dp(24)));
@@ -987,38 +1064,79 @@ final class SettingsScreen {
         }
         String[] labels = new String[entry.choiceLabels.length];
         for (int i = 0; i < labels.length; i++) labels[i] = Strings.t(entry.choiceLabels[i]);
-        show(dialog()
+        editing(entry, null, show(dialog()
                 .setTitle(Strings.t(entry.title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     Settings.putString(entry.key, entry.choiceValues[which]);
                     dialog.dismiss();
                     rebuild();
                 })
-                .setNegativeButton(Strings.t("Cancel"), null));
+                .setNegativeButton(Strings.t("Cancel"), null)));
     }
 
-    /** Free text, edited in a dialog. Saved trimmed; an empty text is a valid value. */
     private void showText(Registry.Entry entry) {
+        showText(entry, null, -1);
+    }
+
+    /**
+     * Free text, edited in a dialog. Saved trimmed; an empty text is a valid value. {@code draft} and
+     * {@code cursor} are what was typed before the screen was made again, or null and -1. A text the entry's
+     * check can't use stays in the dialog, with the reason under it.
+     */
+    private void showText(Registry.Entry entry, String draft, int cursor) {
         EditText field = new EditText(context);
-        field.setText(Settings.storedString(entry));
-        field.setSelection(field.getText().length());
+        field.setText(draft != null ? draft : Settings.storedString(entry));
+        int length = field.getText().length();
+        field.setSelection(cursor >= 0 && cursor <= length ? cursor : length);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         field.setTextColor(palette.text);
         field.setBackgroundTintList(ColorStateList.valueOf(palette.accent));
         field.setMinLines(2);
-        FrameLayout box = new FrameLayout(context);
+        TextView problem = text("", 13.5f, palette.warning, false);
+        problem.setPadding(dp(4), dp(4), dp(4), 0);
+        problem.setVisibility(View.GONE);
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(4), dp(20), 0);
         box.addView(field);
-        show(dialog()
+        box.addView(problem);
+        AlertDialog dialog = show(dialog()
                 .setTitle(Strings.t(entry.title))
                 .setMessage(entry.summary.isEmpty() ? null : Strings.t(entry.summary))
                 .setView(box)
-                .setPositiveButton(Strings.t("Save"), (dialog, which) -> {
-                    Settings.putString(entry.key, field.getText().toString().trim());
-                    rebuild();
-                })
+                .setPositiveButton(Strings.t("Save"), null)
                 .setNegativeButton(Strings.t("Cancel"), null));
+        editing(entry, field, dialog);
+        // The reason is about the text as it was at Save: it goes when the text is changed.
+        field.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                problem.setVisibility(View.GONE);
+            }
+        });
+        // Set on the button itself: a builder's listener closes the dialog whatever it finds.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            String typed = field.getText().toString().trim();
+            String reason = Settings.problem(entry, typed);
+            if (reason != null) {
+                problem.setText(Strings.t(reason));
+                problem.setVisibility(View.VISIBLE);
+                problem.announceForAccessibility(problem.getText());
+                return;
+            }
+            Settings.putString(entry.key, typed);
+            dialog.dismiss();
+            rebuild();
+        });
     }
 
     private void confirmReset() {
@@ -1178,9 +1296,11 @@ final class SettingsScreen {
         String url = Report.url(registry, Settings.values(), Settings.pauseRequested(), appVersion, device);
         show(dialog()
                 .setTitle(Strings.t("Report a problem"))
-                .setMessage(Strings.format("Opens GitHub's bug report form with these filled in: %s, and which "
-                        + "switches are on. Nothing is sent until you submit the form, which needs a GitHub "
-                        + "account. Say what happened and add the steps.", registry.app + " " + appVersion + ", "
+                .setMessage(Strings.format("Opens GitHub's bug report form with these filled in: %s, which "
+                        + "switches are on, what each choice is set to and which lists are filled in (not what "
+                        + "is in them). GitHub receives these when the page opens. An issue is only created when "
+                        + "you submit the form, which needs a GitHub account. Say what happened and add the "
+                        + "steps.", registry.app + " " + appVersion + ", "
                         + registry.name + " " + registry.version + ", " + device))
                 .setNegativeButton(Strings.t("Cancel"), null)
                 .setPositiveButton(Strings.t("Open GitHub"), (dialog, which) -> {

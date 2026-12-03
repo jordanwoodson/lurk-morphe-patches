@@ -55,6 +55,11 @@ final class Registry {
         final boolean keepWhenPaused;
         final String[] choiceLabels;
         final String[] choiceValues;
+        /**
+         * For a text: "class#method" of a public static method of the extension that takes the typed text and
+         * returns why it can't be used, in English, or null. Null when any text will do.
+         */
+        final String check;
 
         Entry(JSONObject json) throws JSONException {
             key = json.getString("key");
@@ -66,6 +71,7 @@ final class Registry {
             defaultValue = json.getString("default");
             restart = json.optBoolean("restart");
             keepWhenPaused = json.optBoolean("keep");
+            check = json.isNull("check") ? null : json.optString("check", null);
             JSONArray choices = json.optJSONArray("choices");
             int count = choices == null ? 0 : choices.length();
             choiceLabels = new String[count];

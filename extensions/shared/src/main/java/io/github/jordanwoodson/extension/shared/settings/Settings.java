@@ -216,6 +216,25 @@ public final class Settings {
     }
 
     /**
+     * Why {@code text} can't be used for this text setting, in English, or null when it can: asked of the
+     * entry's check, a method of the patch that reads the setting. Any trouble asking counts as no objection,
+     * since the reader ignores what it can't use anyway.
+     */
+    static String problem(Registry.Entry entry, String text) {
+        String check = entry.check;
+        int at = check == null ? -1 : check.indexOf('#');
+        if (at <= 0) return null;
+        try {
+            Object answer = Class.forName(check.substring(0, at))
+                    .getMethod(check.substring(at + 1), String.class).invoke(null, text);
+            return answer instanceof String ? (String) answer : null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            Logger.d("settings: " + entry.key + " could not be checked: " + e);
+            return null;
+        }
+    }
+
+    /**
      * Injection point. The value picked for the choice {@code key} as a number, or 0 if it isn't one. While Lurk
      * is paused it is 0, as for a key no patch registered: every hook takes that as the app's own behavior.
      */

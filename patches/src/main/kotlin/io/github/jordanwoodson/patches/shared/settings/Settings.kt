@@ -74,7 +74,11 @@ internal class ChoiceSetting(
     }
 }
 
-/** Free text, such as a comma-separated list, typed into a dialog. The extension reads it with Settings.getText. */
+/**
+ * Free text, such as a comma-separated list, typed into a dialog. The extension reads it with Settings.getText.
+ * [check] names a public static method of the extension, as "package.Class#method", that takes the typed text and
+ * returns why it can't be used (in English) or null: the dialog keeps a text it objects to and shows the reason.
+ */
 internal class TextSetting(
     key: String,
     title: String,
@@ -83,6 +87,7 @@ internal class TextSetting(
     default: String = "",
     parent: String? = null,
     restart: Boolean = false,
+    val check: String? = null,
 ) : Setting(key, title, summary, section, default, parent, restart)
 
 /**
@@ -169,6 +174,9 @@ internal class SettingsScreen(private val app: String) {
             )
             if (setting is SwitchSetting && setting.keepWhenPaused) {
                 fields += "keep" to "true"
+            }
+            if (setting is TextSetting && setting.check != null) {
+                fields += "check" to setting.check.json()
             }
             if (setting is ChoiceSetting) {
                 fields += "choices" to setting.choices.joinToString(",", "[", "]") { (label, value) ->

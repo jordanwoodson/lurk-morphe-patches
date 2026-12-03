@@ -533,34 +533,55 @@ public final class TwitchAds {
         if (typed.isEmpty() || typed.equals(patched)) return patched;
         String problem = proxyProblem(typed, patched);
         if (problem == null) return typed;
-        Logger.d("playlist proxy: the URL in Lurk settings " + problem + "; using the patch option's");
+        Logger.d("playlist proxy: the URL in Lurk settings can't be used (" + problem + "); using the patch option's");
         return patched;
+    }
+
+    /**
+     * The check of the Proxy URL setting, which Lurk settings asks before it saves what was typed: why this
+     * URL can't be used, or null. An empty one can: it means the patch option's.
+     */
+    public static String proxyUrlProblem(String typed) {
+        try {
+            String url = typed == null ? "" : typed.trim();
+            return url.isEmpty() ? null : proxyProblem(url, proxyTemplate());
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /**
      * Why a proxy URL typed in Lurk settings can't be used, or null: the patch option's rules (one kind of
      * placeholder, {channel} only in the path or query, a host). It must be https://, or http:// to the patch
-     * option's host, the only one Twitch's HTTPS-only rule was opened for at patch time.
+     * option's host, the only one Twitch's HTTPS-only rule was opened for at patch time. The reason is a
+     * sentence for the settings dialog, in English.
      */
     static String proxyProblem(String proxy, String patched) {
-        if (proxy.contains("{url}") && proxy.contains("{channel}")) return "uses both {url} and {channel}";
+        if (proxy.contains("{url}") && proxy.contains("{channel}")) {
+            return Strings.later("Use either {url} or {channel}, not both.");
+        }
         int scheme = proxy.indexOf("://");
-        if (scheme <= 0) return "is not a URL";
+        if (scheme <= 0) return Strings.later("This is not a URL. It has to start with https://.");
         String rest = proxy.substring(scheme + 3);
         int end = 0;
         while (end < rest.length() && "/?#".indexOf(rest.charAt(end)) < 0) end++;
-        if (rest.substring(0, end).contains("{")) return "has a placeholder in its host";
+        if (rest.substring(0, end).contains("{")) {
+            return Strings.later("A placeholder can't be part of the host name.");
+        }
         int fragment = proxy.indexOf('#');
-        if (fragment >= 0 && proxy.indexOf("{channel}", fragment) >= 0) return "has {channel} after '#'";
+        if (fragment >= 0 && proxy.indexOf("{channel}", fragment) >= 0) {
+            return Strings.later("{channel} can't come after #.");
+        }
         String host = host(proxy);
-        if (host == null || host.isEmpty()) return "has no host";
+        if (host == null || host.isEmpty()) return Strings.later("This URL has no host name.");
         String type = proxy.substring(0, scheme).toLowerCase(Locale.ROOT);
         if (type.equals("https")) return null;
         if (type.equals("http")) {
             String allowed = patched == null ? null : host(patched);
-            return allowed != null && allowed.equalsIgnoreCase(host) ? null : "is http:// to a host the patch didn't allow";
+            return allowed != null && allowed.equalsIgnoreCase(host) ? null
+                    : Strings.later("http:// only works for the host the app was patched with. Use https://.");
         }
-        return "doesn't start with https://";
+        return Strings.later("The URL has to start with https://.");
     }
 
     private static String host(String proxy) {
