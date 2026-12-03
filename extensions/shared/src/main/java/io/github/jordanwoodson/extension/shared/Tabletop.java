@@ -6,6 +6,7 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
@@ -38,6 +39,15 @@ public final class Tabletop {
 
         /** Tabletop mode started or ended for this activity: the app should choose its layout again. */
         void changed(Activity activity);
+
+        /**
+         * Whether a player that fills the window is a full screen mode the viewer chose, to be left as it is. An
+         * app whose only layout on its side is the player over the whole window answers no: that layout is the
+         * one this mode replaces.
+         */
+        default boolean keepsFullScreen() {
+            return true;
+        }
     }
 
     /** How many times one posture may correct the margin: a layout that doesn't follow it can't loop. */
@@ -47,6 +57,12 @@ public final class Tabletop {
      * this much later, so it follows no frame of the app's change of layout.
      */
     private static final long SETTLE_MS = 300;
+    /**
+     * Tabletop mode starts no sooner than this after the activity was seen to leave picture-in-picture: the app is
+     * still putting its player back at the window's size, and a player resized twice in that moment can keep
+     * drawing its video at the small window's size (seen in Twitch).
+     */
+    private static final long AFTER_PIP_MS = 700;
     /** The content never gets narrower than this share of the window. */
     private static final float MIN_WIDTH = 0.5f;
     /** A player this much of the content's width is the stacked layout's. */
@@ -124,6 +140,9 @@ public final class Tabletop {
         private final Runnable settled = () -> fit(true);
         /** The correction measured when the layout last settled; -1 when none is waiting to be confirmed. */
         private int measured = -1;
+        private boolean pictureInPicture;
+        /** When the activity was seen to have left picture-in-picture, by the uptime clock; 0 for never. */
+        private long pictureInPictureLeftAt;
 
         State(Activity activity, App app, View content) {
             this.activity = new WeakReference<>(activity);
@@ -152,6 +171,13 @@ public final class Tabletop {
             try {
                 content.removeCallbacks(settled);
                 int wanted = wanted(activity);
+                if (wanted > 0 && margin == 0 && pictureInPictureLeftAt != 0) {
+                    long wait = pictureInPictureLeftAt + AFTER_PIP_MS - SystemClock.uptimeMillis();
+                    if (wait > 0) {
+                        content.postDelayed(settled, wait);
+                        return;
+                    }
+                }
                 if (wanted > 0 && margin > 0 && wanted != margin) {
                     if (!settledNow || wanted != measured) {
                         measured = settledNow ? wanted : -1;
@@ -175,7 +201,15 @@ public final class Tabletop {
             if (!app.enabled()) return 0;
             Rect fold = Fold.tabletop(activity);
             int width = content.getWidth();
-            if (fold == null || width <= 0 || activity.isInPictureInPictureMode()) return 0;
+            if (activity.isInPictureInPictureMode()) {
+                pictureInPicture = true;
+                return 0;
+            }
+            if (pictureInPicture) {
+                pictureInPicture = false;
+                pictureInPictureLeftAt = SystemClock.uptimeMillis();
+            }
+            if (fold == null || width <= 0) return 0;
             View player = app.player(activity);
             if (player == null || !player.isShown() || player.getWidth() <= 0 || player.getHeight() <= 0) return 0;
             if (fold.top != countedFold || width != countedWidth || player != countedPlayer) {
@@ -184,8 +218,12 @@ public final class Tabletop {
                 countedPlayer = player;
                 corrections = 0;
             }
-            // A player as tall as the window is the app's full screen one: its height doesn't follow its width.
-            if (player.getHeight() >= content.getHeight() * STACKED) return 0;
+            // A player as tall and as wide as the window is the app's full screen one: its height doesn't follow
+            // its width. One as tall but with chat beside it is the side by side layout, which does get a margin.
+            if (app.keepsFullScreen() && player.getHeight() >= content.getHeight() * STACKED
+                    && player.getWidth() >= (width - 2 * margin) * STACKED) {
+                return 0;
+            }
             int[] place = new int[2];
             player.getLocationInWindow(place);
             int top = place[1];

@@ -77,6 +77,15 @@ public final class TwitchFold implements Tabletop.App {
         return theatre == null || !theatre.isShown() ? null : theatre.findViewById(playerId);
     }
 
+    /**
+     * On its side the theatre has one layout, the player over the whole window with chat laid over it or beside
+     * it. That is the layout tabletop mode replaces, not a full screen mode to keep.
+     */
+    @Override
+    public boolean keepsFullScreen() {
+        return false;
+    }
+
     /** Tabletop mode started or ended: Twitch lays the theatre out again, as it does after a turn. */
     @Override
     public void changed(Activity activity) {
