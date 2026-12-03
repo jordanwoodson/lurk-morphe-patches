@@ -64,6 +64,11 @@ typed stays open with the reason under the field, in the warning color, until th
 Right-to-left: paddings and margins are start/end, never left/right, and icons that point along the reading
 direction (Back) mirror. Lurk's own texts stay left-to-right until there is a right-to-left translation.
 
+Controls Lurk adds inside an app's own screen keep clear of what the app draws there. Kick's Chat search button
+sits in the chat's bottom right corner (Kick draws its leaderboard over the top), and its field opens above the
+button, clear of the chat's own jump-to-newest button. Lurk's bars over a player (Rumble's Video info while
+paused) step aside while one of the app's menus is open.
+
 ## Voice
 
 Plain sentences that say what changes, from the viewer's side: "Hold a finger on a video or clip to play it at 2x
