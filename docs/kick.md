@@ -9,6 +9,19 @@ To get Kick’s code updates, patch a newer supported version.
 a live break when the player detects one. Both are experimental. The mute patch was tested with simulated ad
 signals because the signed-out test sessions received no live ads.
 
+**Fix chat replay** makes a recorded stream's chat follow the video. Kick loads chat in five-second windows, but
+only asks for a window while the playback position is an exact multiple of five seconds, to the millisecond. That
+almost never happens, so the replay stays as it was when the video opened. Kick also keeps the 50 newest loaded
+messages before it drops the ones after the position, so the replay is empty after seeking back. With the switch on,
+each window is asked for once as playback reaches it and the replay shows the last 50 messages up to the position.
+Off, or with Lurk paused, the replay is Kick's own.
+
+It was checked signed out on recorded streams from three channels, next to the unpatched app: the replay follows
+playback, seeking forward and back, pausing, and leaving for the mini player and returning. The patched app sent
+one request per five seconds of playback and none while paused or in the mini player. Two limits are Kick's:
+its server answered with at most 25 messages per window, so a busy chat shows fewer messages than were sent, and
+the time spent in the mini player leaves a gap in the replay.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
