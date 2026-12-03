@@ -22,6 +22,13 @@ one request per five seconds of playback and none while paused or in the mini pl
 its server answered with at most 25 messages per window, so a busy chat shows fewer messages than were sent, and
 the time spent in the mini player leaves a gap in the replay.
 
+**Default video quality** sets a ceiling, not a fixed quality. Kick's own Auto stops at 720p, and a quality picked
+in the player is a ceiling too; signed out, 1080p can't be picked. With the patch at 1080p a stream starts, and
+Auto runs, with 1080p allowed, and Kick's player still goes lower when its bandwidth estimate says so. Lurk doesn't
+pin a quality yet. A pinned stream stalls where an adaptive one drops, so it needs a way out that has been tested
+on a slow connection, and the workspace emulator's decoders don't take 720p60 or 1080p60: Kick plays 480p there
+whatever is picked.
+
 ## System bars
 
 **System navigation bar** changes what Android draws behind its Back, Home and Recents buttons. Kick draws under
