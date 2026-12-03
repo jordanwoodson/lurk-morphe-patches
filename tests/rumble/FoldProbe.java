@@ -47,7 +47,7 @@ public final class FoldProbe {
         Object state = ProbeSupport.allocate(Class.forName(TABLETOP + "$State"));
         ProbeSupport.set(state, "margin", 274);
         Map states = (Map) ProbeSupport.field(Class.forName(TABLETOP), "STATES").get(null);
-        states.put(activity, state);
+        states.put(activity, new WeakReference<>(state));
         ProbeSupport.field(Class.forName(FOLD), "main").set(null, new WeakReference<>(activity));
         try {
             ProbeSupport.check((int) orientation.invoke(null, LANDSCAPE) == PORTRAIT, "tabletop mode answers portrait");

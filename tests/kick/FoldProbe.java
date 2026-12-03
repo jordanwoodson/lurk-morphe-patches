@@ -97,7 +97,7 @@ public final class FoldProbe {
         Object state = allocate(Class.forName(TABLETOP + "$State"));
         field(state.getClass(), "margin").set(state, MARGIN);
         Map states = (Map) field(Class.forName(TABLETOP), "STATES").get(null);
-        states.put(activity, state);
+        states.put(activity, new WeakReference<>(state));
         try {
             metricsHook.invoke(null, metrics);
             check(metrics.widthPixels == 2152 - 2 * MARGIN && metrics.heightPixels == 2076,

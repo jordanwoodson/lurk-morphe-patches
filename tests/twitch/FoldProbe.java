@@ -71,7 +71,7 @@ public final class FoldProbe {
         Map states = (Map) field(Class.forName(TABLETOP), "STATES").get(null);
         field(Class.forName(FOLD), "main").set(null, new WeakReference<>(activity));
         check(!(boolean) upright.invoke(null, sideways), "an attached activity outside tabletop mode changes nothing");
-        states.put(activity, state);
+        states.put(activity, new WeakReference<>(state));
         try {
             check((boolean) upright.invoke(null, sideways), "tabletop mode: a landscape context counts as upright");
             check((boolean) upright.invoke(null, standing), "tabletop mode: a portrait context still does");

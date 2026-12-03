@@ -1,12 +1,16 @@
 package io.github.jordanwoodson.extension.shared;
 
 import android.app.Activity;
+import android.app.Application;
 import android.graphics.Insets;
 import android.graphics.Rect;
+import android.os.Build;
+import android.os.Bundle;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -50,7 +54,12 @@ public final class Tabletop {
     /** A video's usual shape, for the first margin, before the stacked player can be measured. */
     private static final float WIDE = 16f / 9f;
 
-    private static final Map<Activity, State> STATES = new WeakHashMap<>();
+    /**
+     * Each activity's state, weakly on both sides: a state holds the activity's views, so a strong value would
+     * keep its own key, and with it every destroyed activity, for as long as the app runs. The activity owns its
+     * state (as a lifecycle callback and as its content's layout listener) and lets go of it when it is destroyed.
+     */
+    private static final Map<Activity, WeakReference<State>> STATES = new WeakHashMap<>();
 
     private Tabletop() {
     }
@@ -65,8 +74,14 @@ public final class Tabletop {
             View content = activity.findViewById(android.R.id.content);
             if (content == null) return;
             State state = new State(activity, app, content);
-            STATES.put(activity, state);
+            STATES.put(activity, new WeakReference<>(state));
             content.getViewTreeObserver().addOnGlobalLayoutListener(state);
+            // Before Android 10 only the application takes lifecycle callbacks; it gives this one back at destroy.
+            if (Build.VERSION.SDK_INT >= 29) {
+                activity.registerActivityLifecycleCallbacks(state);
+            } else {
+                activity.getApplication().registerActivityLifecycleCallbacks(state);
+            }
             Fold.watch(activity, state);
         } catch (RuntimeException e) {
             Logger.d("tabletop: " + e);
@@ -75,7 +90,7 @@ public final class Tabletop {
 
     /** Whether this activity is in tabletop mode right now: the app should use its stacked layout. */
     public static boolean active(Activity activity) {
-        State state = activity == null ? null : STATES.get(activity);
+        State state = state(activity);
         return state != null && state.margin > 0;
     }
 
@@ -84,14 +99,21 @@ public final class Tabletop {
      * tells its layout code the window's width takes two of these off.
      */
     public static int margin(Activity activity) {
-        State state = activity == null ? null : STATES.get(activity);
+        State state = state(activity);
         return state == null ? 0 : state.margin;
     }
 
-    private static final class State implements Fold.Listener, ViewTreeObserver.OnGlobalLayoutListener {
+    private static State state(Activity activity) {
+        WeakReference<State> reference = activity == null ? null : STATES.get(activity);
+        return reference == null ? null : reference.get();
+    }
+
+    private static final class State implements Fold.Listener, ViewTreeObserver.OnGlobalLayoutListener,
+            Application.ActivityLifecycleCallbacks {
         private final App app;
         private final View content;
-        private final java.lang.ref.WeakReference<Activity> activity;
+        private final WeakReference<Activity> activity;
+        private boolean destroyed;
         int margin;
         private int corrections;
         /** What the corrections were counted for: the fold's top, the content's width and the player. */
@@ -104,7 +126,7 @@ public final class Tabletop {
         private int measured = -1;
 
         State(Activity activity, App app, View content) {
-            this.activity = new java.lang.ref.WeakReference<>(activity);
+            this.activity = new WeakReference<>(activity);
             this.app = app;
             this.content = content;
         }
@@ -125,7 +147,7 @@ public final class Tabletop {
          */
         private void fit(boolean settledNow) {
             Activity activity = this.activity.get();
-            if (activity == null || fitting) return;
+            if (activity == null || fitting || destroyed) return;
             fitting = true;
             try {
                 content.removeCallbacks(settled);
@@ -206,6 +228,47 @@ public final class Tabletop {
             content.setPadding(wanted, content.getPaddingTop(), wanted, content.getPaddingBottom());
             if (Logger.debug()) Logger.d("tabletop: margin " + wanted);
             if (toggled) app.changed(activity);
+        }
+
+        /** The activity is gone: nothing of it is measured, called or kept after this. */
+        @Override
+        public void onActivityDestroyed(Activity gone) {
+            if (gone != activity.get()) return;
+            destroyed = true;
+            if (Build.VERSION.SDK_INT >= 29) {
+                gone.unregisterActivityLifecycleCallbacks(this);
+            } else {
+                gone.getApplication().unregisterActivityLifecycleCallbacks(this);
+            }
+            STATES.remove(gone);
+            content.removeCallbacks(settled);
+            ViewTreeObserver observer = content.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
+            countedPlayer = null;
+        }
+
+        @Override
+        public void onActivityCreated(Activity a, Bundle saved) {
+        }
+
+        @Override
+        public void onActivityStarted(Activity a) {
+        }
+
+        @Override
+        public void onActivityResumed(Activity a) {
+        }
+
+        @Override
+        public void onActivityPaused(Activity a) {
+        }
+
+        @Override
+        public void onActivityStopped(Activity a) {
+        }
+
+        @Override
+        public void onActivitySaveInstanceState(Activity a, Bundle out) {
         }
     }
 }
