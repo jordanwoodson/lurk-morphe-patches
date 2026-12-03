@@ -37,7 +37,7 @@ public final class TwitchBundle {
             if (context == null) throw new IllegalStateException("No application context");
             byte[] manifestBytes = read(assets, "lurk-hermes.json", 1024 * 1024);
             JSONObject manifest = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
-            if (manifest.getInt("format") != 1 || manifest.getInt("version") != 98) {
+            if (manifest.getInt("format") != 1 || manifest.getInt("version") != 99) {
                 throw new IllegalArgumentException("Unknown bundle manifest");
             }
             JSONArray edits = manifest.getJSONArray("edits");
