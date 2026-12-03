@@ -45,6 +45,7 @@ fill_screen  RumblePlayer.resizeMode
 player_gestures  RumbleGestures.dispatch
 remote_keys  RumbleRemote.dispatch
 remote_keys  RumbleRemote.onPlayerType
+remote_keys  RumbleRemote.onSheet
 keep_screen_on_paused  RumblePlayer.keepScreenOn
 refresh_stream  RumblePlayer.onVideoLoaded
 refresh_stream  RumblePlayer.refreshable
