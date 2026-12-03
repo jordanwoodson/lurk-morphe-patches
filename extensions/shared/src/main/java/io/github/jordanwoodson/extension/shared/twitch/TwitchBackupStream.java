@@ -201,6 +201,9 @@ public final class TwitchBackupStream {
                 if (current.backup && ++known.unanswered > MAIN_FAILURES) {
                     stream.current = stream.main;
                     stream.generation++;
+                    // The break plays from here on: Mute live ads has to take its cues again at once, not after
+                    // the time a picture-by-picture playlist still counts as fresh.
+                    TwitchBackupState.changed(false);
                     stream.retryAfter = TwitchRequest.now() + RETRY_MS;
                     current = stream.current;
                     Logger.d("ads: picture-by-picture stream of " + stream.channel + " not answering, the break plays");
