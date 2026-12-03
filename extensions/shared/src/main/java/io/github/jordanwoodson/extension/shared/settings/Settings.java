@@ -79,6 +79,8 @@ public final class Settings {
             (preferences, key) -> changed(key);
     /** Things the screen should tell the user about this process (title, summary), in the order they came up. */
     private static final List<String[]> PROBLEMS = Collections.synchronizedList(new ArrayList<>());
+    /** What features asked to be told about: {@link #onChange}. */
+    private static final List<Runnable> LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static volatile boolean pauseAnnounced;
     private static volatile boolean noShortcutLogged;
     private static volatile SharedPreferences watched;
@@ -111,6 +113,14 @@ public final class Settings {
     }
 
     /**
+     * Runs {@code listener} after any setting changes, on the thread that changed it. For a feature that draws
+     * only when something else wakes it, so a switch turned on while nothing moves still shows.
+     */
+    public static void onChange(Runnable listener) {
+        if (listener != null) LISTENERS.add(listener);
+    }
+
+    /**
      * What follows a changed setting ({@code key} null: all of them). The listener calls it, and so does
      * {@link #reset()}, because clearing the preferences tells listeners nothing before Android 11.
      */
@@ -125,6 +135,13 @@ public final class Settings {
         }
         // The timer follows the screen: a time chosen while something plays counts from now, Off cancels.
         if (key == null || SleepTimer.KEY.equals(key)) SleepTimer.settingChanged();
+        for (Runnable listener : LISTENERS) {
+            try {
+                listener.run();
+            } catch (Throwable t) {
+                Logger.d("settings: a listener failed: " + t);
+            }
+        }
     }
 
     /**

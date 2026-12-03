@@ -122,6 +122,12 @@ public final class RumbleStats {
     // ---------------------------------------------------------------------------------------------
     // The panel
 
+    static {
+        // Turned on while a video is paused: nothing is measured and no format arrives, so the switch itself wakes
+        // the refresh. A frame behind the settings screen is drawn when its window comes back.
+        Settings.onChange(RumbleStats::wake);
+    }
+
     private static boolean enabled() {
         return Settings.isRegistered(KEY) && Settings.isEnabled(KEY);
     }

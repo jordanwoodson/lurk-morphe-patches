@@ -168,6 +168,8 @@ STUBS = {
         public static boolean isEnabled(String k){return Boolean.parseBoolean(values.getOrDefault(k,"false"));}
         public static int getInt(String k){try{return Integer.parseInt(values.getOrDefault(k,"0"));}catch(NumberFormatException e){return 0;}}
         public static String getText(String k){return values.getOrDefault(k,"");}
+        public static final java.util.List<Runnable> listeners=new java.util.ArrayList<>();
+        public static void onChange(Runnable r){listeners.add(r);}
         public static long changes(){return -1;} public static boolean isPaused(){return false;}
         public static boolean ready(){return true;} public static void report(String title,String summary){}
         public static android.content.Context appContext(){return null;} }''',

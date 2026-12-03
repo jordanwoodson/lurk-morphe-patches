@@ -105,6 +105,19 @@ public class RumbleStatsProbe {
         check(shown.observer.listeners.isEmpty(),"the draw listener stayed");
         android.os.Handler.advance(3000);
         check(shown.asked>=before+3,"no refresh after the window came back: "+(shown.asked-before));break;
+      case "switched":
+        // Turned on while a video is paused: no measure and no new format wakes the refresh, the switch does.
+        io.github.jordanwoodson.extension.shared.settings.Settings.values.put("video_stats","false");
+        android.view.View paused=new android.view.View();paused.attached=true;
+        method("onFrame",android.view.View.class).invoke(null,paused);
+        android.os.Handler.advance(5000);
+        check(paused.asked==0,"refreshed with the switch off: "+paused.asked);
+        check(io.github.jordanwoodson.extension.shared.settings.Settings.listeners.size()==1,
+          "listens for setting changes "+io.github.jordanwoodson.extension.shared.settings.Settings.listeners.size()+" times");
+        io.github.jordanwoodson.extension.shared.settings.Settings.values.put("video_stats","true");
+        for(Runnable r:io.github.jordanwoodson.extension.shared.settings.Settings.listeners)r.run();
+        android.os.Handler.advance(2000);
+        check(paused.asked>=2,"no refresh after the switch was turned on: "+paused.asked);break;
       default:throw new AssertionError(args[0]);
     }
     System.out.println("PASS: Rumble video stats "+args[0]+" "+checks+" checks");
@@ -154,4 +167,4 @@ ANDROID = {
 }
 
 if __name__ == '__main__':
-    run('RumbleStatsProbe', ['rumble/RumbleStats.java'], PROBE, ['live', 'vod', 'empty', 'format', 'corner', 'hidden'], ANDROID)
+    run('RumbleStatsProbe', ['rumble/RumbleStats.java'], PROBE, ['live', 'vod', 'empty', 'format', 'corner', 'hidden', 'switched'], ANDROID)
