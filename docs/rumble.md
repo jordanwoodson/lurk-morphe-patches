@@ -7,6 +7,16 @@
 Rumble still checks your subscription for Premium-only videos, streams and downloads.
 
 **Remote control** lets you pause with OK, Enter or Space, skip with the arrow keys and leave with Back.
+While one of Rumble's menus is open over the video (the player's menu, a video's More), those keys work the
+menu's focused switch or slider as in the unpatched app, and the media keys still control the video.
+**Video info while paused** steps aside while such a menu is open.
+
+**Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
+sent at, so the player reports an offset for it too, which is not a latency.
+
+**Hide related videos** empties the list and leaves out the card Rumble shows for an empty one ("Our algorithms
+probably still looking for related videos"). The side panel that wide screens show in place of the list keeps
+that card.
 
 ## Foldables
 
