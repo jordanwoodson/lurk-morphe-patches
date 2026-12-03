@@ -115,9 +115,11 @@ public final class KickAds {
     }
 
     /**
-     * Injection point: the start of the player view's MediaTailor ad event callback (the lambda it gives its Datazoom
-     * monitor), with the view and Kick's MediaTailorAdEventPayload. Only a MediaTailor session sends these, and Kick only
-     * makes one when its playback response has a tracking URL and Datazoom is running.
+     * Injection point: the start of DatazoomMonitor.emitMediaTailorAdEvent, where the player's Datazoom monitor hands
+     * an ad event to its views, with the view the player is on (none while it is on no view) and Kick's
+     * MediaTailorAdEventPayload. Only a MediaTailor session sends these, and Kick only makes one when its playback
+     * response has a tracking URL and Datazoom is running. The monitor sends an adEnd itself when a session goes
+     * during an ad.
      */
     public static void onMediaTailorEvent(View view, Object event) {
         if (view == null || event == null) return;

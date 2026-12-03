@@ -34,8 +34,8 @@ import org.json.JSONObject;
  * that throws, and removes the panel at the next update once the switch is off.
  *
  * Mute live ads: Media3 SCTE-35 splice inserts fed to Kick's real player listener (through the onMetadata the
- * patch adds) and Kick's own MediaTailor ad events fed to the view's callback mute the player through its own setMuted
- * and cover the video, and both come back when the break's time is up, the break returns or another stream loads.
+ * patch adds) and Kick's own MediaTailor ad events fed to the player's Datazoom monitor mute the player through its own
+ * setMuted and cover the view it is on, and both come back when the break's time is up, the break returns or another stream loads.
  * Other metadata, cancelled splices and the switch off change nothing.
  *
  * Refresh stream: the bridges KickTouch reads the player through give a video's duration and position from the
@@ -313,16 +313,32 @@ public final class PlayerProbe {
         }
         Method onMetadata = listenerType.getMethod("onMetadata", Class.forName("androidx.media3.common.Metadata"));
 
-        // The view's MediaTailor callback, with Kick's own ad event payload.
-        String[] tailor = locate("kick.mute_live_ads.media_tailor_event", "com.kick.mobile.playerv3.VideoView",
-            "setDatazoom$lambda$1");
+        // The player's Datazoom monitor (the player's own since 40.35.8), made without its constructor around its
+        // player and no registered views, so Kick's own code after the hook has nobody to tell; and its ad event
+        // emitter, with Kick's own ad event payload.
+        String[] tailor = locate("kick.mute_live_ads.media_tailor_event",
+            "com.kick.mobile.playerv3.datazoom.DatazoomMonitor", "emitMediaTailorAdEvent");
         Class<?> payloadType = Class.forName("com.kick.mobile.playerv3.datazoom.MediaTailorAdEventPayload");
-        Method adEvent = Class.forName(tailor[0]).getDeclaredMethod(tailor[1], view.getClass(), payloadType);
+        Class<?> monitorType = Class.forName(tailor[0]);
+        Method adEvent = monitorType.getDeclaredMethod(tailor[1], payloadType);
         adEvent.setAccessible(true);
-        // Kick's payload grows with every release (27 fields in 40.35.7): made empty, with the two fields Lurk reads.
+        Object monitor = make(monitorType);
+        int players = 0;
+        for (Field f : monitorType.getDeclaredFields()) {
+            if (f.getType() != playerType) continue;
+            f.setAccessible(true);
+            f.set(monitor, player);
+            players++;
+        }
+        check(players == 1, "the Datazoom monitor keeps " + players + " players");
+        field(monitorType, "views").set(monitor, new ArrayList<>());
+        Field activeAd = field(monitorType, "activeAdId");
+        // Kick's payload grows with every release (27 fields in 40.35.8): made empty, with the fields Lurk and the
+        // monitor read.
         Constructor<?> payload = payloadType.getConstructor();
         Field payloadName = field(payloadType, "type");
         Field payloadSeconds = field(payloadType, "durationInSeconds");
+        Field payloadAd = field(payloadType, "adId");
 
         // Off: an ad break changes nothing.
         switches.put("mute_live_ads", false);
@@ -367,14 +383,14 @@ public final class PlayerProbe {
         // MediaTailor: adStart covers, adEnd ends the break 1.5 s later unless the next ad starts.
         mutes.clear();
         for (String type : new String[]{"adStart", "adEnd"}) {
-            try {
-                Object ad = payload.newInstance();
-                payloadName.set(ad, type);
-                payloadSeconds.set(ad, 15.0);
-                adEvent.invoke(null, view, ad);
-            } catch (InvocationTargetException expected) {
-                // Kick's callback goes on to React Native's event, which this view made without a constructor lacks.
-            }
+            Object ad = payload.newInstance();
+            payloadName.set(ad, type);
+            payloadSeconds.set(ad, 15.0);
+            payloadAd.set(ad, "ad-1");
+            adEvent.invoke(monitor, ad);
+            // Kick's own code ran after the hook: the monitor keeps the ad that is on, and none after its end.
+            check(java.util.Objects.equals(activeAd.get(monitor), type.equals("adStart") ? "ad-1" : null),
+                "Kick's ad event emitter didn't run after the hook (" + type + "): " + activeAd.get(monitor));
             if (type.equals("adStart")) check(covered(view), "MediaTailor adStart didn't cover the player");
         }
         pump(1000);

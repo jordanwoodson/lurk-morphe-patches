@@ -28,7 +28,7 @@ internal class HermesBundle(input: ByteArray) : SharedHermesBundle(
 
     companion object {
         /** The bundle of the supported Kick version. bin/hermes-pin rewrites it; the tests read it from here. */
-        const val SOURCE_SHA256 = "c9632107fdffd75b7e99fd4df4d76e1b0fdd95fc14632262c022763f78bd8db3"
+        const val SOURCE_SHA256 = "8fe03ebf0395152f848040fb6c68eb1e7bafe0a7fa91390bf3c815f5f5cafbe7"
     }
 }
 
