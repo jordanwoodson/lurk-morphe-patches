@@ -377,7 +377,7 @@
     "Live streams too": "También en streams en vivo",
     "Start live streams at the default quality instead of Auto.": "Empieza los streams en vivo con la calidad predeterminada en lugar de Automático.",
     "On mobile data": "Con datos móviles",
-    "The highest quality a video starts at on metered networks. A quality you pick in the player still plays.": "La calidad máxima con la que empieza un video en redes de uso medido. La calidad que elijas en el reproductor se reproduce igual.",
+    "The highest quality a video starts at on metered networks. If every quality on offer is higher, it starts at the lowest. A quality you pick in the player still plays.": "La calidad máxima con la que empieza un video en redes de uso medido. Si todas las calidades disponibles son más altas, empieza con la más baja. La calidad que elijas en el reproductor se reproduce igual.",
     "Zoom videos to fill the screen in landscape, cropping the edges. Not in picture-in-picture.": "Amplía los videos para llenar la pantalla en horizontal, recortando los bordes. No se aplica en pantalla en pantalla.",
     "Keep screen on while paused": "Mantener la pantalla encendida en pausa",
     "The screen stays on while a video is paused in the player.": "La pantalla sigue encendida mientras un video está en pausa en el reproductor.",
