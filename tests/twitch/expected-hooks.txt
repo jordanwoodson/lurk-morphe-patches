@@ -326,3 +326,9 @@ TwitchEmoteBackspace.attach
 # Tabletop mode: the main screen's onCreate and Twitch's "is the device upright" helper.
 TwitchFold.attach
 TwitchFold.portrait
+
+# if hold_speed
+# Hold for 2x speed: the IVS player's start and release, and the dispatchTouchEvent the main screen gets.
+TwitchHoldSpeed.dispatch
+TwitchHoldSpeed.onPlay
+TwitchHoldSpeed.onRelease

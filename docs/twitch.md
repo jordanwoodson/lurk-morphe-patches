@@ -11,6 +11,17 @@ With both on, Mute live ads leaves the ad-free feed alone and ends its mute when
 **Force ExoPlayer** changes the playback engine for supported videos and streams. Options tied to Amazon IVS,
 including live ad muting and video stats, apply only when IVS is playing.
 
+## Player
+
+**Hold for 2x speed** plays a video or clip at twice the speed while a finger rests on it, and goes back to the
+speed it had when the finger lifts. A live stream is left alone: it has no end to speed towards, and its player
+sets its own rate to stay close to live. The top and bottom edges of the video keep their own presses, and so
+does chat laid over the video. On videos it takes the place of **Refresh stream**'s long press on the video
+(the settings gear still refreshes). The rate is set on Amazon IVS's player, so it does nothing while
+**Force ExoPlayer** plays. Checked signed out on a past broadcast in the native player (about 9 s of video in
+4.6 s held), on a clip (11 s in 5.7 s) and on a live stream (unchanged); not checked in the React Native
+theatre, which needs an account.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
