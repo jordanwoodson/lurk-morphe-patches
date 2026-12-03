@@ -83,17 +83,40 @@ public final class RumbleFold implements Tabletop.App {
         return null;
     }
 
+    /**
+     * Filled in by the patch: the video page's place on screen, from its view model's state. Rumble prints it as
+     * "None" (no video), "Expended(animated=...)" (the page is open) or "Collapsed" (the mini player).
+     */
+    private static Object pageState(Object viewModel) {
+        return null;
+    }
+
+    /**
+     * Whether the video page is open. Home's feed plays previews in the same kind of player view, and the mini
+     * player is one too; neither is the player this mode lays out, and a margin for one would only make the
+     * screen behind it narrower.
+     */
+    static boolean pageOpen() {
+        Object viewModel = page.get();
+        if (viewModel == null) return false;
+        try {
+            return String.valueOf(pageState(viewModel)).startsWith("Expended");
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     @Override
     public boolean enabled() {
         return Settings.isRegistered(KEY) && Settings.isEnabled(KEY);
     }
 
-    /** The largest Media3 player view showing in the activity: the parent of its video frame. */
+    /** The largest Media3 player view showing in the activity while the video page is open: its video frame's parent. */
     @Override
     public View player(Activity activity) {
         Class<?> type = frameType;
         View content = activity.findViewById(android.R.id.content);
-        if (type == null || content == null) return null;
+        if (type == null || content == null || !pageOpen()) return null;
         View[] best = new View[1];
         search(content, type, best);
         return best[0];

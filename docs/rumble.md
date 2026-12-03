@@ -13,7 +13,8 @@ Rumble still checks your subscription for Premium-only videos, streams and downl
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
 Rumble shows a smaller video with a panel beside it there, and the video's details lie across the fold. With the
 switch on, the video fills the upright half and its details, comments or live chat start under the fold.
-Flat, closed or held like a book, Rumble is unchanged. Full screen is unchanged too.
+Flat, closed or held like a book, Rumble is unchanged. Full screen is unchanged too, and so are Home's feed
+previews and the mini player: only the open video page is laid out around the fold.
 
 The patch reads the fold from Android's window library on the device and has the video page choose its stacked
 layout. It was checked on an emulated foldable with the Pixel 11 Pro Fold's screens (`bin/emu --fold`), not on a

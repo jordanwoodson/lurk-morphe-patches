@@ -1,5 +1,6 @@
 package io.github.jordanwoodson.patches.rumble.fold
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -13,10 +14,12 @@ import io.github.jordanwoodson.patches.rumble.shared.enumWith
 import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.rumble.shared.singleMethod
+import io.github.jordanwoodson.patches.rumble.shared.toStringGetter
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
 import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.bridge
+import io.github.jordanwoodson.patches.shared.compose.constStrings
 import io.github.jordanwoodson.patches.shared.compose.parameters
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.localCount
@@ -81,6 +84,40 @@ val tabletopModePatch = bytecodePatch(
         )
         Locators.record("rumble.tabletop_mode.layout_update", choose)
         bridge(RUMBLE_FOLD, "chooser", "const-string v0, \"${choose.name}\"\nreturn-object v0", locals = 1)
+
+        // Whether the video page is open: the view model's state says where the page is (None, Collapsed to the
+        // mini player, Expended). Home's feed previews and the mini player use the same player view, and only
+        // the open page is laid out around the fold. The extension reads the printed name, checked here.
+        val state = classDefByOrNull(VIDEO_DETAILS)?.methods?.singleOrNull {
+            it.name == "getState" && it.parameterTypes.isEmpty()
+        } ?: throw PatchException("Rumble: the video page's view model has no single getState()")
+        val pageState = PageStateFingerprint.single("video page state").classDef
+        val placeGetter = pageState.toStringGetter(", layoutState=")
+        val place = placeGetter.substringAfterLast(')')
+        val open = classDefByStrings("Expended(animated=", StringComparisonType.EQUALS).filter { type ->
+            type.superclass == place &&
+                type.methods.any { it.name == "toString" && "Expended(animated=" in it.constStrings() }
+        }
+        if (open.size != 1) {
+            throw PatchException("Rumble: expected one open state of the video page, found ${open.size}")
+        }
+        Locators.record("rumble.tabletop_mode.page_place", placeGetter)
+        bridge(
+            RUMBLE_FOLD,
+            "pageState",
+            """
+                check-cast p0, $VIDEO_DETAILS
+                invoke-virtual { p0 }, $VIDEO_DETAILS->getState()${state.returnType}
+                move-result-object v0
+                invoke-interface { v0 }, ${state.returnType}->getValue()Ljava/lang/Object;
+                move-result-object v0
+                check-cast v0, ${pageState.type}
+                invoke-virtual { v0 }, $placeGetter
+                move-result-object v0
+                return-object v0
+            """,
+            locals = 1,
+        )
 
         rumbleSettings.add(
             SwitchSetting(
