@@ -214,10 +214,18 @@ public final class Settings {
      * is paused it is 0, as for a key no patch registered: every hook takes that as the app's own behavior.
      */
     public static int getInt(String key) {
+        return getInt(key, 0);
+    }
+
+    /**
+     * Injection point. As {@link #getInt(String)}, for a choice whose 0 is a choice of its own: {@code fallback}
+     * is the value the hook takes as the app's own behavior, and what this is while Lurk is paused.
+     */
+    public static int getInt(String key, int fallback) {
         try {
             return Integer.parseInt(getString(key));
         } catch (NumberFormatException e) {
-            return 0;
+            return fallback;
         }
     }
 
