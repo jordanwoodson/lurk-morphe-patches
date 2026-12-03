@@ -13,7 +13,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -150,7 +149,12 @@ public final class KickBundle {
     private static String reuse(File output, File sidecar, String key) {
         try {
             if (!output.isFile() || !sidecar.isFile() || sidecar.length() > 64 * 1024) return null;
-            JSONObject stored = new JSONObject(new String(Files.readAllBytes(sidecar.toPath()), StandardCharsets.UTF_8));
+            // Read with what Android 7 has: java.nio.file came with Android 8, and Kick runs on 7.
+            byte[] text = new byte[(int) sidecar.length()];
+            try (java.io.DataInputStream input = new java.io.DataInputStream(new FileInputStream(sidecar))) {
+                input.readFully(text);
+            }
+            JSONObject stored = new JSONObject(new String(text, StandardCharsets.UTF_8));
             if (!key.equals(stored.optString("key")) || output.length() != stored.optLong("length", -1)) return null;
             MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
             try (InputStream input = new FileInputStream(output)) {
