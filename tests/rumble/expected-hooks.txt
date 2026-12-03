@@ -56,3 +56,7 @@ video_stats  RumbleStats.onAudioFormat
 video_stats  RumbleStats.onVideoEnabled
 video_stats  RumbleStats.onBandwidth
 video_stats  RumbleStats.onFrame
+
+tabletop_mode  RumbleFold.attach
+tabletop_mode  RumbleFold.orientation
+tabletop_mode  RumbleFold.layout

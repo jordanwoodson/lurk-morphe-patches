@@ -8,6 +8,17 @@ Rumble still checks your subscription for Premium-only videos, streams and downl
 
 **Remote control** lets you pause with OK, Enter or Space, skip with the arrow keys and leave with Back.
 
+## Foldables
+
+**Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
+Rumble shows a smaller video with a panel beside it there, and the video's details lie across the fold. With the
+switch on, the video fills the upright half and its details, comments or live chat start under the fold.
+Flat, closed or held like a book, Rumble is unchanged. Full screen is unchanged too.
+
+The patch reads the fold from Android's window library on the device and has the video page choose its stacked
+layout. It was checked on an emulated foldable with the Pixel 11 Pro Fold's screens (`bin/emu --fold`), not on a
+real device.
+
 ## Privacy
 
 - **Disable analytics** blocks search, click and playback reports to `e.rumble.com`. Allow watch progress if you use signed-in watch history.
