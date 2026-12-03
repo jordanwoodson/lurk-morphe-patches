@@ -29,6 +29,9 @@ pin a quality yet. A pinned stream stalls where an adaptive one drops, so it nee
 on a slow connection, and the workspace emulator's decoders don't take 720p60 or 1080p60: Kick plays 480p there
 whatever is picked.
 
+On mobile data the separate limit applies to how a stream starts and to Auto. A quality picked in the player is
+kept as picked, until Auto is chosen again or another stream starts.
+
 ## System bars
 
 **System navigation bar** changes what Android draws behind its Back, Home and Recents buttons. Kick draws under
