@@ -464,6 +464,7 @@ public final class TwitchBackupStream {
                         // Always written, so without the channel; Debug logging names it.
                         Logger.blocked("stitched ad break, picture-by-picture stream until it's over");
                         Logger.d("ads: that break is on " + stream.channel);
+                        TwitchBackupState.changed(true);
                         return serve(known, backup.first, backup);
                     }
                     stream.retryAfter = now + RETRY_MS;
@@ -505,6 +506,7 @@ public final class TwitchBackupStream {
                 stream.generation++;
                 Logger.d("ads: break over on " + stream.channel + " after " + (now - stream.breakStart) / 1000
                         + " s, back to its stream");
+                TwitchBackupState.changed(false);
                 return serve(known, back.first, back);
             }
             if (lost && main != null) {
@@ -512,6 +514,7 @@ public final class TwitchBackupStream {
                 stream.generation++;
                 stream.retryAfter = now + RETRY_MS;
                 Logger.d("ads: picture-by-picture stream of " + stream.channel + " lost, the break plays");
+                TwitchBackupState.changed(false);
                 return serve(known, main, mainSource);
             }
             return serve(known, playlist, backup);
@@ -586,6 +589,7 @@ public final class TwitchBackupStream {
             known.discontinuities.add(known.servedLast + 1);
         }
         known.lastSource = source;
+        if (source.backup) TwitchBackupState.servedBackup();
         if (source == known.stream.own && known.discontinuities.isEmpty()
                 && playlist.firstSeq >= known.servedFirst) {
             known.servedFirst = Math.max(known.servedFirst, playlist.firstSeq);
@@ -860,6 +864,7 @@ public final class TwitchBackupStream {
         /** Without the date ranges that would tell the app an ad plays. */
         Playlist withoutAdCues() {
             Playlist out = copyHeader(firstSeq, true);
+            out.trailer.removeIf(Playlist::adCue);
             for (Segment s : segments) {
                 List<String> tags = new ArrayList<>();
                 for (String tag : s.tags) if (!adCue(tag)) tags.add(tag);

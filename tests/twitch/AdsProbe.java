@@ -292,6 +292,29 @@ public final class AdsProbe {
         originalContinues(cue, owner, ad("15", "1", "0"));
         check(first.mutes.equals(List.of(true, false)), "Switching off must restore at the next cue: " + first.mutes);
 
+        // With Avoid stitched ads: a cue the player read before it was moved to the picture-by-picture stream mutes
+        // nothing while that stream plays, and a break that had started ends when the stream changes sides.
+        switches.put("mute_stitched_ads", true);
+        first.mutes.clear();
+        Class<?> backupState = Class.forName(ADS.substring(0, ADS.lastIndexOf('.')) + ".TwitchBackupState");
+        Field served = backupState.getDeclaredField("served");
+        served.setAccessible(true);
+        Method backupChanged = backupState.getDeclaredMethod("changed", boolean.class);
+        backupChanged.setAccessible(true);
+        long clock = System.nanoTime() / 1_000_000;
+        served.setLong(null, clock);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.isEmpty(), "A cue during the picture-by-picture stream must not mute: " + first.mutes);
+        served.setLong(null, clock - 60_000);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.equals(List.of(true)), "A backup served a minute ago is over, the ad is muted: " + first.mutes);
+        backupChanged.invoke(null, false);
+        check(first.mutes.equals(List.of(true, false)), "Moving to or from the picture-by-picture stream must unmute: " + first.mutes);
+        served.setLong(null, 0);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        originalContinues(cue, owner, live());
+        check(first.mutes.equals(List.of(true, false, true, false)), "Without a backup, cues mute and unmute as before: " + first.mutes);
+
         // Native cover: the real overlay renderer with Twitch's ad-playing and hidden states.
         Context context = systemContext();
         FrameLayout overlay = new FrameLayout(context);

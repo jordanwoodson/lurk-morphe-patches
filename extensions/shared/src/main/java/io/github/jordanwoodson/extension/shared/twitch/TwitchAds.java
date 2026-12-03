@@ -288,6 +288,25 @@ public final class TwitchAds {
         if (cue != null) post(() -> handle(player, null, cue));
     }
 
+    /**
+     * Avoid stitched ads moved a stream to its picture-by-picture stream or back. Either way no ad plays now, so
+     * every break ends: one muted for a cue the player read before the switch would otherwise wait for a
+     * stream-source cue that the other stream never sends, and stay muted until its timer.
+     */
+    static {
+        TwitchBackupState.listen(TwitchAds::onBackupChanged);
+    }
+
+    private static void onBackupChanged() {
+        post(() -> {
+            for (Object player : new ArrayList<>(breaks.keySet())) end(player);
+            for (Map.Entry<View, Drawable> covered : new ArrayList<>(coveredOverlays.entrySet())) {
+                covered.getKey().setBackground(covered.getValue());
+            }
+            coveredOverlays.clear();
+        });
+    }
+
     /** Injection point: the native player loading a stream. Whatever break was playing is over. */
     public static void onNativeLoad(Object player) {
         if (player != null) post(() -> end(player));
@@ -336,7 +355,8 @@ public final class TwitchAds {
      */
     public static void coverNativeAd(View overlay, boolean adPlaying) {
         if (overlay == null) return;
-        boolean cover = adPlaying && Settings.isEnabled(MUTE);
+        // Not over the picture-by-picture stream: Twitch shows its ad state for a cue read before the switch.
+        boolean cover = adPlaying && Settings.isEnabled(MUTE) && !TwitchBackupState.serving();
         if (cover && !coveredOverlays.containsKey(overlay)) {
             coveredOverlays.put(overlay, overlay.getBackground());
             overlay.setBackground(new AdCover(overlay));
@@ -351,6 +371,10 @@ public final class TwitchAds {
             return;
         }
         Break current = breaks.get(player);
+        if (current == null && TwitchBackupState.serving()) {
+            Logger.d("ads: ad cue while the picture-by-picture stream plays, left alone");
+            return;
+        }
         if (current == null) {
             // Twitch mutes with the volume and never uses the player's mute, so this doesn't touch the
             // user's own mute. A player that is already muted is left to whoever muted it.
