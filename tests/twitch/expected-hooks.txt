@@ -332,3 +332,7 @@ TwitchFold.portrait
 TwitchHoldSpeed.dispatch
 TwitchHoldSpeed.onPlay
 TwitchHoldSpeed.onRelease
+
+# if hide_follow_button
+# Hide follow and notification buttons: the constructors of the stream info bar's and chat header's button states.
+TwitchChannelButtons.visible

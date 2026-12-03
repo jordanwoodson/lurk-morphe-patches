@@ -22,6 +22,12 @@ does chat laid over the video. On videos it takes the place of **Refresh stream*
 4.6 s held), on a clip (11 s in 5.7 s) and on a live stream (unchanged); not checked in the React Native
 theatre, which needs an account.
 
+**Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
+on channels you already follow) and the notification bell out of the stream info under the player and out of
+chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell
+only exist for a followed channel and are covered by `bin/test-twitch-channel-buttons`, which runs Twitch's own
+button states.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
