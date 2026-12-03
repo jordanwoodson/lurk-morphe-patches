@@ -22,6 +22,20 @@ one request per five seconds of playback and none while paused or in the mini pl
 its server answered with at most 25 messages per window, so a busy chat shows fewer messages than were sent, and
 the time spent in the mini player leaves a gap in the replay.
 
+## System bars
+
+**System navigation bar** changes what Android draws behind its Back, Home and Recents buttons. Kick draws under
+the bar and leaves Android's contrast protection on, so with three-button navigation Android adds a translucent
+sheet: white when Kick started in the light system theme, dark in the dark theme. *Transparent* removes the sheet.
+*Black translucent* keeps Android's dark sheet in both themes. Both use light buttons. The default, *Kick's own*,
+changes nothing. Gesture navigation has no sheet, so the choice shows no difference there. The space Kick leaves
+for the bar isn't changed.
+
+It was checked on an Android 16 emulator with three-button and gesture navigation, in the light and dark theme:
+Home, search, a live stream with chat, full screen, and the keyboard open in chat and search. It wasn't checked on
+Android 10 to 15, where React Native sets its windows up the same way. Its pop-up windows get the same call, but
+none could be opened signed out, so only the emitted code was checked for them.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.

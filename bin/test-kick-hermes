@@ -78,6 +78,11 @@ if grep -qs 'KickPlayer;->onPlayWhenReady' "$out"/apktool/smali*/com/kick/mobile
 else
     note "skipped verify_sleep_timer.py: the APK has no Sleep timer"
 fi
+if grep -rqs 'KickSystemBars;->navigationBar' "$out"/apktool/smali*/com/facebook/react/views; then
+    run python3 -I "$ROOT/tests/kick/verify_system_bars.py" "$out/apktool"
+else
+    note "skipped verify_system_bars.py: the APK has no System navigation bar"
+fi
 # bin/decompile keeps the stock decode next to the stock bundle: kick/<version>/{hermes,apktool}.
 stock_decoded="$(dirname "$(dirname "$stock")")/apktool"
 if [[ -d "$stock_decoded" ]] &&

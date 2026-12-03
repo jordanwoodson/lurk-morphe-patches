@@ -86,3 +86,6 @@ KickFold.attach
 KickFold.motion
 KickFold.stacked
 KickFold.windowMetrics
+
+# System navigation bar: the activity window and each modal window
+KickSystemBars.navigationBar
