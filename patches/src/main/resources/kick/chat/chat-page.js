@@ -318,8 +318,12 @@
     function search(app) {
         let query = '', observer = null;
         const style = document.createElement('style');
+        // At the bottom of the page: Kick draws its leaderboard strip over the top of this web view, natively, so
+        // nothing in the page can be seen or tapped there. The field opens above the button, which stays where it
+        // is: beside it, the field would cover the page's own button that jumps to the newest message.
         style.textContent = '.message-container.lurk-search-miss{display:none!important}' +
-            '#lurk-search{position:fixed;top:6px;right:6px;z-index:2147483647;display:flex;gap:4px;align-items:center}' +
+            '#lurk-search{position:fixed;bottom:6px;right:6px;z-index:2147483647;display:flex;flex-direction:column;' +
+            'gap:10px;align-items:flex-end}' +
             '#lurk-search button{width:32px;height:32px;padding:0;border:0;border-radius:16px;' +
             'background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:32px}' +
             '#lurk-search input{display:none;width:55vw;height:32px;box-sizing:border-box;padding:0 12px;' +
