@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -143,24 +144,23 @@ public final class RumbleRemote {
     /** Plays, pauses or skips, and says so over the player: with its controls hidden nothing else would. */
     private static void act(Activity activity, View frame, Object player, int kind) {
         String text;
+        boolean paused = false;
         switch (kind) {
             case OK:
             case TOGGLE:
-                if (isPlaying(player)) {
-                    pause(player);
-                    text = "Paused";
-                } else {
-                    play(player);
-                    text = "Playing";
-                }
+                paused = isPlaying(player);
+                if (paused) pause(player);
+                else play(player);
+                text = paused ? Strings.t("Paused") : Strings.t("Playing");
                 break;
             case PLAY:
                 play(player);
-                text = "Playing";
+                text = Strings.t("Playing");
                 break;
             case PAUSE:
                 pause(player);
-                text = "Paused";
+                paused = true;
+                text = Strings.t("Paused");
                 break;
             case BACKWARD:
             case FORWARD:
@@ -177,11 +177,11 @@ public final class RumbleRemote {
             default:
                 return;
         }
-        Logger.d("remote: " + text);
+        Logger.d("remote: " + (kind == BACKWARD || kind == FORWARD ? text : paused ? "Paused" : "Playing"));
         RumbleGestures.flash(activity, text, frame);
         // A skip leaves the player as it was; play and pause said what they did.
         boolean skipped = kind == BACKWARD || kind == FORWARD;
-        RumblePausedInfo.onRemote(activity, frame, player, skipped ? !isPlaying(player) : "Paused".equals(text));
+        RumblePausedInfo.onRemote(activity, frame, player, skipped ? !isPlaying(player) : paused);
     }
 
     /**

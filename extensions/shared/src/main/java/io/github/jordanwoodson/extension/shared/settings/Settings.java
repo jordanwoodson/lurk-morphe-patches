@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.SleepTimer;
+import io.github.jordanwoodson.extension.shared.Strings;
 
 /**
  * Runtime switches for the patches in a patched app. A patch that can be switched off asks
@@ -117,6 +118,11 @@ public final class Settings {
         CHANGES.incrementAndGet();
         Logger.refresh();
         AppIcon.changed(key);
+        if (key == null || Strings.KEY.equals(key)) {
+            Strings.refresh();
+            // The launcher shortcut's label is in Lurk's language too.
+            if (context != null) AppIcon.background.execute(Settings::publishShortcut);
+        }
         // The timer follows the screen: a time chosen while something plays counts from now, Off cancels.
         if (key == null || SleepTimer.KEY.equals(key)) SleepTimer.settingChanged();
     }
@@ -344,6 +350,15 @@ public final class Settings {
         return Registry.SWITCH.equals(entry.type) ? String.valueOf(storedBoolean(entry)) : storedString(entry);
     }
 
+    /**
+     * The Language choice as stored ({@link Strings#SYSTEM}, or a language tag such as "es"), whether or not
+     * Lurk is paused: pausing turns the patches off, it doesn't change the language Lurk speaks.
+     */
+    public static String language() {
+        Registry.Entry entry = registry().get(Strings.KEY);
+        return entry == null ? Strings.SYSTEM : storedString(entry);
+    }
+
     /** Every registered setting's value as text, in screen order. */
     static Map<String, String> values() {
         Map<String, String> values = new LinkedHashMap<>();
@@ -389,6 +404,7 @@ public final class Settings {
         SharedPreferences preferences = preferences();
         if (preferences != null) preferences.edit().putString(key, value).apply();
         Logger.refresh();
+        if (Strings.KEY.equals(key)) Strings.refresh();
     }
 
     /** Sets several values at once (key to "true"/"false" for a switch, the value otherwise). */
@@ -405,6 +421,7 @@ public final class Settings {
         }
         editor.apply();
         Logger.refresh();
+        Strings.refresh();
     }
 
     /** Forgets every change made on the screen, so each setting is back to its patch-time default, and unpauses. */
@@ -452,8 +469,8 @@ public final class Settings {
      * toast. The settings screen has the long version.
      */
     static String autoPauseNotice(Registry registry) {
-        return registry.name + " paused itself after " + CRASHES_TO_PAUSE + " crashes. Turn it back on in "
-                + registry.name + " settings.";
+        return Strings.format("%1$s paused itself after %2$d crashes. Turn it back on in %1$s settings.",
+                registry.name, CRASHES_TO_PAUSE);
     }
 
     /**
@@ -707,7 +724,7 @@ public final class Settings {
             if (manager == null) return;
             Registry registry = registry();
             String shortLabel = registry.name;
-            String longLabel = registry.name + " settings";
+            String longLabel = Strings.format("%s settings", registry.name);
             Intent intent = new Intent(Intent.ACTION_VIEW).setClassName(current, SettingsActivity.class.getName());
             if (!declared(current, intent)) {
                 // A root mount install keeps the original manifest, which has no settings activity: the

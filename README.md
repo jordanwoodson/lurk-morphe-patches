@@ -32,6 +32,7 @@ Use the same key when patching an update to keep your app data.
 Long-press the app icon and tap **Lurk settings** to configure the patches you installed.
 You can also open **Lurk** from Twitch settings, Rumble’s **Settings › App info**, or Kick’s account menu with **Lurk in account menu** installed.
 On a root mount install, use the in-app menu. Launcher shortcuts and icon switching require a regular install.
+Lurk settings are in English and Spanish and follow the app's language. **Advanced › Language** picks one. [Add a language](CONTRIBUTING.md#translations).
 
 <details>
 <summary>Screenshots</summary>

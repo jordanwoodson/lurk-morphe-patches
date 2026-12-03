@@ -57,6 +57,7 @@ Keep the signing keystore in `~/.local/share/morphe/` to install future updates 
 - Use `LurkHttp` for extension requests so app cookies stay out of them. Put channel, account and viewing details only in opt-in debug logs.
 - For Kick and Twitch’s React Native code, use the shared Hermes helpers. `bin/decompile <app>` produces the disassembly. `bin/hermes-find <app> dis <function>` shows an individual function.
 - After changing fingerprint strings, run `python3 tests/verify_fingerprint_strings.py --update` with the target APK stored. Add every injected extension call to the app’s `expected-hooks.txt`.
+- Show text to people through `Strings.t` or `Strings.format` in the extension. After adding or changing a setting or a shown text, run `python3 tests/shared/test_strings.py --update` and translate the new entries. See [Translations](../CONTRIBUTING.md#translations).
 
 [Contribution rules and switch defaults](../CONTRIBUTING.md#rules) · [Morphe API references](../bin/refs)
 

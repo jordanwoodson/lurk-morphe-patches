@@ -23,6 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -290,7 +291,7 @@ public final class KickAds {
             Rect bounds = getBounds();
             canvas.drawRect(bounds, fill);
             float baseline = bounds.exactCenterY() - (label.descent() + label.ascent()) / 2;
-            canvas.drawText("Ad break", bounds.exactCenterX(), baseline, label);
+            canvas.drawText(Strings.t("Ad break"), bounds.exactCenterX(), baseline, label);
         }
 
         @Override

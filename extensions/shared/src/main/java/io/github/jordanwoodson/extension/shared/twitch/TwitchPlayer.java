@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.ScreenBrightness;
 import io.github.jordanwoodson.extension.shared.SleepTimer;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -245,7 +246,7 @@ public final class TwitchPlayer {
             // same position with a new token (VOD).
             retryPlayer(presenter, 0, true);
             feedback.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            toast("Refreshing stream");
+            toast(Strings.t("Refreshing stream"));
             Logger.d("refresh: " + presenter.getClass().getName());
         } catch (Throwable t) {
             Logger.d("refresh: " + t);
@@ -307,21 +308,22 @@ public final class TwitchPlayer {
 
     /** Injection point: the classic VOD overlay's rewind button, once it is found. */
     public static void bindSeekBack(ImageView button) {
-        bindSeek(button, "lurk_seek_back", "Rewind ");
+        bindSeek(button, "lurk_seek_back", false);
     }
 
     /** Injection point: the classic VOD overlay's forward button, once it is found. */
     public static void bindSeekForward(ImageView button) {
-        bindSeek(button, "lurk_seek_forward", "Forward ");
+        bindSeek(button, "lurk_seek_forward", true);
     }
 
-    private static void bindSeek(ImageView button, String icon, String label) {
+    private static void bindSeek(ImageView button, String icon, boolean forward) {
         int seconds = skipSeconds();
         if (button == null || seconds <= 0) return;
         try {
             int id = drawable(icon, button.getId());
             if (id != button.getId()) button.setImageResource(id);
-            button.setContentDescription(label + seconds + " seconds");
+            button.setContentDescription(forward ? Strings.format("Forward %d seconds", seconds)
+                    : Strings.format("Rewind %d seconds", seconds));
         } catch (RuntimeException e) {
             Logger.d("seek buttons: " + e);
         }
@@ -514,7 +516,7 @@ public final class TwitchPlayer {
             WindowManager.LayoutParams attributes = window.getAttributes();
             attributes.screenBrightness = value;
             window.setAttributes(attributes);
-            text = "Brightness " + Math.round(value * 100) + "%";
+            text = Strings.format("Brightness %d%%", Math.round(value * 100));
         } else {
             AudioManager audio = (AudioManager) container.getContext().getSystemService(Context.AUDIO_SERVICE);
             if (audio == null) return;
@@ -523,7 +525,7 @@ public final class TwitchPlayer {
             if (value != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
             }
-            text = "Volume " + Math.round(value * 100f / Math.max(1, max)) + "%";
+            text = Strings.format("Volume %d%%", Math.round(value * 100f / Math.max(1, max)));
         }
         showIndicator(container, text);
     }

@@ -149,6 +149,15 @@ STUBS = {
         public static void d(String s){} public static void i(String s){} public static void w(String s){}
         public static void w(String s,Throwable t){} public static void blocked(String s){} public static void refresh(){}
         public static boolean debug(){return false;} }''',
+    # English only: tests/shared/test_settings.py runs the production Strings with a translation.
+    PACKAGE + 'Strings.java': '''package io.github.jordanwoodson.extension.shared; public class Strings {
+        public static final String KEY="language",SYSTEM="system";
+        public static String t(String s){return s;} public static String later(String s){return s;}
+        public static String format(String s,Object... a){return String.format(java.util.Locale.ROOT,s,a);}
+        public static String fold(String s){return s==null?"":s.toLowerCase(java.util.Locale.ROOT);}
+        public static java.util.Locale locale(){return java.util.Locale.ENGLISH;}
+        public static boolean translated(){return false;} public static void refresh(){}
+        public static void follow(android.content.Context c){} }''',
     PACKAGE + 'Network.java': '''package io.github.jordanwoodson.extension.shared; public class Network {
         public static boolean isMetered(android.content.Context c){return false;} }''',
     PACKAGE + 'settings/Settings.java': '''package io.github.jordanwoodson.extension.shared.settings;

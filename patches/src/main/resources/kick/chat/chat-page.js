@@ -13,7 +13,8 @@
 //                 sevenTvUser (its owner's Kick user ID); nothing without it.
 //   keywords     Chat keywords: send each chat line to the app and tint or hide it by the app's verdict.
 //   search       Chat search: a button at the top right opens a box; while it holds text, only the lines whose
-//                sender or text contain it stay shown, new ones included.
+//                sender or text contain it stay shown, new ones included. labels.searchChat and
+//                labels.closeSearch are its two labels in Lurk's language (English without them).
 //   generation    this page's token, which the app requires on every message the page sends it.
 // The page is served by Kick and can change at any time, so every step only touches what it finds and does
 // nothing otherwise.
@@ -329,11 +330,15 @@
         box.id = 'lurk-search';
         const input = document.createElement('input');
         input.type = 'search';
-        input.placeholder = 'Search chat';
-        input.setAttribute('aria-label', 'Search chat');
+        // KickChat passes the two labels in Lurk's language (Strings); without them they are English.
+        const labels = options.labels || {};
+        const searchLabel = typeof labels.searchChat === 'string' && labels.searchChat ? labels.searchChat : 'Search chat';
+        const closeLabel = typeof labels.closeSearch === 'string' && labels.closeSearch ? labels.closeSearch : 'Close chat search';
+        input.placeholder = searchLabel;
+        input.setAttribute('aria-label', searchLabel);
         const toggle = document.createElement('button');
         toggle.type = 'button';
-        toggle.setAttribute('aria-label', 'Search chat');
+        toggle.setAttribute('aria-label', searchLabel);
         toggle.textContent = '\u{1F50D}';
         box.append(input, toggle);
         document.body.appendChild(box);
@@ -368,7 +373,7 @@
         toggle.addEventListener('click', () => {
             const open = box.classList.toggle('lurk-open');
             toggle.textContent = open ? '\u2715' : '\u{1F50D}';
-            toggle.setAttribute('aria-label', open ? 'Close chat search' : 'Search chat');
+            toggle.setAttribute('aria-label', open ? closeLabel : searchLabel);
             if (open) {
                 input.focus();
                 return;

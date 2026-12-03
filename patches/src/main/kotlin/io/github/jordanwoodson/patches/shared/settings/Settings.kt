@@ -120,10 +120,26 @@ internal class SettingsScreen(private val app: String) {
     }
 
     /**
+     * Every English text the screen shows for the registered settings: their sections, titles, summaries and
+     * choice labels. The extension translates them where it shows them ([strings]).
+     */
+    fun texts(): Set<String> {
+        val texts = LinkedHashSet<String>()
+        for (setting in settings) {
+            texts += setting.section.title
+            texts += setting.title
+            if (setting.summary.isNotEmpty()) texts += setting.summary
+            if (setting is ChoiceSetting) setting.choices.forEach { (label, _) -> texts += label }
+        }
+        return texts
+    }
+
+    /**
      * By section, then title, each setting followed by the settings under it. A setting's parent must be a
      * registered top-level setting in the same section, or the screen couldn't show the setting under it.
      * Under a switch, a setting only applies (and can only be changed) while the switch is on; under a
-     * choice it is grouped with it.
+     * choice it is grouped with it. The texts are English; in another language the extension sorts each
+     * section again by the titles it shows.
      */
     fun json(): String {
         for (setting in settings) {
@@ -165,7 +181,7 @@ internal class SettingsScreen(private val app: String) {
     }
 }
 
-private fun String.json() = buildString {
+internal fun String.json() = buildString {
     append('"')
     for (char in this@json) {
         when {
