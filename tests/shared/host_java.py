@@ -59,7 +59,8 @@ STUBS = {
     'android/graphics/Rect.java': '''package android.graphics; public class Rect {public int left,top,right,bottom;
         public Rect(int l,int t,int r,int b){left=l;top=t;right=r;bottom=b;}
         public boolean contains(int x,int y){return x>=left&&x<right&&y>=top&&y<bottom;}
-        public int height(){return bottom-top;} public int width(){return right-left;} }''',
+        public int height(){return bottom-top;} public int width(){return right-left;}
+        public int centerX(){return (left+right)>>1;} }''',
     'android/graphics/drawable/GradientDrawable.java': '''package android.graphics.drawable;
         public class GradientDrawable {public void setColor(int c){} public void setCornerRadius(float r){} }''',
     'android/view/ViewParent.java': '''package android.view; public interface ViewParent {
@@ -87,7 +88,7 @@ STUBS = {
         public void addView(View v,Object p){} public void removeView(View v){} }''',
     'android/view/SurfaceView.java': 'package android.view; public class SurfaceView extends View {}',
     'android/view/TextureView.java': 'package android.view; public class TextureView extends View {}',
-    'android/view/Gravity.java': 'package android.view; public class Gravity {public static final int CENTER=17;}',
+    'android/view/Gravity.java': 'package android.view; public class Gravity {public static final int CENTER=17,TOP=48,LEFT=3;}',
     'android/view/HapticFeedbackConstants.java': 'package android.view; public class HapticFeedbackConstants {public static final int LONG_PRESS=0;}',
     'android/view/MotionEvent.java': '''package android.view; public class MotionEvent {
         public static final int ACTION_DOWN=0,ACTION_UP=1,ACTION_MOVE=2,ACTION_CANCEL=3,ACTION_POINTER_DOWN=5,ACTION_POINTER_UP=6;
@@ -107,7 +108,8 @@ STUBS = {
     'android/view/accessibility/AccessibilityManager.java': '''package android.view.accessibility;
         public class AccessibilityManager {public boolean isTouchExplorationEnabled(){return false;} }''',
     'android/widget/FrameLayout.java': '''package android.widget; public class FrameLayout extends android.view.ViewGroup {
-        public static class LayoutParams extends android.view.ViewGroup.LayoutParams {public LayoutParams(int w,int h,int g){}} }''',
+        public static class LayoutParams extends android.view.ViewGroup.LayoutParams {public int gravity,leftMargin,topMargin;
+            public LayoutParams(int w,int h,int g){}} }''',
     'android/widget/ImageView.java': 'package android.widget; public class ImageView extends android.view.View {public void setImageResource(int i){} }',
     'android/widget/TextView.java': '''package android.widget; public class TextView extends android.view.View {
         public TextView(android.content.Context c){} public void setTextColor(int c){} public void setTextSize(int s){}
