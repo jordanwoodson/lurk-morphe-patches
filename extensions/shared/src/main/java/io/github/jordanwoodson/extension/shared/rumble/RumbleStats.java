@@ -200,7 +200,8 @@ public final class RumbleStats {
             Object counters = stats.counters;
             return lines(video == null ? null : formatLog(video), audio == null ? null : formatLog(audio),
                     counters == null ? null : counters.toString(), stats.estimate, bufferedMs(player),
-                    liveOffsetMs(player));
+                    // A recorded stream has an offset too (it keeps the times it was sent at): hours, and no latency.
+                    live(player) ? liveOffsetMs(player) : null);
         } catch (RuntimeException e) {
             Logger.d("video stats: " + e);
             return null;
@@ -385,6 +386,11 @@ public final class RumbleStats {
     /** Player.getCurrentLiveOffset() in milliseconds, as a Long; C.TIME_UNSET without one. */
     private static Object liveOffsetMs(Object player) {
         return null;
+    }
+
+    /** Player.isCurrentMediaItemLive(): a stream that is still being sent. */
+    private static boolean live(Object player) {
+        return false;
     }
 
     /** White monospace lines on a translucent black box in the frame's top left corner. */
