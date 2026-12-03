@@ -80,3 +80,9 @@ KickAds.onMediaTailorEvent
 KickAds.muteRequest
 KickAds.onPlayerLoad
 KickAds.onLoad
+
+# Tabletop mode
+KickFold.attach
+KickFold.motion
+KickFold.stacked
+KickFold.windowMetrics

@@ -9,6 +9,17 @@ To get Kick’s code updates, patch a newer supported version.
 a live break when the player detects one. Both are experimental. The mute patch was tested with simulated ad
 signals because the signed-out test sessions received no live ads.
 
+## Foldables
+
+**Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
+Kick shows its side-by-side layout there, with the video centred over the fold. With the switch on, the stream
+stays on the upright half and chat starts under the fold. Flat, closed or held like a book, Kick is unchanged.
+
+The patch reads the fold from Android's window library on the device. Kick picks its layout from the motion
+sensor, or from the screen orientation on devices without one, so in tabletop mode both report upright and
+React Native is given the narrower window. It was checked on an emulated foldable with the Pixel 11 Pro Fold's
+screens (`bin/emu --fold`), not on a real device.
+
 ## Privacy and chat
 
 - **Disable analytics** blocks Firebase Analytics, Insider, Datadog, Mux, Datazoom and Google PAL requests.

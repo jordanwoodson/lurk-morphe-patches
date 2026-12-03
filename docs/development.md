@@ -70,6 +70,11 @@ Emulator installs prefer a stored x86_64 build. Save a prepared state with `bin/
 Use `bin/emu --port 5582 start` and `ANDROID_SERIAL=emulator-5582` for a second device.
 `bin/ui --help` lists taps, text search, links, screenshots and other actions.
 
+`bin/emu --fold start` boots a foldable with the Pixel 11 Pro Fold's screens on port 5590 (`ANDROID_SERIAL=emulator-5590`).
+`bin/emu --fold posture open|half|closed` moves the hinge and `bin/emu --fold rotate 0|90|180|270` turns the device.
+Half open at `rotate 90` is tabletop. The shared `Fold` and `Tabletop` extension classes do the work for **Tabletop mode**;
+an app's patch only makes the app use its stacked layout and names its player view.
+
 ## Version bumps
 
 1. Store the new APK and run `bin/bump <app> <version> [file]`. For a changed Hermes bundle, use `--pin` to update the hash. Check its bytecode version before reusing the compiler.
