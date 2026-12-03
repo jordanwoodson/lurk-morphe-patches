@@ -321,3 +321,8 @@ TwitchChatBars.attach
 
 # if emotes_picker_hold_delete
 TwitchEmoteBackspace.attach
+
+# if tabletop_mode
+# Tabletop mode: the main screen's onCreate and Twitch's "is the device upright" helper.
+TwitchFold.attach
+TwitchFold.portrait

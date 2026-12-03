@@ -11,6 +11,17 @@ With both on, Mute live ads leaves the ad-free feed alone and ends its mute when
 **Force ExoPlayer** changes the playback engine for supported videos and streams. Options tied to Amazon IVS,
 including live ad muting and video stats, apply only when IVS is playing.
 
+## Foldables
+
+**Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
+Twitch plays full screen there, with the video centred over the fold. With the switch on, the stream stays on
+the upright half and chat starts under the fold. Flat, closed or held like a book, Twitch is unchanged.
+
+The patch reads the fold from Android's window library on the device and has Twitch's own "is the device
+upright" check answer yes in that posture. It covers the native player, which is what a signed-out viewer and
+**Use native player** get. It was checked signed out on an emulated foldable with the Pixel 11 Pro Fold's
+screens (`bin/emu --fold`), not on a real device, and not in the React Native theatre.
+
 ## Privacy
 
 | Feature | What it sends |
