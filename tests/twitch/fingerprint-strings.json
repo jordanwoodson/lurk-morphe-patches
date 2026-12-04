@@ -203,6 +203,8 @@
       "transc_r",
       "translateAvailableDrops",
       "translateChannelAvailableDropsResponse",
+      "tv.twitch.android.media.action.pause_playback",
+      "tv.twitch.android.media.action.resume_playback",
       "twitch-stitched-ad",
       "twitch-stream-source",
       "value",
