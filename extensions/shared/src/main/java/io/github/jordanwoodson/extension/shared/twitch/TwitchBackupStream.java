@@ -203,7 +203,7 @@ public final class TwitchBackupStream {
                     stream.generation++;
                     // The break plays from here on: Mute live ads has to take its cues again at once, not after
                     // the time a picture-by-picture playlist still counts as fresh.
-                    TwitchBackupState.changed(false);
+                    TwitchBackupState.changed(stream.channel, false);
                     stream.retryAfter = TwitchRequest.now() + RETRY_MS;
                     current = stream.current;
                     Logger.d("ads: picture-by-picture stream of " + stream.channel + " not answering, the break plays");
@@ -467,7 +467,7 @@ public final class TwitchBackupStream {
                         // Always written, so without the channel; Debug logging names it.
                         Logger.blocked("stitched ad break, picture-by-picture stream until it's over");
                         Logger.d("ads: that break is on " + stream.channel);
-                        TwitchBackupState.changed(true);
+                        TwitchBackupState.changed(stream.channel, true);
                         return serve(known, backup.first, backup);
                     }
                     stream.retryAfter = now + RETRY_MS;
@@ -509,7 +509,7 @@ public final class TwitchBackupStream {
                 stream.generation++;
                 Logger.d("ads: break over on " + stream.channel + " after " + (now - stream.breakStart) / 1000
                         + " s, back to its stream");
-                TwitchBackupState.changed(false);
+                TwitchBackupState.changed(stream.channel, false);
                 return serve(known, back.first, back);
             }
             if (lost && main != null) {
@@ -517,7 +517,7 @@ public final class TwitchBackupStream {
                 stream.generation++;
                 stream.retryAfter = now + RETRY_MS;
                 Logger.d("ads: picture-by-picture stream of " + stream.channel + " lost, the break plays");
-                TwitchBackupState.changed(false);
+                TwitchBackupState.changed(stream.channel, false);
                 return serve(known, main, mainSource);
             }
             return serve(known, playlist, backup);
@@ -592,7 +592,7 @@ public final class TwitchBackupStream {
             known.discontinuities.add(known.servedLast + 1);
         }
         known.lastSource = source;
-        if (source.backup) TwitchBackupState.servedBackup();
+        if (source.backup) TwitchBackupState.servedBackup(known.stream.channel);
         if (source == known.stream.own && known.discontinuities.isEmpty()
                 && playlist.firstSeq >= known.servedFirst) {
             known.servedFirst = Math.max(known.servedFirst, playlist.firstSeq);

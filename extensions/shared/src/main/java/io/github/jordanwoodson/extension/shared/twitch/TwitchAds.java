@@ -32,6 +32,7 @@ import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -221,6 +222,8 @@ public final class TwitchAds {
     /** Ad breaks Lurk is handling, by IVS player. Touched on the main thread only. */
     private static final Map<Object, Break> breaks = new WeakHashMap<>();
     private static final Map<View, String> streamUrls = new WeakHashMap<>();
+    /** The live channel each IVS player last loaded; a player with anything else loaded isn't here. */
+    private static final Map<Object, String> channels = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<View, Drawable> coveredOverlays = new WeakHashMap<>();
     private static Method setMuted;
     private static Method isMuted;
@@ -290,22 +293,65 @@ public final class TwitchAds {
     }
 
     /**
-     * Avoid stitched ads moved a stream to its picture-by-picture stream or back. Either way no ad plays now, so
-     * every break ends: one muted for a cue the player read before the switch would otherwise wait for a
-     * stream-source cue that the other stream never sends, and stay muted until its timer.
+     * Avoid stitched ads moved a channel's stream to its picture-by-picture stream or back. Either way no ad plays
+     * there now, so that channel's break ends: one muted for a cue the player read before the switch would
+     * otherwise wait for a stream-source cue that the other stream never sends, and stay muted until its timer.
+     * A player on another channel keeps its break; one whose channel isn't known is taken to be on this one.
      */
     static {
         TwitchBackupState.listen(TwitchAds::onBackupChanged);
     }
 
-    private static void onBackupChanged() {
+    private static void onBackupChanged(String channel) {
         post(() -> {
-            for (Object player : new ArrayList<>(breaks.keySet())) end(player);
+            for (Object player : new ArrayList<>(breaks.keySet())) {
+                String theirs = channels.get(player);
+                if (theirs == null || theirs.equals(channel)) end(player);
+            }
             for (Map.Entry<View, Drawable> covered : new ArrayList<>(coveredOverlays.entrySet())) {
                 covered.getKey().setBackground(covered.getValue());
             }
             coveredOverlays.clear();
         });
+    }
+
+    /**
+     * Injection point: the IVS player loading a URL, from every player Twitch has. A live stream's URL names its
+     * channel, which is how a break is matched to the stream Avoid stitched ads moved.
+     */
+    public static void onPlayerLoad(Object player, Uri uri) {
+        if (player == null) return;
+        String channel = null;
+        try {
+            String path = uri == null ? null : uri.getEncodedPath();
+            Matcher live = path == null || !USHER_HOST.equalsIgnoreCase(uri.getHost()) ? null : LIVE_CHANNEL.matcher(path);
+            if (live != null && live.matches()) channel = live.group(1).toLowerCase(Locale.ROOT);
+        } catch (RuntimeException e) {
+            // Not a URL this can read: the player's channel stays unknown.
+        }
+        if (channel == null) {
+            channels.remove(player);
+        } else if (!channel.equals(channels.put(player, channel))) {
+            Logger.d("ads: a player loads " + channel);
+        }
+    }
+
+    /**
+     * Injection point: the IVS player loading a prepared source (React Native's players prepare theirs ahead) or
+     * a clip's manifest. A prepared source knows the URL it was made from; a clip has none.
+     */
+    public static void onPlayerSource(Object player, Object source) {
+        Uri uri = null;
+        try {
+            // IVS's one Source class; its getUri is public, the interface doesn't declare it.
+            if (source != null && !(source instanceof String)) {
+                Object value = source.getClass().getMethod("getUri").invoke(source);
+                if (value instanceof Uri) uri = (Uri) value;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // The player's channel stays unknown.
+        }
+        onPlayerLoad(player, uri);
     }
 
     /** Injection point: the native player loading a stream. Whatever break was playing is over. */
@@ -357,7 +403,8 @@ public final class TwitchAds {
     public static void coverNativeAd(View overlay, boolean adPlaying) {
         if (overlay == null) return;
         // Not over the picture-by-picture stream: Twitch shows its ad state for a cue read before the switch.
-        boolean cover = adPlaying && Settings.isEnabled(MUTE) && !TwitchBackupState.serving();
+        // The overlay doesn't say whose it is, so this asks about every player.
+        boolean cover = adPlaying && Settings.isEnabled(MUTE) && !TwitchBackupState.serving(null);
         if (cover && !coveredOverlays.containsKey(overlay)) {
             coveredOverlays.put(overlay, overlay.getBackground());
             overlay.setBackground(new AdCover(overlay));
@@ -372,7 +419,7 @@ public final class TwitchAds {
             return;
         }
         Break current = breaks.get(player);
-        if (current == null && TwitchBackupState.serving()) {
+        if (current == null && TwitchBackupState.serving(channels.get(player))) {
             Logger.d("ads: ad cue while the picture-by-picture stream plays, left alone");
             return;
         }

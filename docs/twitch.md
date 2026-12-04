@@ -5,6 +5,7 @@
 **Avoid stitched ads** switches to an ad-free feed at up to 360p during a live ad break when Twitch offers one.
 If the break plays, **Mute live ads** can mute and cover it until the stream returns.
 With both on, Mute live ads leaves the ad-free feed alone and ends its mute when the feed starts or the stream returns.
+This is kept per channel: one player moving to its ad-free feed leaves a break on another channel's player muted.
 **Block client ads** and **Block display ads** handle ads requested by the app.
 
 **Use native player** opens live channels in Twitch’s native player. Several chat and playback options only work there.

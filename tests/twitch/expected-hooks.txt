@@ -85,6 +85,8 @@ TwitchAds.wrapAdEdge
 TwitchAds.coverNativeAd
 TwitchAds.onNativeCue
 TwitchAds.onNativeLoad
+TwitchAds.onPlayerLoad
+TwitchAds.onPlayerSource
 TwitchAds.onRnCue
 TwitchAds.onRnRelease
 TwitchAds.onRnStreamUrl
