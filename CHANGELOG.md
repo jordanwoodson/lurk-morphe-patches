@@ -1,3 +1,11 @@
+## [1.25.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.24.0...v1.25.0-dev.1) (2026-12-04)
+
+### Twitch
+
+#### ✨ New Features
+
+* **Audio button in picture-in-picture** closes the window and keeps the stream playing ([5497e11](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5497e11253ec7432b129ce495c99df67edfca07a))
+
 ## [1.24.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.23.1...v1.24.0) (2026-12-04)
 
 ### Kick
