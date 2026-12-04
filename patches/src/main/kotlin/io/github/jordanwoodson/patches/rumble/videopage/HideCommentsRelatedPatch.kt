@@ -2,6 +2,7 @@ package io.github.jordanwoodson.patches.rumble.videopage
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
@@ -12,9 +13,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_INTERFACE
 import io.github.jordanwoodson.patches.rumble.shared.freeRegister
+import io.github.jordanwoodson.patches.rumble.shared.overwrittenNext
+import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
+import io.github.jordanwoodson.patches.rumble.shared.requireUnwritten
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
@@ -39,7 +45,7 @@ private val CommentsDisabledFingerprint =
 
 // The card the video page shows for an empty related list ("There is nothing to see here. Our algorithms probably
 // still looking for related videos"): a lambda of the page's ComposableSingletons, with the list item's scope, the
-// composer and its flags. The side panel of wide screens draws the same texts in a composable of its own.
+// composer and its flags.
 private val EmptyRelatedCardFingerprint = Fingerprint(
     returnType = "Lkotlin/Unit;",
     filters = listOf(
@@ -49,6 +55,17 @@ private val EmptyRelatedCardFingerprint = Fingerprint(
     custom = { method, _ -> method.parameterTypes.size == 3 },
 )
 
+// The side panel that wide screens (851 dp and wider) show instead draws the same card itself, in a composable
+// that takes more than a list item's three parameters.
+private val SidePanelCardFingerprint = Fingerprint(
+    filters = listOf(
+        resourceLiteral(ResourceType.STRING, "there_is_nothing_to_see_here"),
+        resourceLiteral(ResourceType.STRING, "our_algorithm_still_looking_for_related_videos"),
+    ),
+    custom = { method, _ -> method.parameterTypes.size != 3 },
+)
+
+private val INTERFACE_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
@@ -109,8 +126,7 @@ val hideCommentsRelatedPatch = bytecodePatch(
         // RumbleInterface.videos, which empties them while the switch is on.
 
         // Rumble's page then says that its algorithms are still looking for related videos. That card is one item
-        // the page's list builder adds for an empty list; with the switch on the builder goes past it. The side
-        // panel that wide screens show instead keeps the card.
+        // the page's list builder adds for an empty list; with the switch on the builder goes past it.
         val singletons = EmptyRelatedCardFingerprint.single("empty related videos card").classDef.type
         Fingerprint(custom = { method, _ -> method.emptyCardBranch(singletons) != null })
             .single("video page list builder").method.apply {
@@ -132,6 +148,56 @@ val hideCommentsRelatedPatch = bytecodePatch(
                 )
                 Locators.record("rumble.hide_related_videos.list_builder", this)
             }
+
+        // The side panel draws the card between the start and the end of a Compose group of its own
+        // (startReplaceGroup(key) ... endReplaceGroup()), in straight code: the two texts, then the card. With the
+        // switch on the group is left empty, which Compose allows for a group whose content differs between passes.
+        val panel = SidePanelCardFingerprint.single("side panel empty related videos card")
+        panel.method.apply {
+            val code = implementation!!.instructions
+            val title = panel.instructionMatches[0].index
+            val text = panel.instructionMatches[1].index
+            fun called(index: Int) = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+            // stringResource(id, composer, flags) follows each text's id: its second parameter is the composer.
+            val composer = (title + 1..minOf(title + 3, code.size - 1)).firstNotNullOfOrNull { index ->
+                called(index)?.takeIf { it.returnType == "Ljava/lang/String;" && it.parameterTypes.size == 3 }
+                    ?.parameterTypes?.get(1)?.toString()
+            } ?: throw PatchException("Rumble: the side panel's card no longer reads its title as a string resource")
+            fun composerCall(index: Int, parameters: List<String>) = code[index].opcode in INTERFACE_CALLS &&
+                called(index)?.let {
+                    it.definingClass == composer && it.returnType == "V" &&
+                        it.parameterTypes.map(CharSequence::toString) == parameters
+                } == true
+            val group = (title downTo 0).firstOrNull { composerCall(it, listOf("I")) }
+                ?: throw PatchException("Rumble: the side panel's card starts no Compose group")
+            val end = (text until code.size).firstOrNull { composerCall(it, emptyList()) }
+                ?: throw PatchException("Rumble: the side panel's card ends no Compose group")
+            val start = group + 1
+            if (end - start > 60 || code.subList(start, end).any { it is OffsetInstruction }) {
+                throw PatchException("Rumble: the side panel's card is no longer straight code")
+            }
+            requireNoBranchTo(start, "the side panel's empty related videos card")
+            // The group's end reads the composer from a register that must hold it on the short way too.
+            val ended = when (val call = code[end]) {
+                is Instruction35c -> call.registerC
+                is Instruction3rc -> call.startRegister
+                else -> throw PatchException("Rumble: unexpected end of the side panel's card")
+            }
+            requireUnwritten(ended, start, end, "the composer of the side panel's card")
+            val free = overwrittenNext(start)
+            if (free > 15) throw PatchException("Rumble: no low register before the side panel's card")
+            val over = getInstruction(end)
+            addInstructionsWithLabels(
+                start,
+                """
+                    ${invokeStatic("$RUMBLE_INTERFACE->relatedCardHidden()Z")}
+                    move-result v$free
+                    if-nez v$free, :over
+                """,
+                ExternalLabel("over", over),
+            )
+            Locators.record("rumble.hide_related_videos.side_panel", this)
+        }
 
         rumbleSettings.add(
             SwitchSetting(COMMENTS, "Hide comments", "The Comments button under videos, as when a creator turns " +

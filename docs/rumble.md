@@ -15,8 +15,8 @@ menu's focused switch or slider as in the unpatched app, and the media keys stil
 sent at, so the player reports an offset for it too, which is not a latency.
 
 **Hide related videos** empties the list and leaves out the card Rumble shows for an empty one ("Our algorithms
-probably still looking for related videos"). The side panel that wide screens show in place of the list keeps
-that card.
+probably still looking for related videos"), in the list under the video and in the side panel that wide screens
+(an unfolded foldable in landscape, a tablet) show in its place. That panel then stays empty.
 
 ## Foldables
 
