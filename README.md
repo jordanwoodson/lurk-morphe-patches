@@ -49,7 +49,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.7 · 40 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.8 · 43 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -68,6 +68,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 | Disable low latency | Turns off low-latency playback to reduce buffering on weak connections. |
 | Don't save searches | Stops Kick from saving new searches on this device. Disables over-the-air JavaScript updates. |
 | Fill screen | Zooms video to fill the screen in landscape, cropping the edges. |
+| Fix chat replay | Makes chat replay follow a recorded stream as it plays. Disables over-the-air JavaScript updates. |
 | Guest chat | Opens read-only guest chat while you stay signed in. Disables over-the-air JavaScript updates. |
 | Hide Clips | Hides Clips tabs and the popular clips row on channels. Disables over-the-air JavaScript updates. |
 | Hide Home sections | Hides the featured carousel, recommended streams or categories on Home. Disables over-the-air JavaScript updates. |
@@ -91,13 +92,15 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 | Sleep timer | Pauses playback after a set time, counted from when playback starts or resumes. |
 | Startup tab | Opens Kick on Home, Browse or Following. |
 | Stop host redirects | Stops Kick from switching streams automatically when a channel hosts another. Disables over-the-air JavaScript updates. |
+| System navigation bar | Makes the strip behind Android's navigation buttons transparent or black translucent. |
+| Tabletop mode | Keeps the player above the fold and chat below it on a half-open foldable. |
 | Third-party badges | Shows 7TV badges beside chatters' names. 7TV receives the channel owner's ID. |
 | Third-party emotes | Adds 7TV emotes to chat, the picker and autocomplete. 7TV receives the channel owner's ID. Disables over-the-air JavaScript updates. |
 
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.24.0 · 44 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.24.0 · 45 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -144,12 +147,13 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 | Skip interval | Sets how many seconds the rewind and forward buttons skip. |
 | Sleep timer | Pauses playback after a set time, counted from when playback starts or resumes. |
 | Startup tab | Opens Rumble on Home or My Feed. |
+| Tabletop mode | Keeps the player above the fold and chat below it on a half-open foldable. |
 | Video info while paused | Shows the title, channel and progress when you pause with a TV remote. |
 
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.2.0 · 63 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.3.0 · 66 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -190,11 +194,13 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 | Hide chat highlights | Hides selected chat extras, including Hype Trains, leaderboards, gift banners and watch streaks. |
 | Hide content label | Hides the audience label at the top of the player. |
 | Hide cookie notice | Hides the cookie prompt without accepting it. |
+| Hide follow and notification buttons | Can hide the Follow, Following and notification buttons under the player. |
 | Hide mature content warning | Dismisses the mature content prompt on streams, videos and clips. |
 | Hide player buttons | Hides selected player controls for clips, casting, sharing and chat mode. |
 | Hide subscription upsells | Hides Subscribe, Gift a Sub, upgrade and Turbo offers. |
 | Highlight first-time chatters | Highlights each person's first message in a channel's native live chat. |
 | Hold backspace | Hold backspace in the emote picker to keep deleting characters. |
+| Hold for 2x speed | Plays a video or clip at twice the speed while a finger is held on it. |
 | Keep Drops banner | Keeps the Drops banner above chat while you watch an eligible channel. |
 | Latency badge | Shows the live delay on the player. Tap the badge to jump back to live. |
 | Lurk icon | Adds the Lurk launcher icon. Choose Lurk or the original icon in settings. |
@@ -211,6 +217,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 | Sleep timer | Pauses playback after a set time, counted from when playback starts or resumes. |
 | Startup tab | Opens Twitch on Home, Browse, Following or Activity. |
 | Tablet layout | Uses the tablet layout on phones, with side-by-side chat and a navigation rail in landscape. |
+| Tabletop mode | Keeps the player above the fold and chat below it on a half-open foldable. |
 | Third-party badges | Shows FrankerFaceZ, Chatterino and 7TV badges. Optional pronoun lookups send chatters' names to pronouns.alejo.io. |
 | Third-party emotes | Adds 7TV, BetterTTV and FrankerFaceZ emotes to chat and the picker. Enabled providers receive the channel ID. |
 | Use native player | Opens live channels in Twitch's native player. |
