@@ -153,10 +153,11 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.3.0 · 66 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.3.0 · 67 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| Audio button in picture-in-picture | Adds a button to the picture-in-picture window that closes it and keeps the audio playing. |
 | Auto-claim Drops | Claims ready Drops from channel notifications and sends the watch time needed to earn them. |
 | Auto-claim channel points | Claims bonus channel points when the chest appears in chat and sends the watch time needed to earn them. |
 | Avoid stitched ads | Plays an ad-free stream at up to 360p during live ad breaks when one is available. |

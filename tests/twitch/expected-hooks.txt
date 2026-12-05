@@ -263,6 +263,14 @@ TwitchPlayback.showManualRecommendation
 # if background_audio
 TwitchPlayback.backgroundAudioDefault
 
+# if pip_audio_button
+# Audio button in picture-in-picture: the native player's picture-in-picture actions, the theatre's leave, the
+# activity leaving picture-in-picture and the background audio choice's read.
+TwitchPipAudio.actions
+TwitchPipAudio.inPictureInPicture
+TwitchPipAudio.closed
+TwitchPipAudio.backgroundAudioChoice
+
 # if video_quality
 TwitchPlayback.playerQuality
 TwitchPlayback.qualityDefault
