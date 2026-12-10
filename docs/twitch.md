@@ -72,6 +72,6 @@ If you created the account with Google, set a password on Twitch’s website fir
 ## Development
 
 Native patches match Android bytecode. Home and parts of chat also use a Hermes v99 React Native bundle.
-Check both players when changing a shared feature. The signed-in Home feed was not tested on the 32.3.0 emulator.
+Check both players when changing a shared feature. The signed-in Home feed was not tested on the 32.4.0 emulator.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch) · [Tests](../tests/twitch) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/twitch.md)

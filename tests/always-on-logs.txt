@@ -48,6 +48,5 @@ twitch/TwitchPipAudio.java: Logger.w("pip audio: press failed: " + e.getClass().
 twitch/TwitchPortals.java: Logger.w("web page: certificate error check failed", e)
 twitch/TwitchPortals.java: Logger.w("web page: ignored a certificate error (" + error.getPrimaryError() + ") from " + failed + "; the page stays open without that request")
 twitch/TwitchPortals.java: Logger.w("web page: tracker check failed", e)
-twitch/TwitchSettingsRow.java: Logger.w("settings: no Lurk row in Twitch's settings: " + e)
 twitch/TwitchStreamInfo.java: Logger.w("compact stream info", e)
 twitch/TwitchStreamInfo.java: Logger.w("compact stream info", e)

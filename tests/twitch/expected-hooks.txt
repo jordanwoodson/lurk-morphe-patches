@@ -15,10 +15,8 @@
 TwitchPrivacy.initSettingsOnce
 TwitchPrivacy.opensMainScreen
 TwitchBundle.init
-# Settings patch: the Lurk row in Twitch's Settings, Compose version (its onClick) and list version (row, tap).
+# Settings patch: the Lurk row in Twitch's Settings (Compose MainSettingsFragmentV2 onClick).
 Settings.openAction
-TwitchSettingsRow.addMenuRow
-TwitchSettingsRow.menuRowClicked
 
 # if optional:shared-helper
 # The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt, always a /range
