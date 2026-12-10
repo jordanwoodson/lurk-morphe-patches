@@ -49,7 +49,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.8 · 43 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.9 · 43 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -100,7 +100,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.24.0 · 45 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.25.0 · 45 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -153,7 +153,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.3.0 · 67 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.4.0 · 67 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
