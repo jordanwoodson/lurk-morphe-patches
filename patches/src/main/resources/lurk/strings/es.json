@@ -640,7 +640,7 @@
     "The message box under native live chat, with the emote, Bits and channel points buttons beside it. Show it again to send a message.": "El cuadro de mensaje debajo del chat en vivo nativo, con los botones de emotes, Bits y puntos de canal a su lado. Vuelve a mostrarlo para enviar un mensaje.",
     "In landscape": "En horizontal",
     "Hide landscape chat header": "Ocultar encabezado del chat en horizontal",
-    "The \"Chat\" bar above the chat column in landscape, with its leaderboard and extension buttons.": "La barra “Chat” sobre la columna del chat en horizontal, con sus botones de clasificación y extensiones.",
+    "Hides the \"Chat\" bar and its buttons on live streams and the \"Chat Replay\" bar on videos in landscape.": "En horizontal, oculta la barra «Chat» y sus botones en los directos y la barra «Repetición del chat» en los vídeos.",
     "Highlight first-time chatters": "Resaltar a quienes escriben por primera vez",
     "Tints a chatter's first message in the channel green in native live chat, as Twitch's chat server marks it.": "Colorea de verde el primer mensaje de un usuario en el canal, en el chat en vivo nativo, tal como lo marca el servidor de chat de Twitch.",
     "Hold backspace": "Mantener presionado para borrar",
