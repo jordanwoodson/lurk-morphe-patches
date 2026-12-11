@@ -17,6 +17,9 @@ object Constants {
             // apks/rumble/3.25.0 (versionCode 936), Google Play arm64-v8a split bundle; waiting on
             // APKMirror release and bin/manager-link rumble 3.25.0 as of 2026-12-10.
             AppTarget(version = "3.25.0"),
+            // APKMirror versionCode 930 also includes armeabi-v7a. Keep on the compatibility branch
+            // while Manager does not resolve the download for 32-bit devices.
+            AppTarget(version = "3.24.0"),
         ),
     )
 }

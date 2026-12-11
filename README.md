@@ -21,6 +21,7 @@ Lurk adds privacy, chat and playback controls to Twitch, Kick and Rumble on Andr
    | [Twitch 32.4.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/) | Android 8.0+, arm64-v8a / x86_64 / x86 |
    | [Kick 40.35.9](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-9-release/) | Android 7.0+, all four architectures, 160–640 dpi |
    | [Rumble 3.25.0](https://www.apkmirror.com/apk/rumble-inc/rumble/) | Google Play, arm64-v8a (awaiting APKMirror APKM) |
+   | [Rumble 3.24.0](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-24-0-release/) | Android 8+, universal including armeabi-v7a, 120–640 dpi |
 
 3. Open the downloaded file in Manager, select your patches and install the patched app.
 
