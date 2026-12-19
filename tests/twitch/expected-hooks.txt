@@ -171,6 +171,9 @@ TwitchEmotes.url
 TwitchImageCache.cached
 TwitchImageCache.store
 
+# if emotes_overlay
+TwitchOverlayEmotes.message
+
 # if emotes_picker
 TwitchEmotes.autocomplete
 TwitchEmotes.pickerSets

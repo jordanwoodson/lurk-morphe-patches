@@ -627,6 +627,8 @@
     "Tap an emote or badge to see its image and source or copy its name.": "Toca un emote o una insignia para ver su imagen y origen, o copiar su nombre.",
     "Emotes as text": "Emotes como texto",
     "Shows emotes in native chat as their text, without loading their images.": "Muestra los emotes del chat nativo como su texto, sin cargar las imágenes.",
+    "Overlay emotes": "Emotes superpuestos",
+    "Shows zero-width 7TV and BetterTTV emotes over the emote before them in native chat.": "Muestra los emotes de ancho cero de 7TV y BetterTTV encima del emote anterior en el chat nativo.",
     "Emotes in the picker": "Emotes en el selector",
     "Adds enabled providers to the picker and suggests their emotes when you type a colon.": "Agrega los proveedores activados al selector y sugiere sus emotes cuando escribes dos puntos.",
     "Favorite emotes": "Emotes favoritos",
