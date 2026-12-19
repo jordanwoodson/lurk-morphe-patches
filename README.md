@@ -101,7 +101,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.25.0 · 45 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.26.0 · 45 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -154,7 +154,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.4.0 · 67 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 67 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
