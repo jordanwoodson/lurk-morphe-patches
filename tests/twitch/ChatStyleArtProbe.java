@@ -416,9 +416,9 @@ public final class ChatStyleArtProbe {
         check(boxSize("Emote") == emote && boxSize("Badge") == badge, "Off keeps Twitch's sizes");
 
         // Larger emotes ask Twitch's emote URL builder for its larger image.
-        Method scale = Class.forName(STYLE).getMethod("emoteScale", Float.class);
+        Method scale = Class.forName(STYLE).getMethod("emoteScale", float.class);
         reset();
-        check(scale.invoke(null, 2f).equals(2f) && scale.invoke(null, (Object) null) == null, "Default keeps the scale");
+        check(scale.invoke(null, 2f).equals(2f), "Default keeps the scale");
         settings.put("chat_emote_size", "150");
         check(scale.invoke(null, 2f).equals(3f) && scale.invoke(null, 3f).equals(3f), "150% asks for Twitch's 3x");
         settings.put("chat_emote_size", "75");
