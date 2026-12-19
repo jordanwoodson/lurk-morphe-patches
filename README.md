@@ -51,7 +51,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.9 · 44 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 44 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
