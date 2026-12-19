@@ -1,3 +1,11 @@
+## [1.25.3-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.2...v1.25.3-dev.1) (2026-12-19)
+
+### Kick
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.11 ([4472170](https://github.com/jordanwoodson/lurk-morphe-patches/commit/44721703de4259eb9634e19abd3b6c41d03354ec))
+
 ## [1.25.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.1...v1.25.2) (2026-12-19)
 
 ### Rumble

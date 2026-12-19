@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when the release workflow (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.25.2",
+  "version": "1.25.3-dev.1",
   "patches": [
     {
       "name": "Audio button in picture-in-picture",
@@ -159,7 +159,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -243,7 +243,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -411,7 +411,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -523,7 +523,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -635,7 +635,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -663,7 +663,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -691,7 +691,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -775,7 +775,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -859,7 +859,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1059,7 +1059,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1226,7 +1226,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1320,7 +1320,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1442,7 +1442,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1526,7 +1526,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1666,7 +1666,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1750,7 +1750,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1778,7 +1778,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1946,7 +1946,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2058,7 +2058,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2142,7 +2142,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2254,7 +2254,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2394,7 +2394,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2590,7 +2590,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2702,7 +2702,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2730,7 +2730,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3010,7 +3010,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3094,7 +3094,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3122,7 +3122,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3206,7 +3206,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3328,7 +3328,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3468,7 +3468,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3552,7 +3552,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3700,7 +3700,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3784,7 +3784,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3868,7 +3868,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3952,7 +3952,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3980,7 +3980,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4036,7 +4036,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4120,7 +4120,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4204,7 +4204,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4232,7 +4232,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4288,7 +4288,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4372,7 +4372,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4428,7 +4428,7 @@
           ],
           "targets": [
             {
-              "version": "40.35.9",
+              "version": "40.35.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
