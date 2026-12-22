@@ -25,10 +25,17 @@ initial = HBCReader()
 initial.read_whole_file(io.BytesIO(base))
 ids = {index for index, header in enumerate(initial.function_headers)
        if any(header.offset <= edit["offset"] < header.offset + header.bytecodeSizeInBytes for edit in edits)}
-for mode, enabled in [("all-on", set(keys)), ("all-off", set()), *((key, {key}) for key in keys)]:
+# A switch is "true"; a choice has a value for each of its edits' bytes.
+values = {edit["key"]: sorted(edit.get("values", ["true"])) for edit in edits}
+modes = [("all-off", {})] + [(f"all-on {turn + 1}", {key: values[key][min(turn, len(values[key]) - 1)] for key in keys})
+                             for turn in range(max(map(len, values.values())))]
+modes += [(key if value == "true" else f"{key}={value}", {key: value}) for key in keys for value in values[key]]
+for mode, enabled in modes:
     data = bytearray(base)
     for edit in edits:
-        value = bytes.fromhex(edit["replacement"] if edit["key"] in enabled else edit["original"])
+        chosen = enabled.get(edit["key"])
+        value = bytes.fromhex(edit["values"].get(chosen, edit["original"]) if "values" in edit
+                              else edit["replacement"] if chosen else edit["original"])
         data[edit["offset"]:edit["offset"] + len(value)] = value
     data[-20:] = hashlib.sha1(data[:-20]).digest()
     reader = HBCReader()

@@ -216,6 +216,11 @@ internal open class HermesBundle(
         "%02x %02x".format(id and 255, id ushr 8)
     }
 
+    /** The pattern (see [matches]) of the instruction that loads [value] into the register [name] stands for. */
+    fun loadsString(name: String, value: String): String = stringId(value).let { id ->
+        if (id < 65536) "90 $name ${id16(value)}" else "91 $name " + (0..3).joinToString(" ") { "%02x".format((id ushr (8 * it)) and 255) }
+    }
+
     fun function(name: String): HermesFunction = functions.filter { it.name == name }.singleOrNull()
         ?: fail("expected one function named $name")
 
@@ -1023,13 +1028,36 @@ internal open class HermesBundle(
      */
     fun dataChoice(offset: Int, key: String, before: ByteArray, values: Map<String, ByteArray>,
                    readers: Collection<HermesLiteral>, defaultValue: String = "0"): HermesEdit {
-        ensure(manifestFormat >= 2, "$app's bundle loader reads no choice edits")
-        ensure(values.isNotEmpty() && values.values.all { it.size == before.size }, "choice must preserve literal length")
-        ensure((values.keys + defaultValue).all { it.matches(Regex("-?[0-9]+")) }, "choice values must be numbers")
+        val copies = choice(before, values, defaultValue)
         onlyReaders(offset, before.size, readers, key)
-        val copies = values.mapValues { it.value.copyOf() }
         return record(HermesEdit(key, literal(offset, before), before.copyOf(), before.copyOf(), false, DATA,
             copies, defaultValue))
+    }
+
+    /**
+     * A choice edit in [function]'s code, at [relative], whose bytes there must be [before]: each choice value in
+     * [values] writes its instructions, and any other value, normally "0", keeps [before]; the patched APK ships the
+     * bytes of [defaultValue]. Every one of them has to be as safe as a switch's ([requireSafeEdit]).
+     */
+    fun codeChoice(function: HermesFunction, key: String, relative: Int, before: ByteArray, values: Map<String, ByteArray>,
+                   defaultValue: String = "0"): HermesEdit {
+        val copies = choice(before, values, defaultValue)
+        val end = relative.toLong() + before.size
+        ensure(relative >= 0 && end <= function.body.size &&
+            function.body.copyOfRange(relative, end.toInt()).contentEquals(before),
+            "unexpected bytes at ${relative.toString(16)} of ${function.label}")
+        ensure(functions.count { it.offset == function.offset && it.body.isNotEmpty() } == 1, "function bytecode is shared")
+        copies.values.forEach { requireSafeEdit(function, key, relative, it) }
+        return record(HermesEdit(key, function.offset + relative, before.copyOf(), before.copyOf(), false, function.id,
+            copies, defaultValue))
+    }
+
+    /** Checks a choice edit's bytes and values, and copies them. */
+    private fun choice(before: ByteArray, values: Map<String, ByteArray>, defaultValue: String): Map<String, ByteArray> {
+        ensure(manifestFormat >= 2, "$app's bundle loader reads no choice edits")
+        ensure(before.isNotEmpty() && values.isNotEmpty() && values.values.all { it.size == before.size }, "choice must preserve length")
+        ensure((values.keys + defaultValue).all { it.matches(Regex("-?[0-9]+")) }, "choice values must be numbers")
+        return values.mapValues { it.value.copyOf() }
     }
 
     /**

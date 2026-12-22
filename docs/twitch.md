@@ -48,8 +48,13 @@ Checked with Twitch's own handlers of the button in `bin/test-twitch-backspace`;
 has seen it on screen.
 
 **Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
-videos in the native player. Turning the phone upright brings the header back. **Hide chat input** applies
-only to live chat.
+videos. Turning the phone upright brings the header back. **Hide chat input** applies only to live chat.
+In the React Native theatre, which signed-in viewers get from Home, "landscape" means chat beside the video: chat over
+the video has no header there and keeps its message box unless you choose Always. That theatre's half was checked by
+running Twitch's edited code (`bin/test-twitch-interface-hermes`); it needs an account, so nobody has seen it on screen.
+
+**Hide chat mode button** and **Chat mode button: selected modes only** work in the native player and in the React
+Native theatre, checked the same way.
 
 **Hold for 2x speed** plays a video or clip at twice the speed while a finger rests on it, and goes back to the
 speed it had when the finger lifts. A live stream is left alone: it has no end to speed towards, and its player

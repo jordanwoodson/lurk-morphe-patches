@@ -20,7 +20,7 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
     input,
     HermesFormat.V99,
     app = "Twitch",
-    manifestFormat = 1,
+    manifestFormat = 2,
     // The compiled predicate is a small file of its own, built with the bundle, not Twitch's.
     sourceSha256 = if (compiledPredicate) null else SOURCE_SHA256,
     unrecognized = "unrecognized bundle: the supported Twitch version's has SHA-256 $SOURCE_SHA256",
