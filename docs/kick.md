@@ -53,8 +53,9 @@ for the bar isn't changed.
 
 It was checked on an Android 16 emulator with three-button and gesture navigation, in the light and dark theme:
 Home, search, a live stream with chat, full screen, and the keyboard open in chat and search. It wasn't checked on
-Android 10 to 15, where React Native sets its windows up the same way. Its pop-up windows get the same call, but
-none could be opened signed out, so only the emitted code was checked for them.
+Android 10 to 15, where React Native sets its windows up the same way. Android 7 to 9 have no such sheet, and the
+choice changes nothing there. Kick's pop-up windows get the same call, but none could be opened signed out, so only
+the emitted code was checked for them.
 
 ## Foldables
 
@@ -80,6 +81,9 @@ screens (`bin/emu --fold`), not on a real device.
   Kick's own font, Inter, is downloaded from Google Fonts. A font file of your own can't be picked yet.
 - **Third-party emotes** and **Third-party badges** send the channel owner’s Kick ID to 7TV.
   A connection stays open for live updates while chat is open. Images come from 7TV’s CDN.
+
+**Highlight mentions** in **Chat filters** needs to know your username, so it does nothing signed out or with
+**Guest chat** on, which hides your account from the chat page.
 
 ## Development
 

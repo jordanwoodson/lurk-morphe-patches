@@ -34,7 +34,7 @@ public final class KickSystemBars {
      */
     public static void navigationBar(Window window) {
         try {
-            // Window.setNavigationBarContrastEnforced is Android 10's, and Kick's minimum.
+            // The sheet and Window.setNavigationBarContrastEnforced came with Android 10; Kick runs on 7.
             if (window == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
             int style = Settings.getInt(KEY);
             if (style != TRANSPARENT && style != BLACK) return;
