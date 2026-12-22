@@ -30,6 +30,13 @@ emotes take precedence when the names match. In offline chat, the composer loads
 even before the first message arrives. With **Emote and badge info** enabled, tapping a third-party
 emote opens its details in Lurk.
 
+The native picker shows a channel's follower emotes with a heart until Twitch lists them among the viewer's own
+emotes, which it doesn't do for every follower (issue 80). With **Use native player** on, Lurk unlocks them when the
+chat has confirmed, through Twitch's own answer or its follow message, that the viewer follows that channel. It has no
+switch of its own, never unlocks subscriber emotes, and locks them again after an unfollow. Sending one is still
+Twitch's decision. The picker needs an account: `bin/test-twitch-emotes` runs Twitch's own chat state and picker
+classes for a follower, someone who doesn't follow, an unfollow and a change of channel; nobody has seen it on screen.
+
 **Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
 videos in the native player. Turning the phone upright brings the header back. **Hide chat input** applies
 only to live chat.

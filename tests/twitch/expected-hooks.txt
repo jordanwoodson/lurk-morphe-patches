@@ -282,6 +282,9 @@ TwitchPlayback.storageQualityDefault
 
 # if native_player
 TwitchPlayback.routeLiveToReactNative
+# Follower emotes in the native picker (issue 80): the chat input's state, and the picker's own sets.
+TwitchFollowerEmotes.chatState
+TwitchFollowerEmotes.ownedSets
 
 # if video_stats
 TwitchStats.masterPlaylist
