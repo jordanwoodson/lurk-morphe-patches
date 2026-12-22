@@ -9,8 +9,10 @@ catches: shipped defaults stay (AGENTS.md). For each setting the APK has:
   - a default that differs from the stored one fails, by name;
   - any other difference, or a setting the copy doesn't have, fails with the command that refreshes it.
 Settings only the copy has are fine: the APK may have been patched with a selection.
+It also checks the "What's new" lines the bundle's build took from CHANGELOG.md for this app.
 """
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -41,6 +43,22 @@ def compare(app, built, stored):
     return problems
 
 
+def changes(app, version):
+    """What CHANGELOG.md says this version changed for the app, as "What's new" shows it."""
+    lines, section, wanted = [], False, False
+    for line in (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8').splitlines():
+        if line.startswith('## ['):
+            if section:
+                break
+            section = line.startswith(f'## [{version}]')
+        elif line.startswith('### '):
+            wanted = line[4:].strip() in (app, 'Shared')
+        elif section and wanted and line.startswith('* '):
+            text = re.sub(r'\s*\(\[[0-9a-f]{7,}\]\([^)]*\)\)', '', line[2:]).strip()
+            lines.append(text[:1].upper() + text[1:])
+    return lines
+
+
 def main(argv):
     if len(argv) != 2:
         raise SystemExit(__doc__.strip().split('\n\n')[1])
@@ -51,6 +69,9 @@ def main(argv):
         raise SystemExit(f'{apk}: {e}')
     stored = json.loads((ROOT / f'tests/shared/registry/{app}.json').read_text(encoding='utf-8'))
     problems = compare(app, built, stored)
+    expected = changes(built['app'], built['version'])
+    if built.get('notes') != expected:
+        problems.append(f'{app}: "What\'s new" has {built.get("notes")}, CHANGELOG.md has {expected} for {built["version"]}')
     if problems:
         raise SystemExit('\n'.join(problems))
     print(f'PASS {app}: {len(built["settings"])} settings and their defaults match the stored registry')

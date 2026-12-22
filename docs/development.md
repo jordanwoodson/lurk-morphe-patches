@@ -39,6 +39,7 @@ for example `bin/patch twitch --no-build -- --exclusive -e "Disable analytics"`.
 
 Decompiled code, patched APKs, logs and emulators go in `$MORPHE_WORK` (default `~/build/lurk-morphe-patches/`).
 Worktrees share APKs, tools and decompiled sources. Each writes its own outputs under `worktrees/<name>/`.
+`bin/build` takes one of the machine's build slots when `~/projects/android` has them, so it can wait for another build to end.
 Keep the signing keystore in `~/.local/share/morphe/` to install future updates over your patched app.
 
 ## Writing a patch
@@ -64,8 +65,13 @@ Keep the signing keystore in `~/.local/share/morphe/` to install future updates 
 ## Testing
 
 Run `bin/test-host`, patch the target APK and exercise the setting on and off.
-`bin/verify-hooks <app> <patched.apk>` checks the injected calls. `bin/test-<app> <patched.apk>` runs the app’s probes on Android.
+`bin/verify-hooks <app> <patched.apk>` checks the injected calls, the settings against the stored registry (a changed default fails)
+and the “What’s new” lines. After adding or changing a setting, patch with every patch and run `python3 tests/shared/test_settings.py --update <patched.apk>`.
+`tests/shared/test_register_flow.py` checks that hooks only overwrite registers nothing reads later. `bin/test-<app> <patched.apk>` runs the app’s probes on Android.
 [Host dependencies and test commands](../tests/README.md)
+
+`bin/emu` runs Android 17 QPR2 with 16 KB memory pages, the image `sdkmanager 'system-images;android-37.2;google_apis_ps16k;x86_64'` installs.
+`EMU_IMAGE` names another installed image for a new emulator. An emulator made with an image that is gone doesn't start: `bin/emu wipe` makes it anew.
 
 Emulator installs prefer a stored x86_64 build. Save a prepared state with `bin/emu save NAME` and return to it with `bin/emu load NAME`.
 `bin/emu` renders on the GPU when the headless X server on `:99` is usable, otherwise on the CPU (`EMU_GPU=host|swangle_indirect` picks one). A saved state starts on the renderer it was saved with.
@@ -90,7 +96,8 @@ Push conventional commits to `dev`. Features produce minor releases. Fixes, perf
 `dev` publishes pre-releases. Merge `dev` into `main` with a merge commit for a stable release.
 
 The workflow runs host checks, builds the bundle and generates the changelog, catalog and README patch list.
-It also tags the release and publishes the bundle. Preview the notes with `python3 .github/scripts/release.py --dry-run --branch dev`.
+It also tags the release and publishes the bundle. The app’s lines of the changelog go into the bundle: Lurk settings show them once after an update, and under **What’s new**.
+Write `feat` and `fix` subjects for the people who will read them there. Preview the notes with `python3 .github/scripts/release.py --dry-run --branch dev`.
 
 ## Dependencies
 

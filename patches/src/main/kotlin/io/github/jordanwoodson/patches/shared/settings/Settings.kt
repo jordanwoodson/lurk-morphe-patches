@@ -185,7 +185,8 @@ internal class SettingsScreen(private val app: String) {
             }
             fields.joinToString(",", "{", "}") { (name, value) -> "${name.json()}:$value" }
         }
-        return "{\"name\":\"Lurk\",\"version\":${bundleVersion().json()},\"app\":${app.json()},\"settings\":[$entries]}"
+        val notes = releaseNotes(bundledNotes(), app).joinToString(",", "[", "]") { it.json() }
+        return "{\"name\":\"Lurk\",\"version\":${bundleVersion().json()},\"app\":${app.json()},\"notes\":$notes,\"settings\":[$entries]}"
     }
 }
 
@@ -201,6 +202,26 @@ internal fun String.json() = buildString {
     }
     append('"')
 }
+
+/** This version's section of the changelog, which the build puts in the bundle (patches/build.gradle.kts). */
+private fun bundledNotes(): String =
+    SettingsScreen::class.java.classLoader.getResourceAsStream("lurk/whats-new.md")?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
+
+/**
+ * The changes in [changelog], a section as release.py writes it, that someone who uses [app] notices: the lines
+ * under the app's name and under Shared, without the commit links.
+ */
+internal fun releaseNotes(changelog: String, app: String): List<String> {
+    var wanted = false
+    return changelog.lines().mapNotNull { line ->
+        if (line.startsWith("### ")) wanted = line.removePrefix("### ").trim() in setOf(app, "Shared")
+        line.takeIf { wanted && it.startsWith("* ") }?.removePrefix("* ")?.replace(COMMIT_LINK, "")?.trim()
+            ?.replaceFirstChar { it.uppercase() }?.ifEmpty { null }
+    }
+}
+
+/** ` ([4472170](https://github.com/.../commit/...))` at the end of a changelog line. */
+private val COMMIT_LINK = Regex("""\s*\(\[[0-9a-f]{7,}]\([^)]*\)\)""")
 
 /** The Version from this bundle's jar manifest, or "" when it can't be read. */
 private fun bundleVersion(): String = runCatching {

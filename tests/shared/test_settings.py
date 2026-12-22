@@ -275,6 +275,9 @@ ANDROID = {
           public static void publishShortcut()throws Exception{
             java.lang.reflect.Method m=Settings.class.getDeclaredMethod("publishShortcut");m.setAccessible(true);m.invoke(null);}
           public static String[] iconAliases(){return new String[]{AppIcon.LURK,AppIcon.ORIGINAL};}
+          public static java.util.List<String> notes(){return Settings.registry().notes;}
+          public static boolean hasNews(){return Settings.hasNews(Settings.registry());}
+          public static void newsSeen(){Settings.newsSeen(Settings.registry());}
           public static void iconInline(){AppIcon.background=Runnable::run;}
           public static boolean iconStart(){return AppIcon.apply(Settings.appContext());}
           public static void iconChanged(String key){AppIcon.changed(key);}
@@ -367,6 +370,7 @@ public class SettingsProbe {
       case "empty":Access.context(new Context());empty(a.length>1?read(a[1]):null);break;
       case "chatfilter":Access.context(new Context());chatFilter();break;
       case "streamfilter":Access.context(new Context());streamFilter();break;
+      case "news":Access.context(new Context());news();break;
       case "refusedtext":Access.context(new Context());refusedText();break;
       case "logger":logger();break;
       case "pause":Access.context(new Context());pause(read(a[1]));break;
@@ -546,6 +550,29 @@ public class SettingsProbe {
     ChatFilter.vibrate(new Context(),"message-2");
     android.os.Build.VERSION.SDK_INT=sdk;
     check(attempts[0]==101,"Android 7 didn't get the plain vibration: "+attempts[0]);
+  }
+
+  /** What a version changed is offered once after an update, never on the first version, and only when there is something. */
+  static void news()throws Exception{
+    install(versioned("1.0.0","\"First\""));
+    check(!Access.hasNews(),"news on the first version seen");
+    install(versioned("1.0.0","\"First\""));
+    check(!Access.hasNews(),"news without an update");
+    install(versioned("1.1.0","\"Added a thing\",\"Fixed a \\\"thing\\\"\""));
+    check(Access.notes().equals(Arrays.asList("Added a thing","Fixed a \"thing\"")),"notes: "+Access.notes());
+    check(Access.hasNews()&&Access.hasNews(),"no news after an update, or only until the list is drawn again");
+    Access.newsSeen();
+    check(!Access.hasNews(),"news again after it was read");
+    install(versioned("1.2.0",""));
+    check(!Access.hasNews(),"news without a change for the app");
+    install(versioned("1.3.0","\"More\""));
+    check(Access.hasNews(),"no news after a version that changed nothing");
+    check(prefs().values.isEmpty(),"the version seen is stored with the settings, so an export would carry it");
+  }
+
+  static String versioned(String version,String notes){
+    return "{\"name\":\"Lurk\",\"version\":\""+version+"\",\"app\":\"Test\",\"notes\":["+notes+"],\"settings\":["
+      +entry("block_ads","switch","true",null)+"]}";
   }
 
   /** The check of a text setting, as the patch names it in the registry. */
@@ -1333,6 +1360,15 @@ def registry_from_apk(apk):
     raise SystemExit(f'{apk}: no Lurk settings registry in the dex files')
 
 
+def without_notes(text):
+    """The registry JSON without the release notes, which change with every release and aren't settings."""
+    start = text.find('"notes":')
+    if start < 0:
+        return text
+    _, end = json.JSONDecoder().raw_decode(text, start + len('"notes":'))
+    return text[:start] + text[end + 1:]
+
+
 def check_layout(app, root):
     """The order and shape SettingsScreen.json() promises."""
     assert root['name'] == 'Lurk' and isinstance(root['version'], str), app
@@ -1426,7 +1462,7 @@ def main(argv):
             root = json.loads(text)
             check_layout(root['app'], root)
             target = REGISTRIES / f'{root["app"].lower()}.json'
-            target.write_text(text + '\n', encoding='utf-8')
+            target.write_text(without_notes(text) + '\n', encoding='utf-8')
             print(f'wrote {target.relative_to(HERE.parents[1])} ({len(root["settings"])} settings)')
         return
     partial = argv[:1] == ['--partial']
@@ -1472,7 +1508,7 @@ def main(argv):
                     written = packed
                 (assets / 'lurk' / f'strings-{tag}.json').write_text(written, encoding='utf-8')
             scenarios += [f'strings|{fixture}|{assets}', f'stringspaused|{fixture}|{assets}']
-        scenarios += ['empty', 'chatfilter', 'streamfilter', 'refusedtext', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
+        scenarios += ['empty', 'chatfilter', 'streamfilter', 'refusedtext', 'news', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
                       'autopause|auto', 'autopause|manual', 'autopause|settings']
         run('SettingsProbe', ['settings/Settings.java', 'settings/Registry.java', 'settings/ResumedActivityTracker.java',
                               'settings/Backup.java', 'settings/Report.java', 'settings/AppIcon.java', 'Logger.java',

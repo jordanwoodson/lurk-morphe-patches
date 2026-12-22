@@ -598,6 +598,14 @@ final class SettingsScreen {
                     + "Pause %1$s off. Your settings are kept and come back then.", registry.name) + keptNote();
             rows.add(notice);
         }
+        if (Settings.hasNews(registry)) {
+            Row notice = new Row(NOTICE);
+            notice.icon = Icons.STAR;
+            notice.title = Strings.format("%1$s was updated to %2$s.", registry.name, registry.version);
+            notice.summary = Strings.t("Tap to see what's new.");
+            notice.click = this::showNews;
+            rows.add(notice);
+        }
         for (String[] problem : Settings.problems()) {
             // Reported in English (Strings.later) by code that may run before the language is known.
             Row notice = new Row(NOTICE);
@@ -686,6 +694,10 @@ final class SettingsScreen {
             tools.add(tool("Import settings", Strings.t("Import settings"), Strings.t("Load settings from a "
                     + "file. You see what changes before anything is applied."), Icons.IMPORT,
                     this::importSettings));
+        }
+        if (!registry.notes.isEmpty()) {
+            tools.add(tool("What's new", Strings.t("What's new"), Strings.format("What changed in %1$s %2$s.",
+                    registry.name, registry.version), Icons.INFO, this::showNews));
         }
         tools.add(tool("Report a problem", Strings.t("Report a problem"), Strings.t("Open a bug report on "
                 + "GitHub with your versions and switches filled in."), Icons.BUG, this::reportProblem));
@@ -840,9 +852,13 @@ final class SettingsScreen {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
         int tint = row.warning ? palette.warning : palette.accent;
-        card.setBackground(rounded(row.warning ? palette.warningSurface : palette.surface, dp(18)));
+        Drawable surface = rounded(row.warning ? palette.warningSurface : palette.surface, dp(18));
+        card.setBackground(row.click == null ? surface
+                : new RippleDrawable(ColorStateList.valueOf(palette.ripple), surface, null));
+        if (row.click != null) card.setOnClickListener(view -> row.click.run());
         ImageView icon = new ImageView(context);
-        icon.setImageDrawable(Icons.icon(row.warning ? Icons.WARNING : Icons.PAUSE, tint, dp(22)));
+        icon.setImageDrawable(Icons.icon(row.warning ? Icons.WARNING : row.icon != null ? row.icon : Icons.PAUSE,
+                tint, dp(22)));
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(22), dp(22));
         iconParams.topMargin = dp(1);
         card.addView(icon, iconParams);
@@ -1169,6 +1185,18 @@ final class SettingsScreen {
             dialog.dismiss();
             rebuild();
         });
+    }
+
+    /** What this version changed for the app, in English: the notes come from the changelog. */
+    private void showNews() {
+        Settings.newsSeen(registry);
+        StringBuilder changes = new StringBuilder();
+        for (String note : registry.notes) changes.append(changes.length() == 0 ? "" : "\n\n").append("• ").append(note);
+        show(dialog()
+                .setTitle(Strings.format("What's new in %1$s %2$s", registry.name, registry.version))
+                .setMessage(changes)
+                .setPositiveButton(Strings.t("Close"), null));
+        rebuild();
     }
 
     private void confirmReset() {
