@@ -106,6 +106,7 @@ internal fun HermesBundle.metroModule(exports: List<String>): Int = metroModule(
 internal typealias HermesFunction = io.github.jordanwoodson.patches.shared.hermes.HermesFunction
 internal typealias HermesEdit = io.github.jordanwoodson.patches.shared.hermes.HermesEdit
 internal typealias HermesInstruction = io.github.jordanwoodson.patches.shared.hermes.HermesInstruction
+internal typealias HermesMatch = io.github.jordanwoodson.patches.shared.hermes.HermesMatch
 internal typealias HermesOp = io.github.jordanwoodson.patches.shared.hermes.HermesOp
 
 internal data class DelayedAppend(val headerOffset: Int, val originalHeader: ByteArray,
