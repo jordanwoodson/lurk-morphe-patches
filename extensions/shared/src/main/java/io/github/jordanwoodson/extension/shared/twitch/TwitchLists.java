@@ -65,7 +65,8 @@ public final class TwitchLists {
             Logger.d("Hide streams: left out " + hidden);
             return root.toString().getBytes(StandardCharsets.UTF_8);
         } catch (JSONException | RuntimeException | StackOverflowError e) {
-            Logger.w("Hide streams: can't read a list", e);
+            // Only the class: a JSONException's message holds the whole answer, channels and titles included.
+            Logger.w("Hide streams: can't read a list: " + e.getClass().getSimpleName());
             return body;
         }
     }
