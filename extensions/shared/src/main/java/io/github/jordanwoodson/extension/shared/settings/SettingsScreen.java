@@ -134,6 +134,9 @@ final class SettingsScreen {
     private EditText editingField;
     private AlertDialog editingDialog;
     private Bundle restored;
+    /** The place in the list as last saved or restored. */
+    private int position;
+    private int offset;
     /** The host is gone: what a file read or write still brings has nowhere to be shown. */
     private boolean gone;
     /** Runs what reads or writes the picked file: a cloud provider can take its time. The tests run it in place. */
@@ -235,8 +238,10 @@ final class SettingsScreen {
         if (!query.isEmpty()) search.setText(query);
         root.requestFocus();
         rebuild();
-        if (restored != null && restored.containsKey(STATE_POSITION)) {
-            list.setSelectionFromTop(restored.getInt(STATE_POSITION), restored.getInt(STATE_OFFSET));
+        if (restored != null) {
+            position = restored.getInt(STATE_POSITION);
+            offset = restored.getInt(STATE_OFFSET);
+            list.setSelectionFromTop(position, offset);
         }
         reopen();
     }
@@ -256,11 +261,14 @@ final class SettingsScreen {
      */
     void save(Bundle state) {
         state.putString(STATE_QUERY, query);
+        // Not laid out yet when two changes follow each other: then it is still where it was put.
         View first = list.getChildAt(0);
         if (first != null) {
-            state.putInt(STATE_POSITION, list.getFirstVisiblePosition());
-            state.putInt(STATE_OFFSET, first.getTop() - list.getPaddingTop());
+            position = list.getFirstVisiblePosition();
+            offset = first.getTop() - list.getPaddingTop();
         }
+        state.putInt(STATE_POSITION, position);
+        state.putInt(STATE_OFFSET, offset);
         if (editing == null) return;
         state.putString(STATE_EDITING, editing.key);
         if (editingField != null) {
