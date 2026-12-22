@@ -85,6 +85,18 @@ screens (`bin/emu --fold`), not on a real device.
 **Highlight mentions** in **Chat filters** needs to know your username, so it does nothing signed out or with
 **Guest chat** on, which hides your account from the chat page.
 
+## Sign-in
+
+Signing in can fail in a patched copy with "Something went wrong! Please try again later." The likely causes come from
+re-signing the app, which patching always does, and not from a Lurk setting. Neither is proven on a device yet.
+
+- **Google** checks the app's package name and signing certificate and normally refuses a copy signed with another key.
+- **Email and password** requests carry the headers of a protection service (Kasada). When that service isn't ready, Kick
+  sends the request without them. Any refusal other than a wrong password or a banned account shows the message above.
+
+Two things narrow it down: whether the same account signs in with the unpatched app on that device, and whether it works
+with **Block device fingerprinting** off, which is the default.
+
 ## Development
 
 Kick uses Hermes v99 for its interface, Media3 ExoPlayer for playback and a WebView for live chat.
