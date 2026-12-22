@@ -234,7 +234,7 @@ def load(name, path):
 
 
 class BumpSummaryTests(unittest.TestCase):
-    """bin/bump's sorting of Morphe's failedPatches, with reasons shaped like Morphe Desktop 1.18's."""
+    """bin/bump's sorting of Morphe's failedPatches, with errors shaped like Morphe Desktop 2.8's."""
 
     @classmethod
     def setUpClass(cls):
@@ -244,20 +244,21 @@ class BumpSummaryTests(unittest.TestCase):
     @staticmethod
     def failed(name, *lines):
         frames = "\n\tat app.morphe.patcher.Patcher$invoke$1.invokeSuspend(Patcher.kt:120)"
-        return {"patch": {"name": name}, "reason": "\n".join(lines) + frames}
+        return {"name": name, "error": "\n".join(lines) + frames + "\n"}
 
     def test_failures_are_sorted_by_cause_and_dependents_inherit_the_root_cause(self):
         exception = "app.morphe.patcher.patch.PatchException: "
-        result = {"appliedPatches": [{"name": "Sleep timer"}], "patchingSteps": [{"step": "PATCHING", "success": True}],
+        cause = "Caused by: " + exception
+        result = {"appliedPatches": ["Sleep timer"], "stepResults": [{"step": "PATCHING", "success": False}],
                   "failedPatches": [
                       self.failed("Anonymous chat",
-                                  exception + 'The patch "Anonymous chat" depends on "RawResourcePatch@1", which raised an exception:',
-                                  exception + "Twitch Hermes: unrecognized Twitch bundle",
+                                  exception + 'The patch "Anonymous chat" depends on "TwitchHermesPatch.twitchHermesPatch", which raised an exception',
+                                  cause + "Twitch Hermes: unrecognized Twitch bundle",
                                   "\tat io.github.jordanwoodson.patches.twitch.shared.HermesKt.fail(Hermes.kt:368)"),
                       self.failed("Chat timestamps",
-                                  exception + 'The patch "Chat timestamps" depends on "BytecodePatch@2", which raised an exception:',
-                                  exception + 'The patch "BytecodePatch@2" depends on "RawResourcePatch@1", which raised an exception:',
-                                  exception + "The patch 'RawResourcePatch@1' failed previously"),
+                                  exception + 'The patch "Chat timestamps" depends on "RNChatPatch.twitchRNChatPatch", which raised an exception',
+                                  cause + 'The patch "RNChatPatch.twitchRNChatPatch" depends on "TwitchHermesPatch.twitchHermesPatch", which raised an exception',
+                                  cause + "The patch 'TwitchHermesPatch.twitchHermesPatch' failed previously"),
                       self.failed("Hide Clips", exception + "Twitch Hermes: expected one pattern in DiscoveryFeedContent"),
                       self.failed("Mute stitched ads", exception + "Could not find class: Lcom/twitchrn/player/PlaybackSession;"),
                       self.failed("Block client ads", exception + "Failed to match the fingerprint: AdFingerprint"),
@@ -270,20 +271,24 @@ class BumpSummaryTests(unittest.TestCase):
         self.assertIn("twitch 31.8.0: 1 of 8 patches applied, 7 failed", text)
         sections = {line.split(" (")[0]: line for line in lines if line and not line.startswith(" ")}
         self.assertIn("SHA gate: the Hermes bundle is not the pinned one (2)", text)
-        self.assertIn("  - Twitch Hermes: unrecognized Twitch bundle (in a shared patch)\n    Anonymous chat, Chat timestamps", text)
+        self.assertIn("  - Twitch Hermes: unrecognized Twitch bundle (in TwitchHermesPatch.twitchHermesPatch)\n    Anonymous chat, Chat timestamps", text)
         self.assertIn("Hermes pattern (1)", text)
         self.assertIn("Fingerprint, class or bytecode match (3)", text)
         self.assertIn("  - Could not find class: Lcom/twitchrn/player/PlaybackSession;\n    Mute stitched ads", text)
         self.assertIn("Other (1)", text)
         self.assertIn("  - disk full\n    Clone app", text)
+        self.assertNotIn("failed step", text)  # the patches above are why PATCHING failed
         self.assertEqual(list(sections)[1:], ["SHA gate: the Hermes bundle is not the pinned one", "Hermes pattern",
                                              "Fingerprint, class or bytecode match", "Other"])
 
     def test_a_clean_run_passes_and_a_missing_result_file_fails(self):
-        lines, stage = self.bump.patch_report("rumble", "3.22.0", {"appliedPatches": [{"name": "A"}], "failedPatches": []},
-                                              expected=1)
+        result = {"appliedPatches": ["A"], "failedPatches": [], "stepResults": [{"step": "PATCHING", "success": True}]}
+        lines, stage = self.bump.patch_report("rumble", "3.22.0", result, expected=1)
         self.assertEqual((lines, stage), (["rumble 3.22.0: 1 of 1 patches applied, 0 failed"],
                                           ("ok", "1 of 1 patches applied, 0 failed")))
+        result["stepResults"].append({"step": "REBUILDING", "success": False, "error": "java.io.IOException: disk full"})
+        lines, stage = self.bump.patch_report("rumble", "3.22.0", result, expected=1)
+        self.assertEqual((lines[1:], stage[0]), (["  failed step: REBUILDING: java.io.IOException: disk full"], "FAIL"))
         lines, stage = self.bump.patch_report("kick", "41.0.0", None)
         self.assertEqual(stage[0], "FAIL")
         self.assertIn("no result file", lines[0])
@@ -291,7 +296,7 @@ class BumpSummaryTests(unittest.TestCase):
     def test_patches_morphe_did_not_try_fail_the_run(self):
         # bin/bump enables the patches that are off by default from Morphe's listing; when that list comes
         # out short, everything that ran applied and the run would look clean.
-        result = {"appliedPatches": [{"name": "A"}, {"name": "B"}], "failedPatches": []}
+        result = {"appliedPatches": ["A", "B"], "failedPatches": [], "stepResults": []}
         lines, stage = self.bump.patch_report("twitch", "32.2.0", result, expected=3)
         self.assertEqual(stage, ("FAIL", "2 of 2 patches applied, 0 failed, but the bundle has 3 for twitch"))
         self.assertIn("the bundle has 3 patches for twitch and Morphe tried 2", lines[1])
