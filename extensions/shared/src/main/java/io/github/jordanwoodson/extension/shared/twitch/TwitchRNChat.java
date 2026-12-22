@@ -179,13 +179,14 @@ public final class TwitchRNChat {
         scope.rows.clear();scope.rooms.clear();scope.users.clear();scope.streams.clear();
     }
 
-    /** One small cache-only token per runtime, independent of the number of visible rows. */
+    /** One small token per runtime, independent of the number of visible rows. Only a list that failed is asked for again. */
     private static String providerRevision(Object owner) throws Exception {
         Scope scope=OWNERS.get(owner);int enabled=0;
         for(int i=4;i<KEYS.length;i++)if(on(KEYS[i]))enabled|=1<<(i-4);
         // My 7TV badge only adds to 7TV badges: turning it off has to redraw rows, not to keep the poll going.
         if(enabled!=0 && on(TwitchSevenTvBadges.KEY_SELF))enabled|=1<<(KEYS.length-4);
         boolean active=enabled!=0 && scope!=null && !scope.rows.isEmpty();
+        if(active)for(Map.Entry<String,Interest> room:scope.rooms.entrySet())TwitchEmotes.retryRn(room.getKey(),room.getValue());
         return new JSONObject().put("active",active).put("token",
             enabled+":"+TwitchEmotes.rnRevision()+":"+TwitchThirdParty.catalogRevision()).toString();
     }

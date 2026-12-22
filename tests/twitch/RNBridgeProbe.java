@@ -76,7 +76,19 @@ public final class RNBridgeProbe {
   Method put=emotes.getDeclaredMethod("put",String.class,empty.getClass(),long.class);put.setAccessible(true);put.invoke(null,"7:42",empty,60000L);
   JSONObject after=new JSONObject((String)exchange.invoke(null,owner,"{\"op\":\"revision\"}"));
   check(!before.getString("token").equals(after.getString("token")),"actual cache publication changes token");
-  Field loading=emotes.getDeclaredField("LOADING");loading.setAccessible(true);check(((Set)loading.get(null)).isEmpty(),"revision reads never request providers");
+  Field loading=emotes.getDeclaredField("LOADING");loading.setAccessible(true);check(((Set)loading.get(null)).isEmpty(),"revision reads never request a list that is missing or loaded");
+  // One that failed and is due again is the exception: in a quiet chat nothing else would ask for it.
+  Field exchangeHttp=Class.forName("io.github.jordanwoodson.extension.shared.LurkHttp").getDeclaredField("exchange");exchangeHttp.setAccessible(true);
+  java.util.concurrent.atomic.AtomicInteger asked=new java.util.concurrent.atomic.AtomicInteger();
+  Object network=exchangeHttp.get(null);
+  exchangeHttp.set(null,Proxy.newProxyInstance(emotes.getClassLoader(),new Class[]{exchangeHttp.getType()},(p,m,a)->{asked.incrementAndGet();throw new java.io.IOException("offline probe");}));
+  Method fail=emotes.getDeclaredMethod("put",String.class,empty.getClass(),long.class,int.class);fail.setAccessible(true);
+  fail.invoke(null,"7:42",empty,5000L,1);exchange.invoke(null,owner,"{\"op\":\"revision\"}");
+  check(((Set)loading.get(null)).isEmpty(),"not before its retry time");
+  fail.invoke(null,"7:42",empty,-1L,1);exchange.invoke(null,owner,"{\"op\":\"revision\"}");
+  for(int i=0;i<100&&(asked.get()==0||!((Set)loading.get(null)).isEmpty());i++)Thread.sleep(20);
+  check(asked.get()==1,"a failed list of the open room is asked for once: "+asked.get());
+  exchangeHttp.set(null,network);
   prefs.put("emotes_7tv",false);
   check(!new JSONObject((String)exchange.invoke(null,owner,"{\"op\":\"revision\"}")).optBoolean("active"),"opt-out retires polling");
   helper.getMethod("dispose",Object.class).invoke(null,owner);prefs.put("emotes_7tv",true);

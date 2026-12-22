@@ -284,6 +284,44 @@ public final class TwitchEmoteLoadingProbe {
                 check((Integer) entryField(entry("7:123"), "failures") == 3, "third failure");
                 break;
             }
+            case "rn-retry": {
+                // An offline chat: the composer asks once and no row ever mounts. Its poll asks for a list that
+                // failed when that is due, for as long as the chat is open, and for nothing else.
+                Settings.values.put("emotes_7tv", "true");
+                String user = "https://7tv.io/v3/users/twitch/123", global = "https://7tv.io/v3/emote-sets/global";
+                answer(global, 200, SEVENTV_GLOBAL);
+                ANSWERS.put(user, u -> new Object[]{503, ""});
+                AtomicBoolean open = new AtomicBoolean(true);
+                Class<?>[] types = {String.class, BooleanSupplier.class};
+                BooleanSupplier composer = open::get;
+                call("retryRn", types, "123", composer);
+                settle();
+                check(CALLS.isEmpty(), "the poll never starts a first request");
+                call("requestRn", types, "123", composer);
+                settle();
+                call("retryRn", types, "123", composer);
+                settle();
+                check(calls(user) == 1, "not before its retry time");
+                advance(5_001);
+                answer(user, 200, SEVENTV_USER);
+                call("retryRn", types, "123", composer);
+                settle();
+                check(calls(user) == 2 && ids("7:123").equals(List.of("lurk7s_abc123")), "asked again after five seconds");
+                advance(2 * 60 * 60_000L);
+                call("retryRn", types, "123", composer);
+                settle();
+                check(calls(user) == 2 && calls(global) == 1, "a list that loaded is left to the next row");
+                ANSWERS.put(user, u -> new Object[]{503, ""});
+                call("requestRn", types, "123", composer);
+                settle();
+                advance(5_001);
+                open.set(false);
+                int before = calls(user);
+                call("retryRn", types, "123", composer);
+                settle();
+                check(calls(user) == before, "nothing for a chat that closed");
+                break;
+            }
             case "cancelled": {
                 // A request given up because its React Native rows went away (the worker's owner check failing as
                 // the request opens) is not a failure: nothing is stored, and the next caller loads the list at once

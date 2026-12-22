@@ -712,6 +712,22 @@ public final class TwitchEmotes {
         }
     }
 
+    /**
+     * The React Native poll for a room still on screen: a list that failed is tried again once its retry time has
+     * passed. In a quiet or offline chat no new row mounts, so nothing else would ask for it.
+     */
+    static void retryRn(String channel, java.util.function.BooleanSupplier wanted) {
+        long now = SystemClock.elapsedRealtime();
+        int mask = enabledMask();
+        for (int provider = 0; provider < KEYS.length; provider++) {
+            if ((mask & (1 << provider)) == 0) continue;
+            for (String scope : new String[]{channel, GLOBAL}) {
+                Entry entry = SETS.get(key(provider, scope));
+                if (entry != null && entry.failures > 0 && entry.due(now, false)) ensure(provider, scope, wanted);
+            }
+        }
+    }
+
     private static Resolved cached(String channel, int mask) {
         int generation = GENERATION.get();
         Resolved resolved = RESOLVED.get(channel);

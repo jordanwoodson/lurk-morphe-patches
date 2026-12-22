@@ -136,7 +136,7 @@ if __name__ == '__main__':
     run('TwitchEmoteLoadingProbe', ['twitch/TwitchEmotes.java', 'LurkHttp.java', 'twitch/TwitchThirdParty.java', 'twitch/TwitchImageCache.java', 'twitch/TwitchContext.java', 'twitch/TwitchEmoteFavorites.java',
         'twitch/TwitchBadges.java', 'twitch/TwitchPronouns.java', 'twitch/TwitchSevenTvBadges.java'],
         Path(__file__).with_name('TwitchEmoteLoadingProbe.java').read_text(),
-        ['ffz-fallback', 'independent', 'retry', 'cancelled', 'ffz-badge-images'], extra=LOADING | JSON_DOUBLE)
+        ['ffz-fallback', 'independent', 'retry', 'rn-retry', 'cancelled', 'ffz-badge-images'], extra=LOADING | JSON_DOUBLE)
 
     # Completion ordering uses tokenized HTTP bodies and a drawing boundary; cache/scheduling code is production.
     completion=dict(PLATFORM)
