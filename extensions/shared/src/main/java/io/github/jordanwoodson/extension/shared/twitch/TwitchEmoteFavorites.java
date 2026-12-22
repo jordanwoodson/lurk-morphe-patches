@@ -278,10 +278,16 @@ public final class TwitchEmoteFavorites {
     }
 
     private static int indexOf(List<Favorite> favorites, String id) {
+        String wanted = sameEmote(id);
         for (int i = 0; i < favorites.size(); i++) {
-            if (favorites.get(i).id.equals(id)) return i;
+            if (sameEmote(favorites.get(i).id).equals(wanted)) return i;
         }
         return -1;
+    }
+
+    /** One ID for a FrankerFaceZ emote, whether its list came from FrankerFaceZ or from BetterTTV's copy. */
+    private static String sameEmote(String id) {
+        return id.startsWith("lurkz") ? "lurkf" + id.substring(5) : id;
     }
 
     /** Tabs and line breaks would break the stored lines; emote IDs and codes have none. */
