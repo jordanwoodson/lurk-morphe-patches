@@ -108,7 +108,7 @@ public final class TwitchBadges {
         for (Provider provider : new Provider[]{FFZ,CHATTERINO}) {
             if (!Settings.isRegistered(provider.setting) || !Settings.isEnabled(provider.setting)) continue;
             for (Badge badge : provider.badges) {
-                if (Arrays.binarySearch(badge.users,id) >= 0 && out.size() < 32) out.add(new String[]{badge.name,badge.url});
+                if (Arrays.binarySearch(badge.users,id) >= 0 && out.size() < 32) out.add(new String[]{badge.title,badge.url});
             }
         }
         if (TwitchSevenTvBadges.enabled()) {
