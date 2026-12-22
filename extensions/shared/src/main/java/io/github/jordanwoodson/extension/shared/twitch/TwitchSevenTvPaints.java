@@ -32,7 +32,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -69,7 +68,8 @@ public final class TwitchSevenTvPaints {
     private static final Map<Long, String> USERS = bounded(MAX_USERS);
     /** Image URL -> the decoded image of an image paint. */
     private static final Map<String, Bitmap> IMAGES = bounded(MAX_IMAGES);
-    private static final Set<String> LOADING = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    /** Image URL -> when it may be asked for: never while it loads or once 7TV says it doesn't exist. */
+    private static final ConcurrentHashMap<String, Long> NEXT_TRY = new ConcurrentHashMap<>();
     private static final ThreadPoolExecutor LOADER = TwitchThirdParty.lane("7tv-paints", 1, 64);
 
     /** The sender's Twitch user ID while a line is being built, null when the line isn't painted. */
@@ -401,28 +401,44 @@ public final class TwitchSevenTvPaints {
     /** The decoded image, or null while it loads or when it can't be loaded. */
     private static Bitmap image(String url) {
         Bitmap bitmap = IMAGES.get(url);
-        if (bitmap != null || !LOADING.add(url)) return bitmap;
+        if (bitmap != null) return bitmap;
+        Long next = NEXT_TRY.get(url);
+        if (next != null && SystemClock.elapsedRealtime() < next) return null;
+        if (next == null ? NEXT_TRY.putIfAbsent(url, Long.MAX_VALUE) != null : !NEXT_TRY.replace(url, next, Long.MAX_VALUE)) {
+            return null;
+        }
         try {
             LOADER.execute(() -> {
                 try {
                     Bitmap loaded = download(url);
-                    if (loaded != null) IMAGES.put(url, loaded);
-                    LOADING.remove(url);
+                    // A few paints have no still copy; Android then draws the first frame of the moving one.
+                    if (loaded == null && !movingCopy(url).equals(url)) loaded = download(movingCopy(url));
+                    if (loaded == null) {
+                        Logger.d("7TV name paints: an image doesn't exist");
+                        return;
+                    }
+                    IMAGES.put(url, loaded);
+                    NEXT_TRY.remove(url);
                 } catch (IOException | RuntimeException e) {
-                    // Stays in LOADING: an image that failed isn't asked for again until the next start.
                     Logger.d("7TV name paints: image failed: " + e);
+                    NEXT_TRY.put(url, SystemClock.elapsedRealtime() + RETRY_MS);
                 }
             });
         } catch (RejectedExecutionException e) {
-            LOADING.remove(url);
+            NEXT_TRY.remove(url);
         }
         return null;
+    }
+
+    static String movingCopy(String url) {
+        return url.replace("_static.", ".");
     }
 
     private static Bitmap download(String url) throws IOException {
         LurkHttp.Request request = new LurkHttp.Request(url).header("User-Agent", LurkHttp.USER_AGENT)
                 .timeouts(15_000, 15_000);
         try (LurkHttp.Response response = LurkHttp.open(request)) {
+            if (response.status == 404) return null;
             if (response.status != 200) throw new IOException("HTTP " + response.status);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];

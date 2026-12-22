@@ -177,6 +177,10 @@ public final class SevenTvPaintsArtProbe {
             + "\"image_url\":\"https://cdn.7tv.app/paint/01IMG/layer/01L/1x.webp\"}"));
         check("https://cdn.7tv.app/paint/01IMG/layer/01L/3x_static.webp".equals(field(((List<?>) field(image, "layers")).get(0), "image")),
             "An image paint loads the still 3x copy");
+        Method moving = Class.forName(PAINTS).getDeclaredMethod("movingCopy", String.class);
+        moving.setAccessible(true);
+        check("https://cdn.7tv.app/paint/01IMG/layer/01L/3x.webp".equals(moving.invoke(null, "https://cdn.7tv.app/paint/01IMG/layer/01L/3x_static.webp")),
+            "A paint without a still copy uses the moving one");
         check(parse.invoke(null, new JSONObject("{\"id\":\"01EVIL\",\"function\":\"URL\",\"image_url\":\"https://example.com/1x.webp\"}")) == null,
             "Images only from cdn.7tv.app");
         Object plain = parse.invoke(null, new JSONObject("{\"id\":\"01C\",\"color\":" + rgba(0, 128, 0) + "}"));

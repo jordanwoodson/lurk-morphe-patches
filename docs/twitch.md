@@ -29,6 +29,10 @@ in `bin/test-twitch-emotes` and nobody has seen it on screen.
 emotes take precedence when the names match. In offline chat, the composer loads the channel’s emotes
 even before the first message arrives. With **Emote and badge info** enabled, tapping a third-party
 emote opens its details in Lurk.
+**Overlay emotes** draws 7TV's zero-width emotes and BetterTTV's eight global ones over the emote before them.
+**7TV name paints** draws a chatter's name with the colors, image and glow they chose on 7TV; it arrives on the badge
+connection, so no chatter is looked up. Moving paints show a still picture. Both act on native chat only: the channel
+page's Chat section and other React Native chat show the emotes side by side and plain names.
 
 **Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
 videos in the native player. Turning the phone upright brings the header back. **Hide chat input** applies
@@ -151,7 +155,7 @@ screens (`bin/emu --fold`), not on a real device, and not in the React Native th
 | Disable analytics | Blocks app analytics and crash reports. Watch time goes to Twitch by default for points, streaks and Drops. Auto-claiming points or Drops also enables that event. Embedded Twitch pages can still report events. |
 | Playlist proxy | Your proxy sees the channel and when you watch. A URL containing `{channel}` sends only the channel name. Other formats also send your signed playback token. An HTTP proxy sends this unencrypted. |
 | Third-party emotes | Enabled providers receive the channel ID and serve emote images. If FrankerFaceZ is unavailable, BetterTTV receives the channel ID for its cached copy. |
-| Third-party badges | FrankerFaceZ and Chatterino provide public badge lists and images. 7TV receives the channel ID. Showing your own 7TV badge also sends your Twitch user ID. Enabling pronouns sends each visible chatter’s username to pronouns.alejo.io. |
+| Third-party badges | FrankerFaceZ and Chatterino provide public badge lists and images. 7TV receives the channel ID. Showing your own 7TV badge also sends your Twitch user ID; showing your own name paint sends it every five minutes while chat is active. Name paint images load from 7TV. Enabling pronouns sends each visible chatter’s username to pronouns.alejo.io. |
 | VOD chapters and clip downloads | Fetch chapter lists and clip download links from Twitch using the app’s client ID, without account credentials. |
 
 **Guest chat** opens chat as a read-only guest. Video playback still uses your account when signed in.
