@@ -69,7 +69,7 @@ Run `bin/test-host`, patch the target APK and exercise the setting on and off.
 and the “What’s new” lines. After adding or changing a setting, patch with every patch and run `python3 tests/shared/test_settings.py --update <patched.apk>`.
 `tests/shared/test_register_flow.py` checks that hooks only overwrite registers nothing reads later. `bin/test-<app> <patched.apk>` runs the app’s probes on Android.
 `bin/test-single-patches <app>` applies every patch alone, as someone who picks one in Manager does, and checks each APK
-with `bin/verify-hooks`. All of Rumble's take about six minutes with `--jobs=6`. Name patches to try only those.
+with `bin/verify-hooks`. All of Rumble's take about six minutes with `--jobs=6`, Kick's seven with 5 and Twitch's 20 with 4. Name patches to try only those.
 [Host dependencies and test commands](../tests/README.md)
 
 `bin/emu` runs Android 17 QPR2 with 16 KB memory pages, the image `sdkmanager 'system-images;android-37.2;google_apis_ps16k;x86_64'` installs.
@@ -105,7 +105,42 @@ android-phone release
 - The probes run as the shell user and need no root. Opening Lurk settings with `bin/ui lurk` and reading or
   writing `shared_prefs/lurk_settings.xml` do. On a phone without root, long-press the app icon and tap **Lurk settings**, and turn
   on **Advanced › Debug logging** there to follow the `lurk` tag with `bin/ui log`.
-- A root mount install needs root as well. Check it on an emulator.
+- A root mount install needs root as well. Check it on an emulator, as below.
+
+### Root mount install
+
+A root manager installs the stock app and mounts the patched APK over it. Android keeps the stock manifest, so there is no
+Lurk activity, launcher shortcut or icon choice, and Lurk settings open as a dialog over the app (`SettingsDialog`). On an emulator:
+
+```sh
+# In a folder with the unpacked stock .apkm; for Kick also split_config.en.apk.
+adb install-multiple base.apk split_config.x86_64.apk split_config.xxhdpi.apk
+adb push "$apk" /data/local/tmp/patched.apk
+adb shell su 0 sh -s <<'SH'
+base=$(pm path com.rumble.battles | sed -n 's/^package:\(.*base.apk\)$/\1/p')
+mkdir -p /data/adb/lurk && mv /data/local/tmp/patched.apk /data/adb/lurk/rumble.apk
+chown system:system /data/adb/lurk/rumble.apk && chmod 644 /data/adb/lurk/rumble.apk
+chcon u:object_r:apk_data_file:s0 /data/adb/lurk/rumble.apk
+nsenter -t 1 -m -- mount -o bind /data/adb/lurk/rumble.apk "$base"
+am force-stop com.rumble.battles
+SH
+```
+
+A reboot takes the mount away. Before installing the app again, take it away with `nsenter -t 1 -m -- umount "$base"`.
+Open the settings, scroll, search, and change the theme with `adb shell cmd uimode night yes`: they have to come back at the same place.
+
+### Crashes, a locked device and proxies
+
+- Three crashes within a minute of starting pause Lurk, and the next start says so. Crash the app's own process with
+  `adb shell am crash <pid>`, and wait until it is gone. With the package name instead, Android also crashes the WebView's
+  process, and Chromium then ends the app with a native crash, which isn't counted.
+- A push message can start the app before the first unlock after a restart. Set a PIN with `adb shell locksettings set-pin 1234`,
+  reboot, and start the messaging service with `cmd deviceidle tempwhitelist <package>` and `su 0 am startservice`. Kick runs with
+  Lurk's defaults until the unlock and with your settings after it. Rumble 3.26.0 and Twitch 32.5.0 crash there without Lurk too,
+  and Lurk doesn't count those crashes.
+- `bin/test-proxy <Twitch APK>` checks Lurk's own requests behind HTTP and SOCKS proxies. To try the app behind one, run
+  `tests/shared/proxy_server.py`, `adb reverse` the port it prints for `http` and set `adb shell settings put global http_proxy 127.0.0.1:<port>`.
+  Android has no such setting for SOCKS.
 
 ## Version bumps
 

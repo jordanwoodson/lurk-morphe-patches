@@ -154,6 +154,10 @@ screens (`bin/emu --fold`), not on a real device, and not in the React Native th
 | Third-party badges | FrankerFaceZ and Chatterino provide public badge lists and images. 7TV receives the channel ID. Showing your own 7TV badge also sends your Twitch user ID. Enabling pronouns sends each visible chatter’s username to pronouns.alejo.io. |
 | VOD chapters and clip downloads | Fetch chapter lists and clip download links from Twitch using the app’s client ID, without account credentials. |
 
+While your playlist proxy doesn’t answer, streams show Twitch’s “Network error” with a retry button. Lurk doesn’t go around the
+proxy: turn **Playlist proxy** off to watch without it. Lurk’s own requests, such as the emote and badge lists, use your
+network’s HTTP proxy, if it has one.
+
 **Guest chat** opens chat as a read-only guest. Video playback still uses your account when signed in.
 **Avoid stitched ads** requests its backup feed as a signed-out viewer. A long break can leave the player on a signed-out session.
 
