@@ -34,6 +34,9 @@ import urllib.request
 
 import websockets
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # Also under python -I.
+from refresh_chat_page_contract import REQUIRED  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = (ROOT / "patches/src/main/resources/kick/chat/chat-page.js").read_text()
 MODERATOR = (ROOT / "patches/src/main/resources/kick/chat/moderator-view.js").read_text()
@@ -81,6 +84,17 @@ def contract_check():
                  and not literal.endswith((".com", ".app", ".io", ".tv"))}
     used = {name for selector in selectors for name in re.findall(r"\.([a-z][a-z0-9-]*)", selector)}
     check(used and used <= classes, "the page's captured classes include every class Lurk selects: " + ", ".join(sorted(used)))
+    # The refresh script is what notices a change of the live page, so everything the scripts read must be in its list.
+    listed = {key.split(":", 1)[1] for key in REQUIRED if key.startswith("class:")}
+    check(used <= listed, "refresh_chat_page_contract.py watches every class Lurk selects" +
+          ("" if used <= listed else ": not " + ", ".join(sorted(used - listed))))
+    read = {name for source in sources for name in re.findall(r"\.dataset\.(\w+)", source)}
+    read |= {re.sub(r"-(\w)", lambda m: m[1].upper(), name) for source in sources for name in re.findall(r"\[data-([\w-]+)", source)}
+    read = {name for name in read if not name.startswith("lurk")}
+    watched = {name for pattern in REQUIRED.values() for name in re.findall(r"\\\.dataset\\\.(\w+)", pattern)}
+    check(read and read <= watched and set(REQUIRED) == set(contract["required"]),
+          "and every attribute Lurk reads of a line: " + ", ".join(sorted(read)) +
+          ("" if read <= watched else "; not " + ", ".join(sorted(read - watched))))
     missing = [key for key, value in contract["required"].items() if not value["present"]]
     check(not missing, f"the page captured on {contract['captured']} had everything Lurk relies on" +
           (": missing " + ", ".join(missing) if missing else ""))
