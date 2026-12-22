@@ -33,6 +33,10 @@ buttons and badges keep it.
 **Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
 sent at, so the player reports an offset for it too, which is not a latency.
 
+**Hide streams** takes a channel's name as Rumble shows it, not the one in its address, which the lists don't contain.
+A channel's own page, playlists and purchases show everything. When every video of a loaded page is hidden, Rumble takes
+that for the end of the list; a search that finds only hidden videos has no results.
+
 **Hide related videos** empties the list and leaves out the card Rumble shows for an empty one ("Our algorithms
 probably still looking for related videos"), in the list under the video and in the side panel that wide screens
 (an unfolded foldable in landscape, a tablet) show in its place. That panel then stays empty.

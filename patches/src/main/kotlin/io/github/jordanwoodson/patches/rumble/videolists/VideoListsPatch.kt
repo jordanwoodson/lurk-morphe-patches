@@ -46,7 +46,7 @@ private object ClaimedSectionFingerprint : Fingerprint(
 
 /**
  * Passes the server's video lists through RumbleInterface.videos, once, for the patches that leave videos out:
- * Block ads (Boosted videos), Hide premium-only videos and Hide comments and related videos.
+ * Block ads (Boosted videos), Hide premium-only videos, Hide comments and related videos and Hide streams.
  */
 internal val videoListsPatch = bytecodePatch(
     description = "Lets the Rumble patches leave videos out of lists.",
