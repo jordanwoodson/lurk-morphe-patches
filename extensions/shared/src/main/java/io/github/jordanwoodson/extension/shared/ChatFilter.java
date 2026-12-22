@@ -259,7 +259,11 @@ public final class ChatFilter {
                 vibrator = context.getSystemService(Vibrator.class);
             }
             if (vibrator == null || !vibrator.hasVibrator()) return;
-            vibrator.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                vibrator.vibrate(120);  // Kick runs on Android 7, which has no VibrationEffect
+            }
         } catch (SecurityException e) {
             // An app (or a clone) without the VIBRATE permission: highlights still show, silently.
             Logger.d("chat keywords: can't vibrate: " + e.getMessage());

@@ -139,7 +139,7 @@ STUBS = {
         public static final int DEFAULT_AMPLITUDE=-1;
         public static VibrationEffect createOneShot(long d,int a){return new VibrationEffect();} }''',
     'android/os/Vibrator.java': '''package android.os; public class Vibrator {
-        public boolean hasVibrator(){return false;} public void vibrate(VibrationEffect e){} }''',
+        public boolean hasVibrator(){return false;} public void vibrate(VibrationEffect e){} public void vibrate(long d){} }''',
     'android/os/VibratorManager.java': '''package android.os; public class VibratorManager {
         public Vibrator getDefaultVibrator(){return null;} }''',
     'android/view/KeyEvent.java': '''package android.view; public class KeyEvent {
