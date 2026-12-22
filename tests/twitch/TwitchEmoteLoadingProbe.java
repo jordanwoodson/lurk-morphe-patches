@@ -112,6 +112,22 @@ public final class TwitchEmoteLoadingProbe {
     static boolean has(String key) {
         try { return entry(key) != null; } catch (Exception e) { throw new AssertionError(e); }
     }
+    /** React Native rows asking for the badge lists while {@code rows} is true, and the load they start, if any. */
+    static void loadBadges(AtomicBoolean rows) throws Exception {
+        Method request = Class.forName(ROOT + "TwitchBadges").getDeclaredMethod("requestRn", BooleanSupplier.class);
+        request.setAccessible(true);
+        request.invoke(null, (BooleanSupplier) rows::get);
+        Object provider = field("TwitchBadges", "FFZ");
+        Field pending = provider.getClass().getDeclaredField("pending"); pending.setAccessible(true);
+        waitFor(() -> { synchronized (provider) { try { return pending.get(provider) == null; } catch (IllegalAccessException e) { throw new AssertionError(e); } } }, "badge list");
+    }
+    /** What React Native gets as the titles of a chatter's badges, which TalkBack reads out. */
+    static List<String> badgeTitles(String user) throws Exception {
+        Method cached = Class.forName(ROOT + "TwitchBadges").getDeclaredMethod("cachedRn", String.class); cached.setAccessible(true);
+        List<String> out = new ArrayList<>();
+        for (Object badge : (List<?>) cached.invoke(null, user)) out.add(((String[]) badge)[0]);
+        return out;
+    }
     static void advance(long millis) { android.os.SystemClock.offset += millis; }
     static String url(String id, String variant) { return TwitchEmotes.url("https://static-cdn.jtvnw.net/emoticons/v2/" + id + "/" + variant + "/dark/2.0"); }
 
@@ -285,6 +301,57 @@ public final class TwitchEmoteLoadingProbe {
                 resolved("123");
                 settle();
                 check(ids("7:123").equals(List.of("lurk7s_abc123")), "the next caller loads it at once");
+                break;
+            }
+            case "ffz-badge-images": {
+                // One badge image that fails used to be missing for the hour the list is kept, and rows that went
+                // away while the images loaded left a partial list for as long.
+                Settings.values.put("badges_ffz", "true");
+                String list = "https://api.frankerfacez.com/v1/badges/ids", image = "https://cdn.frankerfacez.com/badge/";
+                answer(list, 200, "{\"badges\":[{\"id\":1,\"name\":\"developer\",\"title\":\"FFZ Developer\",\"color\":\"#FAAF19\",\"urls\":{\"4\":\"" + image + "1\"}},"
+                    + "{\"id\":2,\"name\":\"bot\",\"title\":\"Bot\",\"color\":\"#595959\",\"urls\":{\"4\":\"" + image + "2\"}}],\"users\":{\"1\":[100],\"2\":[200]}}");
+                answer(image + "1", 200, "png");
+                ANSWERS.put(image + "2", u -> { throw new SocketTimeoutException("timeout"); });
+                AtomicBoolean rows = new AtomicBoolean(true);
+                loadBadges(rows);
+                check(badgeTitles("100").equals(List.of("FFZ Developer")) && badgeTitles("200").isEmpty(),
+                    "one image failed, the other badge shows: " + badgeTitles("100") + badgeTitles("200"));
+                advance(119_000);
+                loadBadges(rows);
+                check(calls(list) == 1, "not tried again at once");
+                advance(1_001);
+                answer(image + "2", 200, "png");
+                loadBadges(rows);
+                check(badgeTitles("200").equals(List.of("Bot")), "the missing image after two minutes: " + badgeTitles("200"));
+                check(calls(list) == 2 && calls(image + "1") == 1 && calls(image + "2") == 2, "only the missing image is fetched again");
+                advance(59 * 60_000L);
+                loadBadges(rows);
+                check(calls(list) == 2, "a complete list is kept for an hour");
+
+                // The rows go away after the first image: nothing is stored, and the next rows load the rest at once.
+                advance(61_000);
+                answer(list, 200, "{\"badges\":[{\"id\":3,\"name\":\"supporter\",\"title\":\"FFZ Supporter\",\"color\":\"#755000\",\"urls\":{\"4\":\"" + image + "3\"}},"
+                    + "{\"id\":4,\"name\":\"extra\",\"title\":\"Extra\",\"color\":\"#755000\",\"urls\":{\"4\":\"" + image + "4\"}}],\"users\":{\"3\":[300],\"4\":[400]}}");
+                Answer leaving = u -> { rows.set(false); return new Object[]{200, "png"}; };
+                ANSWERS.put(image + "3", leaving);
+                ANSWERS.put(image + "4", leaving);
+                loadBadges(rows);
+                check(calls(image + "3") + calls(image + "4") == 1, "the rest is given up with the rows");
+                check(badgeTitles("300").isEmpty() && badgeTitles("400").isEmpty() && badgeTitles("200").equals(List.of("Bot")),
+                    "a load given up halfway stores nothing");
+                rows.set(true);
+                answer(image + "3", 200, "png");
+                answer(image + "4", 200, "png");
+                loadBadges(rows);
+                check(badgeTitles("300").equals(List.of("FFZ Supporter")) && badgeTitles("400").equals(List.of("Extra")), "the next rows load it at once");
+                check(calls(image + "3") + calls(image + "4") == 2, "without fetching an image twice");
+
+                // An image that never comes: a few tries, then the list is kept like any other.
+                ANSWERS.put(image + "5", u -> new Object[]{404, ""});
+                answer(list, 200, "{\"badges\":[{\"id\":5,\"name\":\"gone\",\"title\":\"Gone\",\"color\":null,\"urls\":{\"4\":\"" + image + "5\"}}],\"users\":{\"5\":[500]}}");
+                advance(60 * 60_000L + 1);
+                for (int i = 0; i < 10; i++) { loadBadges(rows); advance(120_001); }
+                check(calls(image + "5") == 4, "a missing image is tried four times, not every two minutes for good: " + calls(image + "5"));
                 break;
             }
             default: throw new AssertionError(args[0]);
