@@ -13,6 +13,6 @@ public interface Player {
         public abstract void onSeekCompleted(long position);
         public abstract void onStateChanged(State state);
         public abstract void onVideoSizeChanged(int width, int height);
-        public void onAnalyticsEvent(String name, String properties) { }
+        public void onMetadata(String type, java.nio.ByteBuffer data) { }
     }
 }

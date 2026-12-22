@@ -5,6 +5,8 @@
 **Avoid stitched ads** switches to an ad-free feed at up to 360p during a live ad break when Twitch offers one.
 It can start switching as soon as Twitch announces the break in the playlist. On the way back it skips any
 ad segments still listed before the live video.
+In December 2026 Twitch put the same break into that feed too in every break measured signed out, so expect most
+breaks to play. Lurk tries again every 15 seconds during a break.
 If the break plays, **Mute live ads** can mute and cover it until the stream returns.
 With both on, Mute live ads leaves the ad-free feed alone and ends its mute when the feed starts or the stream returns.
 This is kept per channel: one player moving to its ad-free feed leaves a break on another channel's player muted.

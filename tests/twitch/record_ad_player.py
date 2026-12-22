@@ -82,6 +82,9 @@ def main():
             first = segments(http(urls["main"]).decode())
             if not first or first[0]["title"] == "live" or first[0]["length"] < 1.5:
                 continue  # No ads at the start: another channel shows what they look like.
+            cue = next((tag for tag in first[0]["cues"] if "twitch-stitched-ad" in tag), "")
+            if float((re.search(r"DURATION=([\d.]+)", cue) or [0, 0])[1]) < 14:
+                continue  # Too short for the breaks the probe plays.
             break
         except OSError as error:
             print(channel, error)

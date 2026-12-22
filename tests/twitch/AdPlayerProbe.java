@@ -14,7 +14,6 @@ import com.amazonaws.ivs.player.Cue;
 import com.amazonaws.ivs.player.Player;
 import com.amazonaws.ivs.player.PlayerException;
 import com.amazonaws.ivs.player.Quality;
-import com.amazonaws.ivs.player.TextMetadataCue;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -33,6 +32,7 @@ import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
@@ -317,10 +317,34 @@ public final class AdPlayerProbe {
         Object thread = activityThread.getMethod("systemMain").invoke(null);
         Context system = (Context) activityThread.getMethod("getSystemContext").invoke(thread);
         // The shell's own package: the one this process may act as.
-        return new ContextWrapper(system.createPackageContext("com.android.shell", 0)) {
+        Context shell = new ContextWrapper(system.createPackageContext("com.android.shell", 0)) {
             @Override public Context getApplicationContext() { return this; }
             @Override public String getOpPackageName() { return "com.android.shell"; }
+            @Override public android.content.AttributionSource getAttributionSource() {
+                return new android.content.AttributionSource.Builder(android.os.Process.myUid()).setPackageName("com.android.shell").build();
+            }
+            @Override public Object getSystemService(String name) {
+                // Services otherwise name the package of the context they were made with, the system's.
+                Object service = super.getSystemService(name);
+                for (Class<?> type = service == null ? null : service.getClass(); type != null; type = type.getSuperclass()) {
+                    try {
+                        Field field = type.getDeclaredField("mContext");
+                        field.setAccessible(true);
+                        field.set(service, this);
+                    } catch (ReflectiveOperationException | RuntimeException none) { /* It keeps none. */ }
+                }
+                return service;
+            }
         };
+        // Audio output asks the process's application who it is.
+        android.app.Application application = new android.app.Application();
+        Method attach = ContextWrapper.class.getDeclaredMethod("attachBaseContext", Context.class);
+        attach.setAccessible(true);
+        attach.invoke(application, shell);
+        Field initial = activityThread.getDeclaredField("mInitialApplication");
+        initial.setAccessible(true);
+        initial.set(thread, application);
+        return shell;
     }
 
     private static void settings(Context context) throws Exception {
@@ -353,10 +377,13 @@ public final class AdPlayerProbe {
         volatile int frames;
         volatile long lastFrame;
 
-        @Override public void onCue(Cue cue) {
-            if (!(cue instanceof TextMetadataCue)) return;
+        @Override public void onCue(Cue cue) { }
+
+        /** What Twitch's native player listens to. */
+        @Override public void onMetadata(String kind, ByteBuffer data) {
+            if (!kind.equals("text/json")) return;
             try {
-                JSONObject json = new JSONObject(((TextMetadataCue) cue).text);
+                JSONObject json = new JSONObject(StandardCharsets.UTF_8.decode(data).toString());
                 String type = json.optString("CLASS");
                 if (type.equals("twitch-stitched-ad")) {
                     adMode = true;
@@ -450,6 +477,7 @@ public final class AdPlayerProbe {
             Object session = Class.forName(IVS + "SessionConfig").getConstructor().newInstance();
             call(session, "setLiveCatchUpSpeedUpEnabled", true);
             call(session, "setSuppressSegmentMetadataCue", false);
+            call(session, "setSendTwitchEvents", true);
             Object builder = Class.forName(IVS + "MediaPlayer$Builder").getConstructor(Context.class).newInstance(app);
             call(builder, "sessionConfig", session);
             player[0] = call(builder, "build");
