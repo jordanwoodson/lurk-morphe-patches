@@ -306,6 +306,35 @@ public final class TwitchPlayer {
         return skipSeconds() > 0 ? drawable("lurk_seek_forward", original) : original;
     }
 
+    /** Injection point: a label of the media notification or session, read as Twitch reads it. */
+    public static String seekLabel(Resources resources, int id) {
+        String label = seekLabel(resources, id, skipSeconds());
+        return label != null ? label : resources.getString(id);
+    }
+
+    /** Injection point: the spoken label of a button of the vertical VOD controls, after Twitch read it. */
+    public static String seekLabel(String original, int id) {
+        int seconds = skipSeconds();
+        if (seconds <= 0) return original;
+        String label = seekLabel(application().getResources(), id, seconds);
+        return label != null ? label : original;
+    }
+
+    /** What to call Twitch's 10 second rewind or 30 second forward with another interval; null for any other text. */
+    private static String seekLabel(Resources resources, int id, int seconds) {
+        if (seconds <= 0) return null;
+        try {
+            switch (resources.getResourceEntryName(id)) {
+                case "rewind_10_vod_talkback": return Strings.format("Rewind %d seconds", seconds);
+                case "forward_30_vod_talkback": return Strings.format("Forward %d seconds", seconds);
+                default: return null;
+            }
+        } catch (RuntimeException e) {
+            Logger.d("seek labels: " + e);
+            return null;
+        }
+    }
+
     /** Injection point: the classic VOD overlay's rewind button, once it is found. */
     public static void bindSeekBack(ImageView button) {
         bindSeek(button, "lurk_seek_back", false);

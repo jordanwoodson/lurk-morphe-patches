@@ -295,6 +295,7 @@ TwitchPlayer.seekBackMillis
 TwitchPlayer.seekForward
 TwitchPlayer.seekForwardIcon
 TwitchPlayer.seekForwardMillis
+TwitchPlayer.seekLabel
 TwitchPlayer.seekSeconds
 TwitchPlayer.swipeIntercept
 TwitchPlayer.swipeTouch
