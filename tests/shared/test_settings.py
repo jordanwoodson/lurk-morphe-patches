@@ -237,7 +237,7 @@ ANDROID = {
             StringBuilder out=new StringBuilder();
             for(Registry.Entry e:((Registry)r).entries){
               out.append(String.join("\\u001f",e.key,e.type,e.title,e.summary,e.section,String.valueOf(e.parent),
-                e.defaultValue,String.valueOf(e.restart),String.valueOf(e.keepWhenPaused),
+                e.defaultValue,String.valueOf(e.restart),String.valueOf(e.keepWhenPaused),String.valueOf(e.check),
                 String.join("\\u001e",e.choiceLabels),String.join("\\u001e",e.choiceValues)));
               out.append('\\n');}
             return out.toString();}
@@ -301,6 +301,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import io.github.jordanwoodson.extension.shared.ChatFilter;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.StreamFilter;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Access;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -365,6 +366,8 @@ public class SettingsProbe {
       case "nocontext":nocontext(read(a[1]));break;
       case "empty":Access.context(new Context());empty(a.length>1?read(a[1]):null);break;
       case "chatfilter":Access.context(new Context());chatFilter();break;
+      case "streamfilter":Access.context(new Context());streamFilter();break;
+      case "refusedtext":Access.context(new Context());refusedText();break;
       case "logger":logger();break;
       case "pause":Access.context(new Context());pause(read(a[1]));break;
       case "crash":crash();break;
@@ -529,11 +532,58 @@ public class SettingsProbe {
     int[] attempts={0};
     android.os.Vibrator vibrator=new android.os.Vibrator(){
       @Override public boolean hasVibrator(){return true;}
-      @Override public void vibrate(android.os.VibrationEffect e){attempts[0]++;throw new SecurityException("Requires VIBRATE permission");}};
+      @Override public void vibrate(android.os.VibrationEffect e){attempts[0]++;throw new SecurityException("Requires VIBRATE permission");}
+      @Override public void vibrate(long d){attempts[0]+=100;}};
     android.os.VibratorManager manager=new android.os.VibratorManager(){@Override public android.os.Vibrator getDefaultVibrator(){return vibrator;}};
     Context.services=type->type==android.os.VibratorManager.class?manager:null;
     ChatFilter.vibrate(new Context(),"message-1");
     check(attempts[0]==1,"vibrate was not attempted");
+    // Android 7 (Kick) has no VibrationEffect class: the plain call, and nothing that needs it.
+    int sdk=android.os.Build.VERSION.SDK_INT;
+    android.os.Build.VERSION.SDK_INT=25;
+    Context.services=type->type==android.os.Vibrator.class?vibrator:null;
+    android.os.SystemClock.now+=60_000;
+    ChatFilter.vibrate(new Context(),"message-2");
+    android.os.Build.VERSION.SDK_INT=sdk;
+    check(attempts[0]==101,"Android 7 didn't get the plain vibration: "+attempts[0]);
+  }
+
+  /** The check of a text setting, as the patch names it in the registry. */
+  public static String onlyHttps(String text){return text.isEmpty()||text.startsWith("https://")?null:"Use https://";}
+
+  /** Import leaves out a text its dialog would refuse, instead of reporting a change that does nothing. */
+  @SuppressWarnings("unchecked")
+  static void refusedText()throws Exception{
+    install("{\"name\":\"Lurk\",\"version\":\"1\",\"app\":\"Test\",\"settings\":["
+      +entry("lurk_url","text","",null).replace("\"restart\":false","\"restart\":false,\"check\":\"SettingsProbe#onlyHttps\"")+"]}");
+    String file="{\"lurk\":1,\"app\":\"Test\",\"settings\":{\"lurk_url\":\"%s\"}}";
+    Object[] bad=(Object[])Access.plan(String.format(file,"ftp://proxy"));
+    check(((Map<String,String>)bad[1]).isEmpty()&&((List<String>)bad[4]).size()==1,"a refused text is imported");
+    Object[] good=(Object[])Access.plan(String.format(file,"https://proxy"));
+    check(((Map<String,String>)good[1]).size()==1&&((List<String>)good[4]).isEmpty(),"an accepted text is left out");
+  }
+
+  /** Hide streams: nothing while off or empty; channels by either name, whole categories, words in titles and tags. */
+  static void streamFilter()throws Exception{
+    install("{\"name\":\"Lurk\",\"version\":\"1\",\"app\":\"Test\",\"settings\":["+String.join(",",
+      entry("stream_filter","switch","false",null),entry("stream_blocked_channels","text","","stream_filter"),
+      entry("stream_blocked_categories","text","","stream_filter"),entry("stream_blocked_words","text","","stream_filter"))+"]}");
+    Preferences p=prefs();
+    p.edit().putString("stream_blocked_channels","@Some_Channel, Other Name").putString("stream_blocked_categories","Slots & Casino")
+      .putString("stream_blocked_words","giveaway, 24/7").apply();
+    check(!StreamFilter.active()&&!StreamFilter.hides("some_channel",null,null,null,null),"hides while the switch is off");
+    p.edit().putBoolean("stream_filter",true).apply();
+    check(StreamFilter.active(),"not active with the switch on");
+    check(StreamFilter.hides("some_channel",null,null,null,null),"login with @ and capitals");
+    check(StreamFilter.hides("x","OTHER NAME",null,null,null),"shown name");
+    check(!StreamFilter.hides("some_channel2","Some","Slots",null,null),"part of a name or category");
+    check(StreamFilter.hides("x","X","slots & casino",null,null),"category");
+    check(StreamFilter.hides("x","X",null,"Big GIVEAWAY tonight",null),"word in the title");
+    check(!StreamFilter.hides("x","X",null,"giveaways",null),"part of a word in the title");
+    check(StreamFilter.hides("x","X",null,null,Arrays.asList(null,"English","24/7")),"word in a tag");
+    check(!StreamFilter.hides(null,null,null,null,null),"nothing known about the item");
+    p.edit().putString("stream_blocked_channels","").putString("stream_blocked_categories"," , ").putString("stream_blocked_words","").apply();
+    check(!StreamFilter.active()&&!StreamFilter.hides("some_channel","","","",null),"empty lists still hide");
   }
 
   /** Logger.d follows the Debug logging switch; i, w and blocked always write; reading the switch can't recurse. */
@@ -1335,13 +1385,25 @@ def compare_dump(app, root, dump):
         expected.append('\x1f'.join([
             entry['key'], entry['type'], entry['title'], entry['summary'], entry['section'],
             'null' if entry['parent'] is None else entry['parent'],
-            entry['default'], str(entry['restart']).lower(), str(entry.get('keep', False)).lower(),
+            entry['default'], str(entry['restart']).lower(), str(entry.get('keep', False)).lower(), entry.get('check', 'null'),
             '\x1e'.join(label for label, _ in choices),
             '\x1e'.join(value for _, value in choices)]))
     actual = [line for line in lines[1:] if line]
     for want, got in zip(expected, actual):
         assert want == got, f'{app}: Java read\n  {got!r}\nPython read\n  {want!r}'
     assert len(expected) == len(actual), f'{app}: Java read {len(actual)} entries, the JSON has {len(expected)}'
+
+
+def compare_checks(app, root):
+    """Every text setting's check names a method the extension has. A wrong name is silent: it accepts any text."""
+    for entry in root['settings']:
+        if 'check' not in entry:
+            continue
+        name, _, method = entry['check'].partition('#')
+        source = HERE.parents[1] / 'extensions/shared/src/main/java' / (name.replace('.', '/') + '.java')
+        assert source.is_file(), f'{app} {entry["key"]}: no class {name}'
+        assert re.search(rf'public static String {method}\(String \w+\)', source.read_text(encoding='utf-8')), \
+            f'{app} {entry["key"]}: {name} has no public static String {method}(String)'
 
 
 def icon_selected(apk):
@@ -1410,14 +1472,15 @@ def main(argv):
                     written = packed
                 (assets / 'lurk' / f'strings-{tag}.json').write_text(written, encoding='utf-8')
             scenarios += [f'strings|{fixture}|{assets}', f'stringspaused|{fixture}|{assets}']
-        scenarios += ['empty', 'chatfilter', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
+        scenarios += ['empty', 'chatfilter', 'streamfilter', 'refusedtext', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
                       'autopause|auto', 'autopause|manual', 'autopause|settings']
         run('SettingsProbe', ['settings/Settings.java', 'settings/Registry.java', 'settings/ResumedActivityTracker.java',
                               'settings/Backup.java', 'settings/Report.java', 'settings/AppIcon.java', 'Logger.java',
-                              'Strings.java', 'ChatFilter.java', 'SleepTimer.java'],
+                              'Strings.java', 'ChatFilter.java', 'StreamFilter.java', 'SleepTimer.java'],
             PROBE, scenarios, extra=JSON_DOUBLE | ANDROID)
         for app, root in roots.items():
             compare_dump(app, root, Path(scratch) / f'{app}.dump')
+            compare_checks(app, root)
             print(f'PASS {app}: {len(root["settings"])} settings, layout and Java/Python reading agree')
 
 
