@@ -22,7 +22,6 @@ internal val TWITCH = LurkApp(
     // Twitch's content providers start before Application.onCreate and may have started the settings already.
     settingsInit = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchPrivacy;->initSettingsOnce(Landroid/content/Context;)V",
     reactNative = ReactNative(TWITCH_BUNDLE, TwitchBundleLoaderFingerprint),
-    // Twitch requires Android 12L, so every supported device understands adaptive vector icons.
     icon = RecoloredFigure("#9146FF"),
     // Android refuses a second install whose provider authority is already used by the original app.
     cloneRules = listOf(AmazonSignIn),
@@ -38,7 +37,6 @@ internal val KICK = LurkApp(
     matcher = { fingerprint, what -> fingerprint.kickMatch(what) },
     applicationClass = "Lcom/kick/mobile/MainApplication;",
     reactNative = ReactNative(KICK_BUNDLE, KickBundleLoaderFingerprint),
-    // Kick requires Android 10, so every supported device understands adaptive vector icons.
     icon = RecoloredFigure("#53FC18"),
     trackingPermissions = setOf(
         "com.google.android.gms.permission.AD_ID",
