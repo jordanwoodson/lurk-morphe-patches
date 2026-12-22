@@ -248,13 +248,13 @@ public final class ChatStyleArtProbe {
         settings.put("chat_keywords", false);
         check(verdict(line("viewer", "buy spam now", "k11", false, "Chat")) == 0, "Off must leave every line alone");
 
-        Method live = Class.forName(KEYWORDS).getMethod("onLiveMessage", String.class, Object.class, List.class);
+        Method live = Class.forName(KEYWORDS).getMethod("onLiveMessage", String.class, Object.class, List.class, List.class);
         settings.put("chat_keywords", true);
-        check((boolean) live.invoke(null, "l1", sender("viewer"), tokens("hello")), "Blocked user must be dropped live");
-        check((boolean) live.invoke(null, "l2", sender("someone"), tokens("so much spam")), "Blocked word must be dropped live");
-        check(!(boolean) live.invoke(null, "l3", sender("someone"), tokens("hello")), "Others must reach the chat list");
+        check((boolean) live.invoke(null, "l1", sender("viewer"), tokens("hello"), null), "Blocked user must be dropped live");
+        check((boolean) live.invoke(null, "l2", sender("someone"), tokens("so much spam"), null), "Blocked word must be dropped live");
+        check(!(boolean) live.invoke(null, "l3", sender("someone"), tokens("hello"), null), "Others must reach the chat list");
         settings.put("chat_keywords", false);
-        check(!(boolean) live.invoke(null, "l4", sender("viewer"), tokens("spam")), "Off must drop nothing");
+        check(!(boolean) live.invoke(null, "l4", sender("viewer"), tokens("spam"), null), "Off must drop nothing");
     }
 
     /** The row color the line's mark asks for (0: the default highlight). */
