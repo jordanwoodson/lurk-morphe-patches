@@ -49,6 +49,13 @@ not a pick. Live streams and clips stay at 1x. Checked signed out in the native 
 1.25x, 1.5x and 1.75x, also after a restart. The React Native theatre has its own speed for rewound live streams, which
 they leave alone.
 
+**Audio interruptions** sets what Twitch does when another app plays sound: pause as Twitch does, play on during short
+sounds such as a navigation voice, or play on always. A call always pauses, also when another app took the sound
+before it (on Android 12 and later), and Twitch's own players still take the sound from each other. When Android asks
+Twitch to be quieter for a moment, Twitch still turns itself down. Checked signed out in the native player with
+another app taking the sound for a while and for good, and with a call on the emulator. The React Native player's own
+listener is run by `bin/test-twitch-playback`; nobody has seen it on a screen, since that player needs an account.
+
 **Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
 on channels you already follow) and the notification bell out of the stream info under the player and out of
 chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell

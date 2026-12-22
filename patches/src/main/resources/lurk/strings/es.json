@@ -528,6 +528,8 @@
     "Shows the navigation rail in portrait. Signed in, Twitch also opens the Following sidebar.": "Muestra el riel de navegación en vertical. Con sesión iniciada, Twitch también abre la barra lateral de Siguiendo.",
     "Audio button in picture-in-picture": "Botón de audio en pantalla en pantalla",
     "Adds a button to the native player's picture-in-picture window that closes it and keeps the audio playing.": "Agrega a la ventana de pantalla en pantalla del reproductor nativo un botón que la cierra y deja el audio reproduciéndose.",
+    "What Twitch does when another app plays sound. Calls always pause.": "Qué hace Twitch cuando otra app reproduce sonido. Las llamadas siempre pausan.",
+    "Pause (Twitch's default)": "Pausar (predeterminado de Twitch)",
     "Avoid stitched ads": "Evitar anuncios insertados",
     "Plays an ad-free feed at up to 360p during live breaks when available. Applies to newly opened streams using Twitch's own playlists.": "Reproduce una versión del stream sin anuncios, de hasta 360p, durante las pausas publicitarias en vivo cuando está disponible. Se aplica a los streams recién abiertos que usan las listas de reproducción propias de Twitch.",
     "Default for Twitch's \"Continue Playing Audio in the Background\" until you pick one in Twitch's settings.": "Valor predeterminado de “Continuar reproduciendo audio en segundo plano” de Twitch hasta que elijas uno en la configuración de Twitch.",

@@ -135,6 +135,25 @@ internal object TheatreConfigurationFingerprint : Fingerprint(
     strings = listOf("PlayerConfiguration(quality=", ", playbackRate=", ", isCcEnabled="),
 )
 
+// What holds the audio focus for every native player: its one request is made in its constructor.
+internal object NativeAudioFocusFingerprint : Fingerprint(
+    name = "<init>", returnType = "V", parameters = listOf("Landroid/media/AudioManager;"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/media/AudioFocusRequest\$Builder;", name = "setWillPauseWhenDucked"),
+        methodCall(definingClass = "Landroid/media/AudioFocusRequest\$Builder;", name = "setOnAudioFocusChangeListener"),
+    ),
+)
+
+// The React Native player's audio focus listener (the class keeps its name).
+internal object ReactAudioFocusFingerprint : Fingerprint(
+    definingClass = "Lcom/twitchrn/player/audiofocus/AudioFocusChangeListener;", name = "onAudioFocusChange",
+    returnType = "V", parameters = listOf("I"),
+)
+
+internal object AudioFocusRequestFingerprint : Fingerprint(
+    filters = listOf(methodCall(definingClass = "Landroid/media/AudioManager;", name = "requestAudioFocus")),
+)
+
 // The vertical VOD theatre's Compose skip buttons: 10 and 30 seconds with their talkback and icon.
 internal object VerticalVodSeekFingerprint : Fingerprint(
     returnType = "V",

@@ -353,6 +353,11 @@ TwitchDoubleTap.total
 TwitchSpeed.onSpeed
 TwitchSpeed.startSpeed
 
+# if audio_focus
+# Audio interruptions: both players' audio focus listeners, and every request for the focus in Twitch.
+TwitchAudioFocus.ignores
+TwitchAudioFocus.request
+
 # if hide_home_tabs
 # Hide Home's tab row: native Home showing its tabs. React Native Home's row is an edit of the bundle.
 TwitchHome.showTabs
