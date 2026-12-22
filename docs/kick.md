@@ -41,6 +41,11 @@ streams play at 1x, also while rewound: any faster and they run into the live ed
 **Hold for 2x speed** and **Refresh stream** are the same long press on the video. While a video or clip plays the hold
 speeds it up; on a live stream, or while a video is paused, it refreshes.
 
+**Audio interruptions** decides which losses of Android's audio focus reach Kick's player, which pauses on every one
+and doesn't resume by itself. After an ignored loss Android reports no further one until the next play, not even for a
+call, so Lurk looks for a call once a second until then. It was checked on the emulator with another program taking the
+focus, for a moment and for good, and with a simulated incoming call.
+
 ## Navigation
 
 **Fix Back on Home** lets Android leave Kick when you press Back on Home. If you open Search from Home,

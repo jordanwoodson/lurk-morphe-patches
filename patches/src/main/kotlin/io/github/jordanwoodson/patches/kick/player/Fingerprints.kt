@@ -71,6 +71,15 @@ internal object SetPlaybackRateFingerprint : Fingerprint(
 )
 
 /**
+ * The player's audio focus listener. Kick asks Android for the focus itself instead of leaving it to Media3: another
+ * app taking it pauses the player here.
+ */
+internal object AudioFocusChangeFingerprint : Fingerprint(
+    definingClass = "$PLAYER_V3/managers/AudioFocusManager;", name = "onAudioFocusChange", returnType = "V",
+    parameters = listOf("I"),
+)
+
+/**
  * React Native's `player.availableVideoTracks`, which Kick's player store reads to work out a starting ceiling, and
  * its picker to draw its list.
  */

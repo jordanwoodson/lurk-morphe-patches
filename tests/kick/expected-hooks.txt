@@ -95,3 +95,6 @@ KickSystemBars.navigationBar
 KickSpeed.onLoad
 KickSpeed.onPlaybackState
 KickSpeed.onPicked
+
+# Audio interruptions
+KickPlayer.ignoreFocusLoss
