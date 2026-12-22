@@ -146,6 +146,7 @@
     "Favorites are full (%d): long-press one to remove it": "Favoritos está lleno (%d): mantén presionado uno para quitarlo",
     "Added %s to Favorites": "Se agregó %s a Favoritos",
     "Removed %s from Favorites": "Se quitó %s de Favoritos",
+    "2x speed": "Velocidad 2x",
     "Latency behind live. Tap to jump to live.": "Latencia respecto del vivo. Toca para saltar al vivo.",
     "Jumping to live": "Saltando al vivo",
     "Audio only": "Solo audio",

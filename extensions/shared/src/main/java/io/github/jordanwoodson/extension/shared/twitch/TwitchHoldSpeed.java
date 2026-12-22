@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -229,7 +230,7 @@ public final class TwitchHoldSpeed {
                 cancel.recycle();
             }
             video.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            TwitchPlayer.showIndicator(activity.getWindow(), video, "2x speed",
+            TwitchPlayer.showIndicator(activity.getWindow(), video, Strings.t("2x speed"),
                     TwitchPlayer.rectIn(activity.getWindow().getDecorView(), video));
         } catch (Throwable t) {
             reset();
