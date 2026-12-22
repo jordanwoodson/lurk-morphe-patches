@@ -27,7 +27,17 @@ final class SettingsDialog extends Dialog implements SettingsScreen.Host {
     /** Shows the screen over {@code activity}, once: a second tap while it is open does nothing. */
     static void show(Activity activity) {
         SettingsDialog current = showing.get();
-        if (current != null && current.isShowing()) return;
+        if (current != null && current.isShowing()) {
+            Activity owner = current.getOwnerActivity();
+            if (owner != null && !owner.isFinishing() && !owner.isDestroyed()) return;
+            // Its activity was made again under it (dark mode, language): the window is gone, the dialog
+            // object still says it is showing.
+            try {
+                current.dismiss();
+            } catch (RuntimeException e) {
+                Logger.d("settings: the old dialog's window was already gone");
+            }
+        }
         try {
             SettingsDialog dialog = new SettingsDialog(activity);
             dialog.show();
@@ -47,6 +57,12 @@ final class SettingsDialog extends Dialog implements SettingsScreen.Host {
         Window window = getWindow();
         if (window != null) window.setLayout(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         screen.attached();
+    }
+
+    @Override
+    protected void onStop() {
+        screen.detached();
+        super.onStop();
     }
 
     @Override

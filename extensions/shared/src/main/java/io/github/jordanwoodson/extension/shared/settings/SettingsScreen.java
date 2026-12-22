@@ -19,6 +19,8 @@ import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -58,6 +60,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Executor;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
@@ -80,6 +83,9 @@ final class SettingsScreen {
     private static final String STATE_EDITING = "editing";
     private static final String STATE_DRAFT = "draft";
     private static final String STATE_CURSOR = "cursor";
+    /** The first visible line of the list and how far it is scrolled past the top. */
+    private static final String STATE_POSITION = "position";
+    private static final String STATE_OFFSET = "offset";
 
     /** The window the screen is shown in. */
     interface Host {
@@ -97,6 +103,8 @@ final class SettingsScreen {
         /** Android 13+: where back callbacks are registered. */
         android.window.OnBackInvokedDispatcher backDispatcher();
     }
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private final Context context;
     private final Host host;
@@ -126,6 +134,10 @@ final class SettingsScreen {
     private EditText editingField;
     private AlertDialog editingDialog;
     private Bundle restored;
+    /** The host is gone: what a file read or write still brings has nowhere to be shown. */
+    private boolean gone;
+    /** Runs what reads or writes the picked file: a cloud provider can take its time. The tests run it in place. */
+    static Executor background = task -> new Thread(task, "lurk-settings-file").start();
 
     /** One line of the list. */
     private static final class Row {
@@ -223,6 +235,9 @@ final class SettingsScreen {
         if (!query.isEmpty()) search.setText(query);
         root.requestFocus();
         rebuild();
+        if (restored != null && restored.containsKey(STATE_POSITION)) {
+            list.setSelectionFromTop(restored.getInt(STATE_POSITION), restored.getInt(STATE_OFFSET));
+        }
         reopen();
     }
 
@@ -235,9 +250,17 @@ final class SettingsScreen {
         return query;
     }
 
-    /** What the next screen needs to carry on where this one is: the search and an open dialog with its draft. */
+    /**
+     * What the next screen needs to carry on where this one is: the search, the place in the list, and an open
+     * dialog with its draft.
+     */
     void save(Bundle state) {
         state.putString(STATE_QUERY, query);
+        View first = list.getChildAt(0);
+        if (first != null) {
+            state.putInt(STATE_POSITION, list.getFirstVisiblePosition());
+            state.putInt(STATE_OFFSET, first.getTop() - list.getPaddingTop());
+        }
         if (editing == null) return;
         state.putString(STATE_EDITING, editing.key);
         if (editingField != null) {
@@ -253,6 +276,7 @@ final class SettingsScreen {
 
     /** The host is going away: an open dialog goes with it, without counting as closed by the person. */
     void detached() {
+        gone = true;
         AlertDialog open = editingDialog;
         if (open == null) return;
         editingDialog = null;
@@ -1213,18 +1237,33 @@ final class SettingsScreen {
     }
 
     private void writeExport(Uri uri) {
-        try (OutputStream output = context.getContentResolver().openOutputStream(uri, "wt")) {
-            if (output == null) throw new IllegalStateException("no output stream");
-            output.write(Backup.export(registry, Settings.values(), context.getPackageName()).getBytes(StandardCharsets.UTF_8));
-            toast(Strings.t("Settings saved."));
-        } catch (Exception e) {
-            Logger.w("settings: export failed: " + e.getClass().getSimpleName());
-            toast(Strings.t("Couldn't save the settings."));
-        }
+        background.execute(() -> {
+            boolean saved = false;
+            try (OutputStream output = context.getContentResolver().openOutputStream(uri, "wt")) {
+                if (output == null) throw new IllegalStateException("no output stream");
+                output.write(Backup.export(registry, Settings.values(), context.getPackageName()).getBytes(StandardCharsets.UTF_8));
+                saved = true;
+            } catch (Exception e) {
+                Logger.w("settings: export failed: " + e.getClass().getSimpleName());
+            }
+            String result = saved ? Strings.t("Settings saved.") : Strings.t("Couldn't save the settings.");
+            // Also when the screen is gone by now: the person still wants to know.
+            MAIN.post(() -> toast(result));
+        });
     }
 
     private void readImport(Uri uri) {
-        String text;
+        background.execute(() -> {
+            String text = readFile(uri);
+            MAIN.post(() -> {
+                if (text == null) toast(Strings.t("Couldn't read that file."));
+                else if (!gone) applyImport(text);
+            });
+        });
+    }
+
+    /** The picked file's text, or null when it can't be read or is too large for a settings file. */
+    private String readFile(Uri uri) {
         try (InputStream input = context.getContentResolver().openInputStream(uri)) {
             if (input == null) throw new IllegalStateException("no input stream");
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -1233,20 +1272,19 @@ final class SettingsScreen {
                 if (bytes.size() + n > MAX_IMPORT_BYTES) throw new IllegalStateException("file too large");
                 bytes.write(buffer, 0, n);
             }
-            text = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             Logger.w("settings: import failed: " + e.getClass().getSimpleName());
-            toast(Strings.t("Couldn't read that file."));
-            return;
+            return null;
         }
-        applyImport(text);
     }
 
     private void applyImport(String text) {
         Backup.Plan plan;
         try {
             plan = Backup.plan(text, registry, Settings.values());
-        } catch (Exception e) {
+        } catch (Exception | StackOverflowError e) {
+            // The error is a file of thousands of nested brackets, which org.json reads recursively.
             show(dialog().setTitle(Strings.format("Not a %s settings file", registry.name))
                     .setMessage(Strings.t("Pick a file made with Export settings."))
                     .setPositiveButton(Strings.t("OK"), null));
