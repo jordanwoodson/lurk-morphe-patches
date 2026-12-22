@@ -154,6 +154,12 @@ STUBS = {
         public static void d(String s){} public static void i(String s){} public static void w(String s){}
         public static void w(String s,Throwable t){} public static void blocked(String s){} public static void refresh(){}
         public static boolean debug(){return false;} }''',
+    # Lets failures through: a test is where they have to show. tests/twitch/test_guarded.py runs the production class.
+    PACKAGE + 'Guarded.java': '''package io.github.jordanwoodson.extension.shared; public class Guarded {
+        public static void run(String what,Runnable action){action.run();}
+        public static Runnable task(String what,Runnable action){return action;}
+        public static android.os.Handler handler(String what){return new android.os.Handler(android.os.Looper.getMainLooper());}
+        public static void failed(String what,Throwable failure){throw new AssertionError(what,failure);} }''',
     # English only: tests/shared/test_settings.py runs the production Strings with a translation.
     PACKAGE + 'Strings.java': '''package io.github.jordanwoodson.extension.shared; public class Strings {
         public static final String KEY="language",SYSTEM="system";

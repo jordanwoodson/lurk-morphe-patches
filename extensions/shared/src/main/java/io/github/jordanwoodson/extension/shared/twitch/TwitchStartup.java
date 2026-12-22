@@ -4,13 +4,13 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.Looper;
 
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -47,7 +47,7 @@ public final class TwitchStartup {
     /** Injection point: the start screen's onCreate. {@code route} is its routing method's name. */
     public static void watchStart(Activity activity, String route) {
         if (!Settings.isEnabled(KEY)) return;
-        Handler main = new Handler(Looper.getMainLooper());
+        Handler main = Guarded.handler("startup");
         main.postDelayed(() -> {
             if (!waiting(activity)) return;
             if (isBranchLink(activity)) main.postDelayed(() -> route(activity, route), BRANCH_LINK_MS - FALLBACK_MS);

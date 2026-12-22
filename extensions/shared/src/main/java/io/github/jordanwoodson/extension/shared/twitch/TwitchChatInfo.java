@@ -21,7 +21,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -44,6 +43,7 @@ import java.nio.ByteBuffer;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -458,7 +458,7 @@ public final class TwitchChatInfo {
         copy.setBackground(pressable(colors.pressed));
         copy.setClickable(true);
         copy.setOnClickListener(view -> {
-            copyName(activity, info.name);
+            Guarded.run("chat info: copy", () -> copyName(activity, info.name));
             dialog.dismiss();
         });
         sheet.addView(copy, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -479,7 +479,7 @@ public final class TwitchChatInfo {
             toggle.setBackground(pressable(colors.pressed));
             toggle.setClickable(true);
             toggle.setOnClickListener(view -> {
-                TwitchEmoteFavorites.toggleUrl(activity, info.name, info.image);
+                Guarded.run("chat info: favorite", () -> TwitchEmoteFavorites.toggleUrl(activity, info.name, info.image));
                 dialog.dismiss();
             });
             sheet.addView(toggle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -566,7 +566,7 @@ public final class TwitchChatInfo {
 
     /** Loads a larger copy of {@code url} in the background into {@code view}, while the sheet is up. */
     private static void load(String url, ImageView view, Dialog dialog) {
-        Handler main = new Handler(Looper.getMainLooper());
+        Handler main = Guarded.handler("chat info");
         Context context = view.getContext();
         TwitchThirdParty.run("chat info image", () -> {
             Drawable drawable = decode(context, bytes(larger(url)));

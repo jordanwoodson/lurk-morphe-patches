@@ -2,7 +2,6 @@ package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
@@ -12,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -367,9 +367,8 @@ public final class TwitchEmoteFavorites {
         Object channel = openChannel;
         Object surface = openSurface;
         if (presenter == null || channel == null || surface == null) return;
-        Looper main = Looper.getMainLooper();
-        if (main == null) return;
-        new Handler(main).post(() -> {
+        if (Looper.getMainLooper() == null) return;
+        Guarded.handler("emote favorites").post(() -> {
             try {
                 reloadPicker(presenter, channel, surface);
             } catch (RuntimeException e) {

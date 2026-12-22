@@ -21,6 +21,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -51,7 +52,7 @@ final class TwitchPronouns {
     };
     private static final ThreadPoolExecutor LOOKUPS = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(MAX_WAITING), runnable -> {
-                Thread thread = new Thread(runnable, "lurk-pronouns");
+                Thread thread = new Thread(Guarded.task("pronouns", runnable), "lurk-pronouns");
                 thread.setDaemon(true);
                 return thread;
             });
