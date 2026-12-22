@@ -213,6 +213,11 @@ public class TwitchSevenTvBadgesProbe {
                 call("ensureSelf", new Class[]{});
                 Thread.sleep(100);
                 check(asked.size() == 2, "looked up once per account");
+                // Turned off while 7TV badges stays on: the badge goes at once, and comes back without a new lookup.
+                Settings.values.put("badges_7tv_self", "false");
+                check(rn("424242").isEmpty() && badgesFor(424242L).size() == 1, "My 7TV badge off: the badge goes without a restart");
+                Settings.values.put("badges_7tv_self", "true");
+                check(rn("424242").size() == 1 && asked.size() == 2, "on again: the badge found before");
                 // No badge chosen: nothing, and no definition request.
                 set("selfUser", 0L); set("selfBadge", null); asked.clear();
                 String none = "{\"id\":\"424242\",\"user\":{\"id\":\"01USER\",\"style\":{\"color\":1}}}";

@@ -183,6 +183,8 @@ public final class TwitchRNChat {
     private static String providerRevision(Object owner) throws Exception {
         Scope scope=OWNERS.get(owner);int enabled=0;
         for(int i=4;i<KEYS.length;i++)if(on(KEYS[i]))enabled|=1<<(i-4);
+        // My 7TV badge only adds to 7TV badges: turning it off has to redraw rows, not to keep the poll going.
+        if(enabled!=0 && on(TwitchSevenTvBadges.KEY_SELF))enabled|=1<<(KEYS.length-4);
         boolean active=enabled!=0 && scope!=null && !scope.rows.isEmpty();
         return new JSONObject().put("active",active).put("token",
             enabled+":"+TwitchEmotes.rnRevision()+":"+TwitchThirdParty.catalogRevision()).toString();

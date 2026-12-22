@@ -169,7 +169,7 @@ final class TwitchSevenTvBadges {
 
     private static TwitchBadges.Badge badgeOf(long userId) {
         String id = USERS.get(userId);
-        if (id == null && userId == selfUser) id = selfBadge;
+        if (id == null && userId == selfUser && Settings.isEnabled(KEY_SELF)) id = selfBadge;
         return id == null ? null : BADGES.get(id);
     }
 
