@@ -41,8 +41,13 @@ internal fun MutableMethod.compileChecked(smali: String): List<BuilderInstructio
     return compiled
 }
 
-internal fun MutableMethod.addInstructions(index: Int, smali: String) =
+/** Labels of [smali]'s own only work at the start of the method; [addInstructionsWithLabels] takes them anywhere. */
+internal fun MutableMethod.addInstructions(index: Int, smali: String) {
+    if (index != 0 && smali.lineSequence().any { it.trim().startsWith(":") }) {
+        throw PatchException("Lurk: labels injected into $definingClass->$name at $index need addInstructionsWithLabels")
+    }
     morpheAddInstructions(index, compileChecked(smali))
+}
 
 internal fun MutableMethod.addInstructions(index: Int, instructions: List<BuilderInstruction>) =
     morpheAddInstructions(index, instructions)
