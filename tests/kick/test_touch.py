@@ -39,6 +39,8 @@ import test_speed  # noqa: E402
 KICK_TOUCH = (Path(__file__).resolve().parents[2] /
               'extensions/shared/src/main/java/io/github/jordanwoodson/extension/shared/kick/KickTouch.java').read_text()
 BRIDGES = {
+    'address': 'return bridge.Bridge.address;',
+    'askForAddress': 'bridge.Bridge.asked = String.valueOf(event);',
     'reload': 'return bridge.Bridge.reload(view);',
     'duration': 'return bridge.Bridge.duration;',
     'position': 'return bridge.Bridge.position;',
@@ -70,9 +72,12 @@ DOUBLES = {
     'bridge/Bridge.java': '''package bridge; public class Bridge {
         public static boolean stream=true; public static int reloads; public static Object duration; public static int position;
         public static double seeked=-1; public static boolean live,playing; public static float speed;
+        public static String address,asked;
         public static boolean reload(Object view){if(stream)reloads++;return stream;}
         public static void seek(Object view,double s){seeked=s;}
-        public static void reset(){stream=true;reloads=0;duration=null;position=0;seeked=-1;live=false;playing=true;speed=1;} }''',
+        public static void reset(){stream=true;reloads=0;duration=null;position=0;seeked=-1;live=false;playing=true;speed=1;address=null;asked=null;} }''',
+    'android/util/Base64.java': '''package android.util; public class Base64 {public static final int URL_SAFE=8;
+        public static byte[] decode(String s,int f){if(f!=URL_SAFE)throw new AssertionError(); return java.util.Base64.getUrlDecoder().decode(s);} }''',
     'android/view/ViewConfiguration.java': '''package android.view; public class ViewConfiguration {
         public static ViewConfiguration get(android.content.Context c){return new ViewConfiguration();}
         public static int getLongPressTimeout(){return 400;}
@@ -191,6 +196,7 @@ public class KickTouchProbe {
   public static void main(String[] a){
     gestures();
     refresh();
+    expiredAddress();
     miniPlayer();
     sheet();
     holdSpeed();
@@ -307,6 +313,30 @@ public class KickTouchProbe {
     check(drag(100,500,0,-360)==5&&activity.window.attributes.screenBrightness>0,"a brightness swipe before shrinking the player");
     player.at(0,0,1600,720); shrink(540,300,0.65f);
     check(drag(650,600,0,-200)==0&&activity.window.attributes.screenBrightness<0,"on the mini player: no swipe, and the brightness goes back");
+  }
+
+  /** An address as Kick's live ones are: a token whose second part ends it [seconds] from now. */
+  static String ending(long seconds){
+    java.util.Base64.Encoder encoder=java.util.Base64.getUrlEncoder().withoutPadding();
+    String claims="{\"aws:channel-arn\":\"arn:x\",\"exp\":"+(System.currentTimeMillis()/1000+seconds)+"}";
+    return "https://x.playback.live-video.net/api/video/v1/y.m3u8?token="+encoder.encodeToString("{}".getBytes())+"."
+        +encoder.encodeToString(claims.getBytes())+".c2ln&keyframeInterval=2";
+  }
+  static void expiredAddress(){
+    Settings.values.clear(); Settings.values.put("refresh_stream","true"); bridge.Bridge.reset(); window();
+    bridge.Bridge.address=ending(400); hold(500,400);
+    check(bridge.Bridge.reloads==1&&bridge.Bridge.asked==null,"an address that is still good is loaded again");
+    window(); bridge.Bridge.address=ending(-60);
+    send(MotionEvent.ACTION_DOWN,500,400); android.os.Handler.advance(500);
+    check(bridge.Bridge.reloads==1&&"{reason=expired}".equals(bridge.Bridge.asked),"for one that has expired Kick is asked: "+bridge.Bridge.asked);
+    check("Refreshing stream".equals(indicator())&&activity.window.cancels==1,"with the same label and cancel");
+    send(MotionEvent.ACTION_UP,500,400);
+    bridge.Bridge.asked=null; bridge.Bridge.address=ending(5); hold(500,400);
+    check(bridge.Bridge.asked!=null,"also for one that is about to");
+    for(String other:new String[]{null,"","https://x/vod.m3u8","https://x/y.m3u8?token=","https://x/y.m3u8?token=a.%%%.b","https://x/y.m3u8?token=e30.e30.e30"}){
+      bridge.Bridge.reset(); bridge.Bridge.address=other; hold(500,400);
+      check(bridge.Bridge.reloads==1&&bridge.Bridge.asked==null,"no end in the address, it is loaded again: "+other);
+    }
   }
 
   /** Kick's settings sheet in landscape: another screen in the same stack, over the player's. */

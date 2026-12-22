@@ -10,6 +10,7 @@ import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -23,6 +24,10 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
@@ -40,8 +45,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * alone: a touch only becomes a swipe once it moves vertically past the touch slop, and then the rest of the app
  * gets a cancel.
  *
- * Refresh stream: a long press on the video (any orientation, the same area) loads the stream again; Kick gets a
- * cancel, so the press doesn't end as a tap on its controls. Kick's mini player, which is the same view scaled down
+ * Refresh stream: a long press on the video (any orientation, the same area) loads the stream again, from a new
+ * address when the one it plays has expired; Kick gets a cancel, so the press doesn't end as a tap on its controls. Kick's mini player, which is the same view scaled down
  * by a parent, keeps its own touches, and so does a sheet of Kick's that is open over the video.
  *
  * Hold for 2x speed: the same long press while a recording plays; the video is fast until the finger lifts (KickSpeed).
@@ -64,6 +69,10 @@ public final class KickTouch {
 
     /** The React Native view that holds Kick's open screens, the topmost last. The patch checks the name. */
     private static final String SCREENS = "com.swmansion.rnscreens.ScreenStack";
+
+    private static final Pattern EXPIRES = Pattern.compile("\"exp\"\\s*:\\s*(\\d{1,12})");
+    /** An address that ends this soon may end before it is loaded. */
+    private static final long EXPIRES_SOON_MS = 15_000;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static int state = IDLE;
@@ -272,6 +281,11 @@ public final class KickTouch {
      * was a stream to load.
      */
     static boolean refresh(View view) {
+        if (expired(address(view))) {
+            askForAddress(view, Collections.singletonMap("reason", "expired"));
+            Logger.i("refresh stream: asked Kick for a new address");
+            return true;
+        }
         Object duration = duration(view);
         int seconds = position(view);
         if (!reload(view)) {
@@ -285,6 +299,36 @@ public final class KickTouch {
         Logger.d("refresh stream: " + (video && seconds > 0 ? "back at " + seconds + " s" : "not seeked")
                 + " (duration " + duration + ")");
         return true;
+    }
+
+    /**
+     * Whether the address of a live stream was only good until now. Kick's hold for ten minutes: the stream plays on,
+     * but loading the address again after that is refused and ends it in an error. The end is in the address, in the
+     * second part of its token, a JSON object in Base64.
+     */
+    static boolean expired(String address) {
+        int token = address == null ? -1 : address.indexOf("token=");
+        if (token < 0) return false;
+        String[] parts = address.substring(token).split("[.&]");
+        if (parts.length < 2) return false;
+        try {
+            Matcher end = EXPIRES.matcher(new String(Base64.decode(parts[1], Base64.URL_SAFE), StandardCharsets.UTF_8));
+            return end.find() && Long.parseLong(end.group(1)) * 1000 < System.currentTimeMillis() + EXPIRES_SOON_MS;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** Bridged at patch time: the address the view's player plays, or null. */
+    private static String address(View view) {
+        return null;
+    }
+
+    /**
+     * Bridged at patch time: the view's player tells Kick's JavaScript that its source has to be loaded again, for
+     * which that fetches a new address and hands it to the player.
+     */
+    private static void askForAddress(View view, Object event) {
     }
 
     /** Bridged at patch time: the view's player loads its committed source again. True when there was one. */
