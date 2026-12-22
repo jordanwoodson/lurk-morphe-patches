@@ -348,6 +348,10 @@ TwitchDoubleTap.ask
 TwitchDoubleTap.gestures
 TwitchDoubleTap.total
 
+# if hide_home_tabs
+# Hide Home's tab row: native Home showing its tabs. React Native Home's row is an edit of the bundle.
+TwitchHome.showTabs
+
 # if hide_follow_button
 # Hide follow and notification buttons: the constructors of the stream info bar's and chat header's button states.
 TwitchChannelButtons.visible

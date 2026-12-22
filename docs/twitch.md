@@ -59,6 +59,11 @@ the emulator: five presses on two live channels (two in a row without restarting
 Not checked in the React Native theatre, which needs an account and has a picture-in-picture window of its own
 without the button.
 
+**Hide Home's tab row** leaves out the Following, Live and Clips tabs at the top of Home, always or only when one tab
+is left. Swiping sideways still changes the page. Native Home (tablets and the inner display of a foldable) already
+hides the row of a single tab, so there only Always changes something. In React Native Home one tab is left when
+**Hide Clips** and **Hide Live tab** are both on. The Stories button keeps its place. Checked signed out in both.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.

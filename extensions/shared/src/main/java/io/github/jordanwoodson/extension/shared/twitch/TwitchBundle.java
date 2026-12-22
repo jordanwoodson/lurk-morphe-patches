@@ -52,7 +52,7 @@ public final class TwitchBundle {
             for (int i = 0; i < edits.length(); i++) {
                 JSONObject edit = edits.getJSONObject(i);
                 String key = edit.getString("key");
-                if (!snapshot.containsKey(key)) snapshot.put(key, Settings.isEnabled(key));
+                if (!snapshot.containsKey(key)) snapshot.put(key, selected(key));
                 if (snapshot.get(key) != edit.getBoolean("default")) defaults = false;
             }
             JSONObject append = manifest.optJSONObject("append");
@@ -159,6 +159,11 @@ public final class TwitchBundle {
                             + "stays, report a problem below."));
             return null;
         }
+    }
+
+    /** Whether the edits of {@code key} apply: its switch is on, or, for Home's tab row, the choice says so. */
+    private static boolean selected(String key) {
+        return TwitchHome.TAB_ROW.equals(key) ? TwitchHome.withoutTabRow() : Settings.isEnabled(key);
     }
 
     /**

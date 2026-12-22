@@ -152,6 +152,7 @@
       "destinationOrdinal",
       "disableTracking context: ",
       "discovery-feed",
+      "discoveryFeedHomePagerAdapter",
       "firebase_crashlytics_collection_enabled",
       "followStatusDisposable",
       "gifs",

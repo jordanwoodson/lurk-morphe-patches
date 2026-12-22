@@ -13,6 +13,12 @@ internal object FollowingSectionsFingerprint : Fingerprint(
     strings = listOf("Unsupported section in Following page "),
 )
 
+// Native Home's presenter binding its pager and tabs, in the lambda that handles all of its view events.
+internal object HomeTabRowFingerprint : Fingerprint(
+    name = "invoke", returnType = "Ljava/lang/Object;", parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("discoveryFeedHomePagerAdapter"),
+)
+
 internal object ResumeWatchingSectionFingerprint : Fingerprint(
     name = "toString", returnType = "Ljava/lang/String;", parameters = emptyList(),
     strings = listOf("ResumeWatching(vods="),
