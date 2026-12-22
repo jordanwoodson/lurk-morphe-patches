@@ -4,9 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
-import android.media.AudioManager;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -21,13 +18,12 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
  * Kick's native player (kick-player-v3, on Media3 ExoPlayer): background audio, automatic picture-in-picture, normal
- * latency, audio interruptions, the sleep timer, the mobile-data quality ceiling and Fill screen. Each hook returns
- * Kick's own value, or does nothing, while its setting is off. The bridges are filled in at patch time with calls into
- * Kick's player classes; Media3's own classes keep their names in Kick, and are read here through them.
+ * latency, the sleep timer, the mobile-data quality ceiling and Fill screen. Each hook returns Kick's own value, or does
+ * nothing, while its setting is off. The bridges are filled in at patch time with calls into Kick's player classes;
+ * Media3's own classes keep their names in Kick, and are read here through them.
  */
 @SuppressWarnings("unused")
 public final class KickPlayer {
-    private static final String AUDIO_FOCUS = "audio_focus";
     private static final String BACKGROUND_AUDIO = "background_audio";
     private static final String FILL_SCREEN = "fill_screen";
     private static final String NO_AUTO_PIP = "no_auto_pip";
@@ -49,14 +45,6 @@ public final class KickPlayer {
         WeakReference<Object> player;
         long at;
     }
-
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final long CALL_CHECK_MS = 1000;
-    private static final Runnable CALL_CHECK = KickPlayer::checkForCall;
-    /** Kick's audio focus manager, once it lost the focus and played on. */
-    private static WeakReference<AudioManager.OnAudioFocusChangeListener> focusManager = new WeakReference<>(null);
-    /** How long nothing has played since, in milliseconds. */
-    private static long silence;
 
     /** Media3's C.TRACK_TYPE_VIDEO. */
     private static final int TRACK_TYPE_VIDEO = 2;
@@ -112,59 +100,6 @@ public final class KickPlayer {
         } catch (RuntimeException e) {
             Logger.d("normal latency: " + e);
         }
-    }
-
-    // ---------------------------------------------------------------------------------------------
-    // Audio interruptions
-
-    /**
-     * Injection point: the start of onAudioFocusChange(int) of Kick's audio focus manager. True ignores the loss, so
-     * playback goes on: for short interruptions (choice 1) or any (choice 2). Calls always pause.
-     */
-    public static boolean ignoreFocusLoss(AudioManager.OnAudioFocusChangeListener manager, int change) {
-        if (change >= 0 || !Settings.isRegistered(AUDIO_FOCUS)) return false;
-        int choice = Settings.getInt(AUDIO_FOCUS);
-        AudioManager audio = audio();
-        if (choice <= 0 || audio == null || inCall(audio)) return false;
-        boolean ignored = choice != 1 || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-                || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
-        if (ignored) {
-            Logger.d("audio interruptions: kept playing (" + change + ")");
-            focusManager = new WeakReference<>(manager);
-            silence = 0;
-            MAIN.removeCallbacks(CALL_CHECK);
-            MAIN.postDelayed(CALL_CHECK, CALL_CHECK_MS);
-        }
-        return ignored;
-    }
-
-    /**
-     * After an ignored loss Android tells Kick of no other one until it asks for the focus again, at the next play:
-     * a call that comes meanwhile, or that took the focus just before Android was in call mode, is looked for here.
-     * It reaches Kick as a loss, which pauses. Over once nothing has played for a minute.
-     */
-    private static void checkForCall() {
-        AudioManager.OnAudioFocusChangeListener manager = focusManager.get();
-        AudioManager audio = audio();
-        if (manager == null || audio == null) return;
-        if (inCall(audio)) {
-            Logger.d("audio interruptions: a call");
-            manager.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS);
-            return;
-        }
-        silence = audio.isMusicActive() ? 0 : silence + CALL_CHECK_MS;
-        if (silence < 60_000) MAIN.postDelayed(CALL_CHECK, CALL_CHECK_MS);
-    }
-
-    private static AudioManager audio() {
-        Context context = Settings.appContext();
-        return context == null ? null : (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-    }
-
-    private static boolean inCall(AudioManager audio) {
-        int mode = audio.getMode();
-        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
-                || mode == AudioManager.MODE_RINGTONE;
     }
 
     // ---------------------------------------------------------------------------------------------

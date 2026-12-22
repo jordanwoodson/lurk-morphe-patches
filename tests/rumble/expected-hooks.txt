@@ -41,7 +41,7 @@ resume_signed_out  RumblePlayback.signedOutPosition
 remember_speed|default_speed  RumblePlayback.onSpeedPicked
 remember_speed|default_speed  RumblePlayback.onSpeedReset
 remember_speed|default_speed  RumblePlayback.rememberedSpeed
-audio_focus  RumblePlayback.ignoreFocusLoss
+audio_focus  AudioInterruptions.ignore
 sleep_timer  RumblePlayback.onPlayingChanged
 sleep_timer  RumblePlayback.onPlaybackState
 

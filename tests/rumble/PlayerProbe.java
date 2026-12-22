@@ -60,15 +60,16 @@ public final class PlayerProbe {
             ProbeSupport.setting("default_speed", "0");
         }
 
-        Method ignore = Class.forName(PLAYBACK).getMethod("ignoreFocusLoss", int.class);
-        ProbeSupport.check(!(boolean) ignore.invoke(null, -2), "Rumble's default pauses on a transient loss");
+        Method ignore = Class.forName("io.github.jordanwoodson.extension.shared.AudioInterruptions")
+                .getMethod("ignore", android.media.AudioManager.OnAudioFocusChangeListener.class, int.class);
+        ProbeSupport.check(!(boolean) ignore.invoke(null, null, -2), "Rumble's default pauses on a transient loss");
         ProbeSupport.setting("audio_focus", "1");
-        ProbeSupport.check((boolean) ignore.invoke(null, -2) && (boolean) ignore.invoke(null, -3),
+        ProbeSupport.check((boolean) ignore.invoke(null, null, -2) && (boolean) ignore.invoke(null, null, -3),
                 "short sounds are ignored with choice 1");
-        ProbeSupport.check(!(boolean) ignore.invoke(null, -1), "a permanent loss still pauses with choice 1");
-        ProbeSupport.check(!(boolean) ignore.invoke(null, 1), "gains are never ignored");
+        ProbeSupport.check(!(boolean) ignore.invoke(null, null, -1), "a permanent loss still pauses with choice 1");
+        ProbeSupport.check(!(boolean) ignore.invoke(null, null, 1), "gains are never ignored");
         ProbeSupport.setting("audio_focus", "2");
-        ProbeSupport.check((boolean) ignore.invoke(null, -1), "every loss is ignored with choice 2");
+        ProbeSupport.check((boolean) ignore.invoke(null, null, -1), "every loss is ignored with choice 2");
 
         // The player state effect passes the state it read (the Paused state's class and its siblings).
         Object paused = state("Paused(");

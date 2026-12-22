@@ -92,7 +92,7 @@ KickSpeed.onPlaybackState
 KickSpeed.onPicked
 
 # Audio interruptions
-KickPlayer.ignoreFocusLoss
+AudioInterruptions.ignore
 
 # Every quality ceiling: Default video quality's mobile-data limit, Keep the chosen quality
 KickPlayer.onVideoTracksRead

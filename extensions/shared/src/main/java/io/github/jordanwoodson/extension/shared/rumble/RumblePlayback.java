@@ -21,8 +21,8 @@ import io.github.jordanwoodson.extension.shared.SleepTimer;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
- * Playback settings for Rumble: start quality, signed-out resume, remembered speed, audio focus and the
- * sleep timer. With a setting off, each hook returns Rumble's own value.
+ * Playback settings for Rumble: start quality, signed-out resume, remembered speed and the sleep timer. With a
+ * setting off, each hook returns Rumble's own value.
  */
 @SuppressWarnings("unused")
 public final class RumblePlayback {
@@ -31,7 +31,6 @@ public final class RumblePlayback {
     static final String MOBILE = "video_quality_mobile";
     static final String REMEMBER_SPEED = "remember_speed";
     static final String DEFAULT_SPEED = "default_speed";
-    static final String AUDIO_FOCUS = "audio_focus";
 
     /** Lurk's own state for Rumble (not user choices, which are in the settings file). */
     private static final String STATE = "lurk_rumble";
@@ -226,38 +225,6 @@ public final class RumblePlayback {
     private static SharedPreferences state() {
         Context context = Settings.appContext();
         return context == null ? null : context.getSharedPreferences(STATE, Context.MODE_PRIVATE);
-    }
-
-    // ---------------------------------------------------------------------------------------------
-    // Audio interruptions
-
-    /**
-     * Injection point: the start of the player service's audio focus listener. True ignores the loss, so
-     * playback goes on: for short interruptions (choice 1) or any (choice 2). Calls always pause.
-     */
-    public static boolean ignoreFocusLoss(int change) {
-        if (change >= 0) return false;
-        int choice = Settings.getInt(AUDIO_FOCUS);
-        if (choice <= 0) return false;
-        if (inCall()) return false;
-        if (choice == 1) {
-            return change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-                    || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
-        }
-        return true;
-    }
-
-    private static boolean inCall() {
-        try {
-            Context context = Settings.appContext();
-            AudioManager audio = context == null ? null : context.getSystemService(AudioManager.class);
-            if (audio == null) return false;
-            int mode = audio.getMode();
-            return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
-                    || mode == AudioManager.MODE_RINGTONE;
-        } catch (RuntimeException e) {
-            return false;
-        }
     }
 
     // ---------------------------------------------------------------------------------------------

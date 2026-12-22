@@ -30,7 +30,7 @@ STUBS = {
         package android.media;
         public class AudioManager {
             public static final int AUDIOFOCUS_LOSS_TRANSIENT = -2, AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK = -3;
-            public static final int MODE_RINGTONE = 1, MODE_IN_CALL = 2, MODE_IN_COMMUNICATION = 3;
+            public static final int MODE_NORMAL = 0, MODE_RINGTONE = 1, MODE_IN_CALL = 2, MODE_IN_COMMUNICATION = 3;
             public int mode;
             public int getMode() { return mode; }
             public boolean music = true;
@@ -144,6 +144,7 @@ STUBS = {
 }
 
 PROBE = """
+import io.github.jordanwoodson.extension.shared.AudioInterruptions;
 import io.github.jordanwoodson.extension.shared.Network;
 import io.github.jordanwoodson.extension.shared.kick.KickPlayer;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -166,7 +167,7 @@ public class PlayerProbe {
     static final java.util.List<Integer> losses = new java.util.ArrayList<>();
     static final android.media.AudioManager.OnAudioFocusChangeListener MANAGER = PlayerProbe::focusChange;
     static void focusChange(int change) { if (!ignored(change)) losses.add(change); }
-    static boolean ignored(int change) { return KickPlayer.ignoreFocusLoss(MANAGER, change); }
+    static boolean ignored(int change) { return AudioInterruptions.ignore(MANAGER, change); }
     /** Lets a second pass; false when nothing waits for it. */
     static boolean second() {
         Runnable next = android.os.Handler.posted;
@@ -377,6 +378,7 @@ def run(output, repo, lurk_height):
     for signature, body in BRIDGES.items():
         text, count = re.subn(re.escape(signature) + r"\s*(?:return [^;]*;\s*)?\}", signature + " " + body + " }", text)
         assert count == 1, f"bridge stub not found: {signature}"
+    sources.append(str(player.parents[1] / "AudioInterruptions.java"))
     copy = output / "io/github/jordanwoodson/extension/shared/kick/KickPlayer.java"
     copy.parent.mkdir(parents=True, exist_ok=True)
     copy.write_text(text, encoding="utf-8")

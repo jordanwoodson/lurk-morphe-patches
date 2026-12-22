@@ -788,7 +788,10 @@ async def main():
         for attempt in range(2):
             # Its own process group, so stop_chrome can wait for the helpers Chrome starts.
             with stderr.open("ab") as log:
-                process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log, start_new_session=True)
+                # Chrome puts a socket under TMPDIR, whose path the system limits to 107 characters: a worktree's
+                # work folder can be too long for it.
+                process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log, start_new_session=True,
+                                           env={**os.environ, "TMPDIR": "/tmp"})
             processes.append(process)
             for _ in range(600):
                 if process.poll() is not None:
