@@ -68,6 +68,8 @@ Run `bin/test-host`, patch the target APK and exercise the setting on and off.
 `bin/verify-hooks <app> <patched.apk>` checks the injected calls, the settings against the stored registry (a changed default fails)
 and the “What’s new” lines. After adding or changing a setting, patch with every patch and run `python3 tests/shared/test_settings.py --update <patched.apk>`.
 `tests/shared/test_register_flow.py` checks that hooks only overwrite registers nothing reads later. `bin/test-<app> <patched.apk>` runs the app’s probes on Android.
+`bin/test-single-patches <app>` applies every patch alone, as someone who picks one in Manager does, and checks each APK
+with `bin/verify-hooks`. All of Rumble's take about six minutes with `--jobs=6`. Name patches to try only those.
 [Host dependencies and test commands](../tests/README.md)
 
 `bin/emu` runs Android 17 QPR2 with 16 KB memory pages, the image `sdkmanager 'system-images;android-37.2;google_apis_ps16k;x86_64'` installs.
@@ -82,6 +84,28 @@ Use `bin/emu --port 5582 start` and `ANDROID_SERIAL=emulator-5582` for a second 
 `bin/emu --fold posture open|half|closed` moves the hinge and `bin/emu --fold rotate 0|90|180|270` turns the device.
 Half open at `rotate 90` is tabletop. The shared `Fold` and `Tabletop` extension classes do the work for **Tabletop mode**;
 an app's patch only makes the app use its stacked layout and names its player view.
+
+### Testing on a phone
+
+Use a phone for what an emulator can't show: arm64 code, real ads, a signed-in account, speed.
+On Jordan's machine the phone is shared, so take it first (`~/projects/android/AGENTS.md` has the rules):
+
+```sh
+export ANDROID_SERIAL=$(android-phone lease --for "Lurk: Rumble player")
+apk=$(bin/patch rumble --no-build --abi=arm64-v8a -- -e "Clone app" -e "Rename app" | tail -1)
+android-phone install "$apk"
+bin/test-rumble "$apk"
+android-phone release
+```
+
+- The scripts and `bin/ui` use the device in `ANDROID_SERIAL`. Without it they use `bin/emu`'s first emulator, `emulator-5580`.
+- **Clone app** gives the build the package name `<package>.lurk`, so it installs beside the real app with its own data and
+  sign-in. Pass the clone's package name to `bin/ui`. Uninstall it when you are done. Without it the build only installs over
+  an app signed with the same key; the store's app has to be uninstalled first, which deletes its data.
+- The probes run as the shell user and need no root. Opening Lurk settings with `bin/ui lurk` and reading or
+  writing `shared_prefs/lurk_settings.xml` do. On a phone without root, long-press the app icon and tap **Lurk settings**, and turn
+  on **Advanced › Debug logging** there to follow the `lurk` tag with `bin/ui log`.
+- A root mount install needs root as well. Check it on an emulator.
 
 ## Version bumps
 
