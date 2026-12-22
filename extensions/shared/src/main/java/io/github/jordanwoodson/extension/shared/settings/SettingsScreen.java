@@ -497,6 +497,12 @@ final class SettingsScreen {
 
     /** Builds the rows again from the registry, the stored values and the search. */
     private void rebuild() {
+        // In use with a remote or a keyboard: the row that has the focus and how far down the list it is.
+        View focused = list.getFocusedChild();
+        int focusedRow = focused == null ? ListView.INVALID_POSITION : list.getPositionForView(focused);
+        String focusedTitle = focusedRow < 0 || focusedRow >= rows.size() ? null : rows.get(focusedRow).title;
+        int focusedTop = focused == null ? 0 : focused.getTop() - list.getPaddingTop();
+
         rows.clear();
         relabel();
         boolean searching = !query.isEmpty();
@@ -564,6 +570,14 @@ final class SettingsScreen {
         restartBar.setVisibility(Settings.restartNeeded() ? View.VISIBLE : View.GONE);
         clearSearch.setVisibility(searching ? View.VISIBLE : View.GONE);
         updateBackCallback();
+        if (focusedTitle == null) return;
+        // The list lays its rows out again, and more so when the restart bar comes up: without a selection the
+        // focus would go back to the first row.
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).kind != ROW || !focusedTitle.equals(rows.get(i).title)) continue;
+            list.setSelectionFromTop(i, Math.min(focusedTop, list.getHeight() / 2));
+            break;
+        }
     }
 
     /** The entry's choice labels as shown, in one line for the search. */
@@ -788,8 +802,9 @@ final class SettingsScreen {
 
         @Override
         public boolean isEnabled(int position) {
-            // Rows handle their own clicks, so the list draws no selection of its own.
-            return false;
+            // Rows handle their own clicks. What can be clicked counts as enabled all the same: the list only gives
+            // the focus back to such a row when it lays them out again. Its selector is transparent.
+            return rows.get(position).click != null;
         }
 
         @Override
