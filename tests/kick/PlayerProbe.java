@@ -29,7 +29,7 @@ import org.json.JSONObject;
  * Usage: PlayerProbe <patched.apk>; bin/test-kick runs it.
  *
  * Show video stats: the player's real emitTimeUpdate, through the injected hook, puts a panel with the ExoPlayer's
- * numbers in the player view's overlay with the switch on, keeps Kick's own code running after it, survives a player
+ * numbers in the player view's overlay with the switch on, with its labels in Lurk's language, keeps Kick's own code running after it, survives a player
  * that throws, and removes the panel at the next update once the switch is off.
  *
  * Mute live ads: Media3 SCTE-35 splice inserts fed to Kick's real player listener (through the onMetadata the
@@ -43,6 +43,8 @@ import org.json.JSONObject;
  */
 public final class PlayerProbe {
     private static final Map<String, Boolean> switches = new HashMap<>();
+    /** Stored choices and texts by key; anything else has its default. */
+    private static final Map<String, String> choices = new HashMap<>();
     private static JSONObject locators = new JSONObject();
     private static String registry = "";
     private static Context system;
@@ -216,16 +218,29 @@ public final class PlayerProbe {
         check(lines != null && lines.length == 6, "Show video stats on: panel " +
             (lines == null ? "missing" : Arrays.toString(lines)));
         // The network estimate comes from Media3's shared bandwidth meter, whatever it has in this process.
-        check(lines[1].matches("Bitrate  5\\.80 Mbps(, network .*)?"), "Show video stats on: bitrate " + lines[1]);
+        check(lines[1].matches("Bitrate 5\\.80 Mbps(, network .*)?"), "Show video stats on: bitrate " + lines[1]);
         List<String> expected = Arrays.asList(
-            "Latency  2.1 s",
+            "Latency 2.1 s",
             lines[1],
-            "Buffer   4.3 s",
-            "Dropped  3 of 1200 frames, 60 fps",
-            "Quality  1080p60, 1920x1080",
-            "Codecs   avc1.64002A, mp4a.40.2");
+            "Buffer  4.3 s",
+            "Dropped 3 of 1200 frames, 60 fps",
+            "Quality 1080p60, 1920x1080",
+            "Codecs  avc1.64002A, mp4a.40.2");
         check(Arrays.asList(lines).equals(expected), "Show video stats on: panel " + Arrays.toString(lines));
         check(kick[0], "Kick's own time update didn't run (on)");
+
+        // In Spanish the labels are the translation's, in a column as wide as the longest of them.
+        Method refresh = Class.forName("io.github.jordanwoodson.extension.shared.Strings").getMethod("refresh");
+        choices.put("language", "es");
+        refresh.invoke(null);
+        update.invoke(player);
+        pump(200);
+        lines = (String[]) shown.invoke(null, view);
+        check(lines[0].equals("Latencia     2.1 s") && lines[2].equals("Búfer        4.3 s")
+            && lines[3].equals("Perdidos: 3 de 1200 cuadros, 60 fps") && lines[4].equals("Calidad      1080p60, 1920x1080"),
+            "Show video stats in Spanish: " + Arrays.toString(lines));
+        choices.remove("language");
+        refresh.invoke(null);
 
         // The panel is a drawable in the view's overlay: it draws its box and text in the top left corner.
         Object overlay = view.getOverlay();
@@ -541,7 +556,7 @@ public final class PlayerProbe {
                 if (method.getName().equals("getBoolean")) {
                     return switches.getOrDefault((String) values[0], (Boolean) values[1]);
                 }
-                if (method.getName().equals("getString")) return values[1];
+                if (method.getName().equals("getString")) return choices.getOrDefault((String) values[0], (String) values[1]);
                 if (method.getName().equals("getAll")) return new HashMap<String, Object>();
                 if (method.getName().equals("contains")) return switches.containsKey((String) values[0]);
                 if (method.getName().startsWith("registerOn") || method.getName().startsWith("unregisterOn")) return null;
@@ -550,6 +565,7 @@ public final class PlayerProbe {
         Context context = new ContextWrapper(system) {
             @Override public Context getApplicationContext() { return this; }
             @Override public SharedPreferences getSharedPreferences(String name, int mode) { return preferences; }
+            @Override public AssetManager getAssets() { return assets; }
         };
         Class<?> settings = Class.forName("io.github.jordanwoodson.extension.shared.settings.Settings");
         field(settings, "context").set(null, context);
