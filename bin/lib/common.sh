@@ -138,6 +138,38 @@ app_input() {
     return 1
 }
 
+# Takes one of this machine's Gradle build slots until the script ends. The slots are those of scripts/verify in the
+# app repos next to this one (three at a time, VERIFY_MAX_BUILDS changes it, 0 is no limit), so that builds of
+# several repos and worktrees together don't run the machine out of memory. Without flock (macOS) it does nothing.
+build_slot() {
+    local limit="${VERIFY_MAX_BUILDS:-3}" dir i told="" holder
+    [[ "$limit" =~ ^[0-9]+$ ]] || die "VERIFY_MAX_BUILDS must be a number, not '$limit'"
+    (( limit > 0 )) && command -v flock >/dev/null || return 0
+    dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/gradle-verify"
+    (umask 077 && mkdir -p "$dir")
+    exec 8>>"$dir/scan"
+    while :; do
+        flock 8
+        for (( i = 1; i <= limit; i++ )); do
+            # Opened without truncating it: it names whoever holds the slot now.
+            exec 9<>"$dir/slot-$i"
+            if flock -n 9; then
+                printf '%s (pid %s)\n' "$(basename "$ROOT")" "$$" >"$dir/slot-$i"
+                exec 8>&-
+                return 0
+            fi
+            if [[ -z "$told" ]]; then
+                IFS= read -r holder <&9 || holder="slot $i"
+                note "waiting for a build slot; slot $i is held by $holder"
+            fi
+            exec 9>&-
+        done
+        told=1
+        flock -u 8
+        sleep 1
+    done
+}
+
 # GitHub Packages credentials for Morphe's Gradle plugin. ~/.gradle/gradle.properties
 # (gpr.user/gpr.key) wins; otherwise borrow the gh CLI token, which needs read:packages.
 github_packages_env() {
