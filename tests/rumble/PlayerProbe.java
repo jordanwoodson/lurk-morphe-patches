@@ -1,3 +1,5 @@
+import android.os.Looper;
+
 import java.lang.reflect.Method;
 
 /**
@@ -14,6 +16,7 @@ public final class PlayerProbe {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void run() throws Exception {
+        if (Looper.myLooper() == null) Looper.prepareMainLooper();
         // The speed store (a Kotlin object) and its setter and getter, as the patch matched them; the scope and
         // speed enums are their parameter types, and the reset is the store's one ()V method.
         Method set = ProbeSupport.method("rumble.remember_speed.store_set");

@@ -49,6 +49,14 @@ APKTOOL_JAR="$TOOLS/apktool_$APKTOOL_VERSION.jar"
 die() { echo "error: $*" >&2; exit 1; }
 note() { echo ">> $*" >&2; }
 
+# The Kick chat page checks need Chrome: without an installed one, use a Chrome for Testing unpacked in $SHARED_WORK.
+find_chrome() {
+    local unpacked="$SHARED_WORK/chrome-for-testing/chrome-linux64/chrome"
+    if [[ -z "${CHROME:-}" && -x "$unpacked" ]] && ! command -v google-chrome chromium chromium-browser >/dev/null; then
+        export CHROME="$unpacked"
+    fi
+}
+
 # Says so when the disk under $WORK has less than <MB> free, before a step that writes a lot there:
 # nothing prunes $WORK, and a full disk shows up as a tool failing halfway (Morphe, jadx, the emulator).
 # Usage: low_space_note <MB> "<what needs the room>"

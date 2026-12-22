@@ -5,12 +5,7 @@
 source "$(dirname "$0")/lib/common.sh"
 export MORPHE_WORK="$WORK"
 export PYTHONDONTWRITEBYTECODE=1
-# The chat page check needs Chrome; without an installed one, use a Chrome for Testing unpacked in the work directory.
-if [[ -z "${CHROME:-}" ]] && ! command -v google-chrome chromium chromium-browser >/dev/null; then
-    for chrome in "$SHARED_WORK"/chrome-for-testing/chrome-linux64/chrome; do
-        [[ ! -x "$chrome" ]] || export CHROME="$chrome"
-    done
-fi
+find_chrome
 
 checks=(
     tests/twitch/verify_interface.py
