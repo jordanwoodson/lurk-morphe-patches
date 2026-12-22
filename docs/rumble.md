@@ -24,6 +24,9 @@ keep the keys of a remote that calls itself a keyboard.
 device without a touchscreen. It steps aside while such a menu or Rumble's own controls are up. Rumble's controls
 stay up while a video is paused, so after a pause with a mouse the bar comes when a click hides them.
 
+**Default playback speed** and **Remember playback speed** apply to the video page. Feed previews and Shorts, where no
+speed can be picked, play at 1x.
+
 **Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
 sent at, so the player reports an offset for it too, which is not a latency.
 

@@ -94,12 +94,12 @@ public final class RefreshProbe {
     private static void exceptions() throws Exception {
         Fixture f = new Fixture(123456);
         ProbeSupport.set(f.player, sourceField, null);
-        f.reload();
+        ProbeSupport.check(!f.reload(), "no source: nothing was reloaded");
         ProbeSupport.check(f.events.isEmpty() && f.logs == 0, "null source is a no-op");
         ProbeSupport.set(f.player, sourceField, f.source);
 
         f.fail = new IllegalStateException("player boundary failure");
-        f.reload();
+        ProbeSupport.check(f.reload(), "a source was reloaded");
         f.retained();
         ProbeSupport.check(f.logs == 1, "stock Exception catch control");
 
@@ -236,8 +236,8 @@ public final class RefreshProbe {
             throw new AssertionError("unexpected Exo boundary " + m);
         }
 
-        void reload() throws Exception {
-            call(playerType, "lurkReload", new Class<?>[]{Object.class}, player);
+        boolean reload() throws Exception {
+            return (Boolean) call(playerType, "lurkReload", new Class<?>[]{Object.class}, player);
         }
 
         void retained() throws Exception {

@@ -34,7 +34,7 @@ public final class PlayerProbe {
         set.invoke(store, scope, fast);
         resetAll.invoke(store);
         ProbeSupport.check(get.invoke(store, scope) == fast, "switch on: the picked 1.5x survives the reset");
-        ProbeSupport.check(get.invoke(store, Enum.valueOf(scopeType, "Other")) == fast, "and applies to every scope");
+        ProbeSupport.check(get.invoke(store, Enum.valueOf(scopeType, "Other")) == normal, "feed previews and Shorts stay at 1x");
         ProbeSupport.setting("remember_speed", "false");
         set.invoke(store, scope, normal);
         resetAll.invoke(store);

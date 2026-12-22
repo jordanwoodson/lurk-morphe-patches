@@ -58,6 +58,15 @@ val sleepTimerPatch = bytecodePatch(
                     "$RUMBLE_PLAYBACK->onPlayingChanged(Ljava/lang/Object;Z)V",
             )
         }
+        mutableClassDefBy(listener).methods.single {
+            it.parameterTypes.map(CharSequence::toString) == listOf("I") && it.returnType == "V"
+        }.apply {
+            addInstruction(
+                0,
+                "invoke-static/range { v${thisRegister()} .. v${argumentRegister(0, "I")} }, " +
+                    "$RUMBLE_PLAYBACK->onPlaybackState(Ljava/lang/Object;I)V",
+            )
+        }
 
         addListenerPause(listener)
 

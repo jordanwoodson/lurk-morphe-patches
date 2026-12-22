@@ -45,14 +45,14 @@ public class RumbleStatsProbe {
               +"res=640x360, decRes=640x368, par=1.000, color=NA/NA/NA/8/8, fps=30.0, rotation=0, mirrorHorizontal",
             "id=null, mimeType=audio/mp4a-latm, codecs=mp4a.40.2, channels=2, channel_mask=3, sample_rate=48000",
             counters,21720000L,16800L,14300L),
-          "Latency  14.3 s","Bitrate  1.46 Mbps, network 21.72 Mbps","Buffer   16.8 s","Dropped  4 of 504 frames",
+          "Latency  14.3 s","Bitrate  1.46 Mbps, network 21.72 Mbps","Buffer   16.8 s","Dropped 4 of 504 frames",
           "Video    640x360, 30 fps","Codecs   avc1.4D401F, mp4a.40.2","Audio    48 kHz, 2 ch");break;
       case "vod":
         // A progressive MP4: no bitrate in the format, separate audio, no live offset.
         same(lines("id=1, mimeType=video/avc, bitrate=-1, codecs=avc1.64001F, res=854x480, decRes=854x480, fps=29.97003",
             "id=2, mimeType=audio/mp4a-latm, bitrate=-1, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und",
             counters,1090000L,15200L,UNSET),
-          "Bitrate  -, network 1.09 Mbps","Buffer   15.2 s","Dropped  4 of 504 frames","Video    854x480, 29.97 fps",
+          "Bitrate  -, network 1.09 Mbps","Buffer   15.2 s","Dropped 4 of 504 frames","Video    854x480, 29.97 fps",
           "Codecs   avc1.64001F, mp4a.40.2","Audio    44.1 kHz, 2 ch");break;
       case "empty":
         same(lines(null,null,null,0,null,null));
@@ -104,7 +104,17 @@ public class RumbleStatsProbe {
         check(shown.observer.listeners.get(0).onPreDraw(),"the draw was cancelled");
         check(shown.observer.listeners.isEmpty(),"the draw listener stayed");
         android.os.Handler.advance(3000);
-        check(shown.asked>=before+3,"no refresh after the window came back: "+(shown.asked-before));break;
+        check(shown.asked>=before+3,"no refresh after the window came back: "+(shown.asked-before));
+        // Gone from the window by the time it is drawn again: the view then has an observer of its own, and the
+        // listener must leave the window's all the same.
+        android.view.ViewTreeObserver window=shown.observer;
+        shown.window=android.view.View.GONE;android.os.Handler.advance(1000);
+        check(window.listeners.size()==1,"waits again with "+window.listeners.size()+" listeners");
+        shown.attached=false;shown.observer=new android.view.ViewTreeObserver();
+        window.listeners.get(0).onPreDraw();
+        check(window.listeners.isEmpty(),"the listener of a removed frame stayed on the window");
+        android.os.Handler.advance(3000);before=shown.asked;android.os.Handler.advance(3000);
+        check(shown.asked==before,"a removed frame is still refreshed");break;
       case "switched":
         // Turned on while a video is paused: no measure and no new format wakes the refresh, the switch does.
         io.github.jordanwoodson.extension.shared.settings.Settings.values.put("video_stats","false");

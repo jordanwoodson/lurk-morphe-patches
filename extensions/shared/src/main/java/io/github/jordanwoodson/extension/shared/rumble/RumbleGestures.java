@@ -230,8 +230,10 @@ public final class RumbleGestures {
      * out again, so while the override is set every layout asks {@link #resetBrightness} whether it still belongs.
      */
     private static void watch(Activity activity) {
-        if (watcher != null) return;
         View decor = activity.getWindow().getDecorView();
+        if (watcher != null && watched.get() == decor) return;
+        // The activity was made again (dark mode, another font size) and has a new window.
+        unwatch();
         WeakReference<Activity> owner = new WeakReference<>(activity);
         watcher = () -> {
             Activity current = owner.get();

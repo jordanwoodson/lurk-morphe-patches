@@ -41,6 +41,7 @@ remember_speed|default_speed  RumblePlayback.onSpeedReset
 remember_speed|default_speed  RumblePlayback.rememberedSpeed
 audio_focus  RumblePlayback.ignoreFocusLoss
 sleep_timer  RumblePlayback.onPlayingChanged
+sleep_timer  RumblePlayback.onPlaybackState
 
 fill_screen  RumblePlayer.resizeMode
 player_gestures|remote_paused_info  RumbleTouch.dispatch

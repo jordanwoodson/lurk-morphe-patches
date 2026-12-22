@@ -3,11 +3,15 @@ package io.github.jordanwoodson.extension.shared.rumble;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
+import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -32,6 +36,8 @@ public final class RumblePlayback {
     /** Lurk's own state for Rumble (not user choices, which are in the settings file). */
     private static final String STATE = "lurk_rumble";
     private static final String SPEED = "speed";
+    /** The video page in Rumble's enum of what a speed applies to; its other constant is everything else. */
+    private static final String VIDEO_PAGE = "VideoDetails";
     /** The remembered speed while there is no Context to keep it in (probes). */
     private static volatile String speedInMemory;
 
@@ -170,11 +176,12 @@ public final class RumblePlayback {
     /**
      * Injection point: the speed a player starts at. Returns the speed last picked while Remember playback speed
      * is on; otherwise, until a speed is picked, the default playback speed; else null for Rumble's own (1x
-     * unless picked). {@code normal} is the enum's 1x constant.
+     * unless picked). {@code normal} is the enum's 1x constant, {@code scope} what the player is for: the speed can
+     * only be picked on the video page, so feed previews and Shorts keep Rumble's 1x.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static Enum<?> rememberedSpeed(Enum<?> normal) {
-        if (normal == null) return null;
+    public static Enum<?> rememberedSpeed(Enum<?> normal, Enum<?> scope) {
+        if (normal == null || scope == null || !VIDEO_PAGE.equals(scope.name())) return null;
         String name = null;
         if (on(REMEMBER_SPEED)) {
             try {
@@ -282,6 +289,37 @@ public final class RumblePlayback {
             WAITING.remove(listener);
             SleepTimer.onStop(listener);
         }
+    }
+
+    /** Media3's STATE_ENDED. */
+    private static final int ENDED = 4;
+    /** How long after a video's end the next one may still start by itself (Rumble counts down to it). */
+    private static final long NEXT_VIDEO_MILLIS = 60_000;
+    /** Listeners whose video ended, with the number of that end. */
+    private static final Map<Object, Integer> ENDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static int ends;
+
+    /**
+     * Injection point: the player service's listener seeing Media3's onPlaybackStateChanged. A video that ended
+     * still wants to play, and one that autoplay starts after it doesn't start the timer over. But when nothing
+     * follows, playback is over, and the timer mustn't say later that it paused it.
+     */
+    public static void onPlaybackState(Object listener, int state) {
+        if (listener == null) return;
+        if (state != ENDED) {
+            ENDS.remove(listener);
+            return;
+        }
+        int end = ++ends;
+        ENDS.put(listener, end);
+        WeakReference<Object> ended = new WeakReference<>(listener);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            Object still = ended.get();
+            Integer last = still == null ? null : ENDS.get(still);
+            if (last == null || last != end) return;
+            ENDS.remove(still);
+            if (WAITING.remove(still)) SleepTimer.onStop(still);
+        }, NEXT_VIDEO_MILLIS);
     }
 
     private static boolean wantsToPlay(Object listener) {
