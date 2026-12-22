@@ -838,8 +838,8 @@ public class SettingsProbe {
     // Before any screen, the app's own language decides.
     Context.appLocale=Locale.forLanguageTag("es-VE");Strings.refresh();
     check(Strings.translated()&&Strings.locale().toLanguageTag().equals("es-VE"),"a Spanish app before its first screen");
-    Context.appLocale=Locale.forLanguageTag("fr-FR");Strings.refresh();
-    check(!Strings.translated(),"a French app before its first screen");
+    Context.appLocale=Locale.forLanguageTag("it-IT");Strings.refresh();
+    check(!Strings.translated(),"an Italian app before its first screen");
     Context.appLocale=Locale.US;Strings.refresh();
 
     // Spanish, whatever the country: every title and summary has its translation, and that is what shows.
@@ -859,7 +859,7 @@ public class SettingsProbe {
     check(android.content.res.AssetManager.opened.size()<=15,"read too often: "+android.content.res.AssetManager.opened.size());
 
     // Languages Lurk has no file for are English, and say nothing in the log.
-    for(String tag:new String[]{"fr-FR","pt-BR","en-GB","de","ja-JP","und"}){
+    for(String tag:new String[]{"it-IT","pt-BR","en-GB","de","ja-JP","und"}){
       screen(tag);
       check(!Strings.translated()&&Strings.locale().getLanguage().equals("en"),tag+" isn't in English");
       for(String[] entry:texts)check(Strings.t(entry[0]).equals(entry[0]),tag+" changed "+entry[0]);
@@ -921,7 +921,7 @@ public class SettingsProbe {
       org.json.JSONArray c=o.getJSONArray("choices");
       for(int j=0;j<c.length();j++)choices.add(c.getJSONArray(j).getString(0)+"="+c.getJSONArray(j).getString(1));
     }
-    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es")),"Language choices: "+choices);
+    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es","Français=fr")),"Language choices: "+choices);
     check(Strings.t("English").equals("English")&&Strings.t("Español").equals("Español"),"a language's own name is translated");
     Access.putString(Strings.KEY,"en");
     check(!Strings.translated()&&Strings.t(title).equals(title),"English chosen in a Spanish app");
@@ -929,11 +929,11 @@ public class SettingsProbe {
     screen("en-US");
     Access.putString(Strings.KEY,"es");
     check(Strings.translated()&&Strings.t(title).equals(spanish.getString(title)),"Español chosen in an English app");
-    screen("fr-FR");
+    screen("it-IT");
     check(Strings.translated()&&Strings.locale().getLanguage().equals("es"),"a screen changed the chosen language");
     check(new org.json.JSONObject(Access.export("app.test")).getJSONObject("settings").getString(Strings.KEY).equals("es"),"the choice isn't exported");
     Access.putString(Strings.KEY,Strings.SYSTEM);
-    check(!Strings.translated(),"System default in a French app");
+    check(!Strings.translated(),"System default in an Italian app");
     screen("es-US");
     check(Strings.translated(),"System default in a Spanish app");
     // Import and Reset to defaults change it too.
