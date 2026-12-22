@@ -46,6 +46,12 @@ player doesn't show it.
 A channel's own page, playlists and purchases show everything. When every video of a loaded page is hidden, Rumble takes
 that for the end of the list; a search that finds only hidden videos has no results.
 
+**My Feed list view** draws My Feed's videos the way a channel's videos look with the list picked: a small thumbnail with
+the title beside it. Rumble has list and grid buttons on channels, your videos, downloads and other video lists, but not
+on My Feed, where one card can fill the screen of a TV box. The switch needs a restart. As in Rumble's own lists, no
+previews play and the channel's picture is left out. My Feed needs an account, so the patched feed itself hasn't been seen; the
+same call was looked at with Home's videos.
+
 **Hide related videos** empties the list and leaves out the card Rumble shows for an empty one ("Our algorithms
 probably still looking for related videos"), in the list under the video and in the side panel that wide screens
 (an unfolded foldable in landscape, a tablet) show in its place. That panel then stays empty.
