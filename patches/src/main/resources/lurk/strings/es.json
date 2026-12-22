@@ -585,6 +585,8 @@
     "On a foldable that is half open with the fold across the screen, keeps the stream on the upright half and starts chat under the fold. Native player only. Other phones and postures are unchanged.": "En un plegable a medio abrir con el pliegue atravesando la pantalla, mantiene el stream en la mitad levantada y hace que el chat empiece debajo del pliegue. Solo en el reproductor nativo. Otros teléfonos y posiciones no cambian.",
     "Use native player": "Usar reproductor nativo",
     "Open live channels in the native player, which most Lurk patches act on.": "Abre los canales en vivo en el reproductor nativo, sobre el que actúa la mayoría de los parches de Lurk.",
+    "Use the camera cutout area": "Usar la zona de la cámara",
+    "In landscape, video also uses the strip beside the camera, so it's bigger next to chat and centered without. Buttons stay clear of the camera. No effect while chat is on the camera's side.": "En horizontal, el vídeo también usa la franja junto a la cámara: es más grande junto al chat y queda centrado sin él. Los botones no quedan bajo la cámara. No tiene efecto si el chat está en el lado de la cámara.",
     "VOD chapters": "Capítulos de VOD",
     "Jump between games and categories in a recorded stream. Fetches chapters from Twitch for each loaded video or preview without using your account.": "Salta entre juegos y categorías en un stream grabado. Obtiene los capítulos de Twitch para cada video o vista previa que se carga, sin usar tu cuenta.",
     "VOD skip interval": "Intervalo de salto en VOD",

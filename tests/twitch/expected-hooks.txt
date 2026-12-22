@@ -35,7 +35,7 @@ TwitchStartup.watchStart
 # The player-view attach hook these patches share.
 TwitchPlayerViews.attached
 
-# if fill_screen
+# if fill_screen ignore_cutout
 # The native player's video sizing, the full-screen containers' insets and the React Native surface sizing.
 TwitchFillScreen.measure
 TwitchFillScreen.insetTypes
