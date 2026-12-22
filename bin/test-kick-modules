@@ -13,5 +13,5 @@ from work import work_dir  # noqa: E402
 
 work = work_dir() / 'tests/kick-modules'
 classpath = compile_kotlin(work, [root / 'tests/kick/ModuleProbe.kt'])
-subprocess.run(['java', '-cp', classpath, 'io.github.jordanwoodson.patches.kick.shared.ModuleProbeKt', *sys.argv[1:]],
-               check=True)
+raise SystemExit(subprocess.run(['java', '-cp', classpath, 'io.github.jordanwoodson.patches.kick.shared.ModuleProbeKt',
+                                 *sys.argv[1:]]).returncode)

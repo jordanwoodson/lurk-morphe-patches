@@ -38,6 +38,10 @@ kept as picked, until Auto is chosen again or another stream starts.
 the first press returns to Home and the next leaves Kick. The switch is on by default. Restart Kick after
 changing it.
 
+**No automatic feed refresh** keeps lists and pages as they were when you come back to Kick. Kick reloads everything on
+screen when it was in the background for more than five minutes; that is the only reload it does by itself. Pulling
+down still refreshes.
+
 ## System bars
 
 **System navigation bar** changes what Android draws behind its Back, Home and Recents buttons. Kick draws under
@@ -49,8 +53,9 @@ for the bar isn't changed.
 
 It was checked on an Android 16 emulator with three-button and gesture navigation, in the light and dark theme:
 Home, search, a live stream with chat, full screen, and the keyboard open in chat and search. It wasn't checked on
-Android 10 to 15, where React Native sets its windows up the same way. Its pop-up windows get the same call, but
-none could be opened signed out, so only the emitted code was checked for them.
+Android 10 to 15, where React Native sets its windows up the same way. Android 7 to 9 have no such sheet, and the
+choice changes nothing there. Kick's pop-up windows get the same call, but none could be opened signed out, so only
+the emitted code was checked for them.
 
 ## Foldables
 
@@ -67,9 +72,30 @@ screens (`bin/emu --fold`), not on a real device.
 
 - **Disable analytics** blocks Firebase Analytics, Insider, Datadog, Mux, Datazoom and Google PAL requests.
   Kick still receives the playback request. The optional device fingerprinting block can interfere with sign-up and age checks.
+- **Hide streams** shortens the lists Kick's servers send: Home, Browse, category pages, clips and the streams a search finds.
+  Hidden categories lose their tiles too. Search still finds hidden channels and categories, and a category you open
+  yourself shows its streams. The suggestions under the search field don't name a stream's category, so only channels
+  and words count there. The lists of a signed-in Home are covered by Kick's code but weren't seen signed in.
 - **Guest chat** opens chat without your sign-in token. Posting is disabled. Playback and Kick’s own live connection can still identify you.
+- **Chat font** draws chat in the phone's own font (the phone maker's, or Roboto), or in Android's condensed, serif or monospace font.
+  Kick's own font, Inter, is downloaded from Google Fonts. A font file of your own can't be picked yet.
 - **Third-party emotes** and **Third-party badges** send the channel owner’s Kick ID to 7TV.
   A connection stays open for live updates while chat is open. Images come from 7TV’s CDN.
+
+**Highlight mentions** in **Chat filters** needs to know your username, so it does nothing signed out or with
+**Guest chat** on, which hides your account from the chat page.
+
+## Sign-in
+
+Signing in can fail in a patched copy with "Something went wrong! Please try again later." The likely causes come from
+re-signing the app, which patching always does, and not from a Lurk setting. Neither is proven on a device yet.
+
+- **Google** checks the app's package name and signing certificate and normally refuses a copy signed with another key.
+- **Email and password** requests carry the headers of a protection service (Kasada). When that service isn't ready, Kick
+  sends the request without them. Any refusal other than a wrong password or a banned account shows the message above.
+
+Two things narrow it down: whether the same account signs in with the unpatched app on that device, and whether it works
+with **Block device fingerprinting** off, which is the default.
 
 ## Development
 
