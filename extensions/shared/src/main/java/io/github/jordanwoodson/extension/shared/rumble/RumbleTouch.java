@@ -16,6 +16,7 @@ public final class RumbleTouch {
     public static boolean dispatch(Activity activity, MotionEvent event) {
         if (activity == null || event == null) return false;
         RumblePausedInfo.onTouch(activity, event);
-        return RumbleGestures.dispatch(activity, event);
+        // A hold needs a finger that stays still, a gesture one that moves: only one of them can take a touch.
+        return RumbleHoldSpeed.dispatch(activity, event) || RumbleGestures.dispatch(activity, event);
     }
 }

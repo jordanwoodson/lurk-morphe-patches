@@ -41,7 +41,7 @@ def bridged():
     """RumbleRemote with each empty bridge stub's body replaced, as the patch replaces them."""
     source = REMOTE
     for name, body in BRIDGES.items():
-        pattern = re.compile(r'(private static [\w.]+ ' + name + r'\([^)]*\) \{)[^}]*(\})')
+        pattern = re.compile(r'((?:private )?static [\w.]+ ' + name + r'\([^)]*\) \{)[^}]*(\})')
         source, count = pattern.subn(lambda m: m.group(1) + ' ' + body + ' ' + m.group(2), source)
         assert count == 1, f'expected one {name} stub in RumbleRemote'
     return source

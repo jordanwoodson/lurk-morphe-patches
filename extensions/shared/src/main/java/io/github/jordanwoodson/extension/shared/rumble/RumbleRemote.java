@@ -423,7 +423,7 @@ public final class RumbleRemote {
     }
 
     /** The Media3 player a PlayerView shows, or null for any other view. */
-    private static Object viewPlayer(View view) {
+    static Object viewPlayer(View view) {
         return null;
     }
 
@@ -432,7 +432,7 @@ public final class RumbleRemote {
         return false;
     }
 
-    private static boolean isPlaying(Object player) {
+    static boolean isPlaying(Object player) {
         return false;
     }
 

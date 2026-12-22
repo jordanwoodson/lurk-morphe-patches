@@ -32,9 +32,9 @@ private const val CONTROL_VIEWS = "com.rumble.videoplayer.presentation.internal.
 
 /**
  * Video info while paused (issue #113): gives RumblePausedInfo's stubs their bodies and registers the switch under
- * Remote control's. It builds on what the Remote control patch matched: the player, its "is playing", its seek
- * forward, the Media3 player view and that view's player getter. It is a patch of its own so that a Rumble version
- * where its lookups fail still gets Remote control.
+ * Remote control's. It builds on what pagePlayerPatch matched: the player, its "is playing", its seek forward, the
+ * Media3 player view and that view's player getter. It is a patch of its own so that a Rumble version where its
+ * lookups fail still gets Remote control.
  *
  * - The video: the one type among the player's fields whose toString() starts with "RumbleVideo(videoId=", read
  *   through the player's plain public getter of it; its title and channel name through the getters of the fields
@@ -56,12 +56,12 @@ val pausedInfoPatch = bytecodePatch(
 
     execute {
         fun fail(what: String): Nothing = throw PatchException("Rumble: $what")
-        val remote = remoteControlMatch ?: fail("Video info while paused needs Remote control's matches")
-        val player = classDefBy(remote.player)
-        val isPlaying = remote.isPlaying
-        val seekForward = remote.seekForward
-        val playerView = remote.playerView
-        val media3Player = remote.media3Player
+        val page = pagePlayer ?: fail("the video page's player wasn't matched")
+        val player = page.type
+        val isPlaying = page.ref(page.isPlaying)
+        val seekForward = page.call(MEDIA_FAST_FORWARD, "(I)V", "seek forward")
+        val playerView = page.playerView
+        val media3Player = page.media3Player
 
         val videos = player.fields.map { it.type }.distinct().filter { type ->
             classDefByOrNull(type)?.methods?.any {
@@ -121,7 +121,7 @@ val pausedInfoPatch = bytecodePatch(
                 instance-of v0, p0, $playerView
                 if-eqz v0, :none
                 check-cast p0, $playerView
-                invoke-virtual { p0 }, $playerView->${remote.viewPlayer}()$media3Player
+                invoke-virtual { p0 }, $playerView->${page.viewPlayer}()$media3Player
                 move-result-object v0
                 return-object v0
                 :none
@@ -130,7 +130,7 @@ val pausedInfoPatch = bytecodePatch(
             """,
             locals = 1,
         )
-        // The view's player is one of the player's ExoPlayers (Remote control checked), but only as far as the
+        // The view's player is one of the player's ExoPlayers (the extension checked), but only as far as the
         // extension knows: anything else answers null instead of failing the cast.
         mapOf("position" to position, "duration" to duration).forEach { (stub, method) ->
             val owner = method.substringBefore("->")
@@ -197,7 +197,7 @@ val pausedInfoPatch = bytecodePatch(
                 "When you pause with the remote or a mouse, the video's title, channel, position and length show over it.",
                 Section.PLAYBACK,
                 default = false,
-                parent = remote.settingKey,
+                parent = REMOTE_KEYS,
             ),
         )
     }

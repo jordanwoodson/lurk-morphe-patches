@@ -302,19 +302,29 @@ public final class RumbleGestures {
     static void flash(Activity activity, String text, View frame) {
         showIndicator(activity, text);
         TextView view = indicator.get();
-        if (view != null && frame != null && frame.isShown()) {
-            View decor = activity.getWindow().getDecorView();
-            int[] at = new int[2];
-            int[] root = new int[2];
-            frame.getLocationInWindow(at);
-            decor.getLocationInWindow(root);
-            view.setTranslationX(at[0] - root[0] + (frame.getWidth() - decor.getWidth()) / 2f);
-            view.setTranslationY(at[1] - root[1] + (frame.getHeight() - decor.getHeight()) / 2f);
-        }
+        if (view != null && frame != null && frame.isShown()) place(activity, view, frame, 0.5f);
         MAIN.postDelayed(HIDE, 800);
     }
 
-    private static void hideIndicator() {
+    /** Shows {@code text} near the top of {@code frame} until {@link #hideIndicator}: Hold for 2x speed. */
+    static void showAtTop(Activity activity, String text, View frame) {
+        showIndicator(activity, text);
+        TextView view = indicator.get();
+        if (view != null) place(activity, view, frame, 0.15f);
+    }
+
+    /** Moves the indicator from the middle of the window to the middle of the frame, {@code down} of its height. */
+    private static void place(Activity activity, View view, View frame, float down) {
+        View decor = activity.getWindow().getDecorView();
+        int[] at = new int[2];
+        int[] root = new int[2];
+        frame.getLocationInWindow(at);
+        decor.getLocationInWindow(root);
+        view.setTranslationX(at[0] - root[0] + (frame.getWidth() - decor.getWidth()) / 2f);
+        view.setTranslationY(at[1] - root[1] + frame.getHeight() * down - decor.getHeight() / 2f);
+    }
+
+    static void hideIndicator() {
         TextView view = indicator.get();
         if (view != null && view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
         indicator = new WeakReference<>(null);
