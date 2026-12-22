@@ -59,6 +59,10 @@ running Twitch's edited code (`bin/test-twitch-interface-hermes`); it needs an a
 **Hide chat mode button** and **Chat mode button: selected modes only** work in the native player and in the React
 Native theatre, checked the same way.
 
+**Compact stream info** changes the native player only. The React Native theatre draws its channel buttons as a row of
+their own under the title, from the same styles in portrait and landscape; moving them beside it would take new
+JavaScript, not a changed value.
+
 **Hold for 2x speed** plays a video or clip at twice the speed while a finger rests on it, and goes back to the
 speed it had when the finger lifts. A live stream is left alone: it has no end to speed towards, and its player
 sets its own rate to stay close to live. The top and bottom edges of the video keep their own presses, and so
