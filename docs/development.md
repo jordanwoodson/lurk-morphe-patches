@@ -39,7 +39,7 @@ for example `bin/patch twitch --no-build -- --exclusive -e "Disable analytics"`.
 
 Decompiled code, patched APKs, logs and emulators go in `$MORPHE_WORK` (default `~/build/lurk-morphe-patches/`).
 Worktrees share APKs, tools and decompiled sources. Each writes its own outputs under `worktrees/<name>/`.
-`bin/build` takes one of the machine's build slots when `~/projects/android` has them, so it can wait for another build to end.
+At most three builds run at a time on the machine (`VERIFY_MAX_BUILDS`); `bin/build` waits for its turn and says so.
 Keep the signing keystore in `~/.local/share/morphe/` to install future updates over your patched app.
 
 ## Writing a patch
