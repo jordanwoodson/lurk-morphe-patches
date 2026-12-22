@@ -42,7 +42,6 @@ import android.widget.Toast;
 
 import java.nio.ByteBuffer;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 
 import io.github.jordanwoodson.extension.shared.Logger;

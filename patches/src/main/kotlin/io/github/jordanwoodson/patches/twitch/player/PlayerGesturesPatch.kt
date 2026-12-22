@@ -34,7 +34,6 @@ import io.github.jordanwoodson.patches.twitch.shared.replaceInstruction
 import io.github.jordanwoodson.patches.twitch.shared.requireFreeRegister
 import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
-import org.w3c.dom.Element
 
 /**
  * Lurk's own rewind and forward icons: Twitch's icons with the digits taken out, made from the APK at
