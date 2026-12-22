@@ -116,10 +116,13 @@ final class TwitchSevenTvBadges {
         if (connection != null) connection.follow(channelId);
     }
 
-    /** React Native chat rows of {@code room}: the same as a native chat line of that channel. */
-    static void requestRn(String room, BooleanSupplier wanted) {
+    /**
+     * A React Native chat row in {@code viewed}'s chat: the same as a native chat line there. In a shared chat the
+     * row can come from another channel; following each row's channel moved the subscription back and forth.
+     */
+    static void requestRn(String viewed, BooleanSupplier wanted) {
         if (!enabled() || wanted == null || !wanted.getAsBoolean()) return;
-        onChannel(room);
+        onChannel(viewed);
         ensure();
     }
 

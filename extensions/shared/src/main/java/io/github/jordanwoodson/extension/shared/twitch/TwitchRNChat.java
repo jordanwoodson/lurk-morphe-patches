@@ -138,7 +138,7 @@ public final class TwitchRNChat {
 
     private static String acquire(Object owner,JSONObject request) throws Exception {
         String id=request.optString("id"),room=request.optString("channel"),user=request.optString("user").toLowerCase(java.util.Locale.ROOT);
-        String userId=request.optString("userId");
+        String userId=request.optString("userId"),viewed=request.optString("viewed");
         boolean composer = request.optBoolean("composer");
         if (id.isEmpty() || id.length()>64 || !room.matches("[0-9]{1,12}")) return "{}";
         if (composer ? !user.isEmpty() || !userId.isEmpty() : !user.matches("[a-z0-9_]{1,25}")) return "{}";
@@ -155,7 +155,8 @@ public final class TwitchRNChat {
         TwitchEmotes.requestRn(room,roomInterest);
         if (!composer) {
             TwitchBadges.requestRn(scope.all);
-            TwitchSevenTvBadges.requestRn(room,roomInterest);
+            // 7TV's one subscription belongs to the chat that is open, not to each row's channel of a shared chat.
+            TwitchSevenTvBadges.requestRn(viewed.matches("[0-9]{1,12}")?viewed:room,roomInterest);
             TwitchPronouns.requestRn(user,userInterest);
         }
         return "{\"active\":true}";
