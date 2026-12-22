@@ -505,6 +505,8 @@
     "The \"From channels you follow\" shelf of past streams on Home's Live tab.": "La fila “De los canales que sigues” con streams pasados en la pestaña En vivo de Inicio.",
     "Hide recommended channels": "Ocultar canales recomendados",
     "Recommended live channels in Following.": "Los canales en vivo recomendados en Siguiendo.",
+    "Hide shared chat label": "Ocultar la etiqueta de chat compartido",
+    "Remove \"Sharing Chat with\" and \"Live and Sharing Chat with\" under the player. \"Live with\" stays, and so do the messages from the other channels.": "Quita «Sharing Chat with» y «Live and Sharing Chat with» debajo del reproductor. «Live with» se queda, igual que los mensajes de los otros canales.",
     "Other viewers' subscription, resub and gifted-sub messages in chat (including the text they add to a resub), and gift banners above chat.": "Los mensajes de suscripción, resuscripción y subs de regalo de otros espectadores en el chat (incluido el texto que agregan a una resuscripción), y los banners de regalos sobre el chat.",
     "Subscribe, gifting and Turbo promotions. Keeps subscribed status.": "Las promociones de Suscribirse, de regalos y de Turbo. Conserva el estado de suscrito.",
     "Hide watch streaks": "Ocultar rachas de visualización",
