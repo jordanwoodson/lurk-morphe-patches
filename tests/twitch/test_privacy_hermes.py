@@ -2,8 +2,9 @@
 """Independently verify an emitted Twitch Hermes bundle and its runtime edit manifest.
 
 Usage (with hermes-dec installed in this Python environment):
-    python tests/twitch/test_hermes.py stock.bundle patched.apk
-    python tests/twitch/test_hermes.py stock.bundle patched.bundle manifest.json
+    python tests/twitch/test_privacy_hermes.py stock.bundle patched.apk
+    python tests/twitch/test_privacy_hermes.py stock.bundle patched.bundle manifest.json
+bin/test-twitch-structure runs it.
 
 This reads artifacts only. It validates bytecode structure and reversible toggles;
 it does not execute React Native or replace device playback tests.
@@ -15,7 +16,10 @@ import json
 from pathlib import Path
 import re
 import struct
+import sys
 from zipfile import is_zipfile, ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hermes_dec.parsers.hbc_bytecode_parser import parse_hbc_bytecode
 from hermes_dec.parsers.hbc_file_parser import HBCReader
