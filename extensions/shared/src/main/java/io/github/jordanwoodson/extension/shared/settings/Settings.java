@@ -675,9 +675,14 @@ public final class Settings {
         @Override
         public void uncaughtException(Thread thread, Throwable failure) {
             try {
-                onCrash();
+                CrashReport.keep(failure);
             } catch (Throwable ignored) {
                 // Never stand in the way of the crash itself.
+            }
+            try {
+                onCrash();
+            } catch (Throwable ignored) {
+                // Nor here.
             }
             if (previous != null) {
                 previous.uncaughtException(thread, failure);
@@ -739,7 +744,7 @@ public final class Settings {
         return file(PREFERENCES);
     }
 
-    private static SharedPreferences state() {
+    static SharedPreferences state() {
         return file(STATE);
     }
 
@@ -759,7 +764,7 @@ public final class Settings {
         }
     }
 
-    private static Context context() {
+    static Context context() {
         Context current = context;
         if (current == null) {
             // Before Application.onCreate(), for instance in a content provider.

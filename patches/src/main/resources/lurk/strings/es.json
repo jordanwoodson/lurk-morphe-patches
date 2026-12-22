@@ -96,6 +96,7 @@
     "1 setting changed.": "Se cambió 1 ajuste.",
     "%d settings changed.": "Se cambiaron %d ajustes.",
     "Opens GitHub's bug report form with these filled in: %s, which switches are on, what each choice is set to and which lists are filled in (not what is in them). GitHub receives these when the page opens. An issue is only created when you submit the form, which needs a GitHub account. Say what happened and add the steps.": "Abre el formulario de informe de errores de GitHub con esto ya completado: %s, qué interruptores están activados, qué valor tiene cada opción y qué listas tienen contenido (no lo que contienen). GitHub recibe estos datos al abrirse la página. El informe solo se crea cuando envías el formulario, que requiere una cuenta de GitHub. Cuenta qué pasó y agrega los pasos.",
+    "The last crash is filled in too:": "También se incluye el último cierre inesperado:",
     "Open GitHub": "Abrir GitHub",
     "No browser on this device.": "No hay navegador en este dispositivo.",
     "Ad": "Anuncio",

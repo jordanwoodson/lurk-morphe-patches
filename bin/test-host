@@ -32,6 +32,7 @@ checks=(
     tests/twitch/test_image_cache.py
     tests/twitch/test_rn_chat.py
     tests/shared/test_sleep_timer.py
+    tests/shared/test_crash_report.py
     tests/shared/test_settings.py
     tests/shared/test_strings.py
     tests/shared/test_register_flow.py
