@@ -131,6 +131,11 @@ public final class RumbleInterface {
         }
     }
 
+    /** Injection point: the items of a Home section that loads after the page, of any kind. */
+    public static List<?> videos(List<?> items) {
+        return videos(items, LIST);
+    }
+
     /** Whether a Video DTO is premium-only (availability "premium", as Rumble's mapper reads it) and locked. */
     static boolean premiumOnly(Object video) throws ReflectiveOperationException {
         Object availability = RumbleChat.read(video, "availability");

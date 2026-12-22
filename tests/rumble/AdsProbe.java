@@ -47,7 +47,8 @@ public final class AdsProbe {
         ProbeSupport.set(boosted, "boosted", ProbeSupport.allocate(boostedType));
         List<Object> videos = Arrays.asList(plain, boosted, plain);
         String[][] lists = {
-                {"home.HomeSectionDto", "videos"}, {"video.RelatedVideoData", "videos"}, {"video.Video", "related"},
+                {"home.HomeSectionDto", "videos"}, {"home.HomeSectionDto", "items"},
+                {"video.RelatedVideoData", "videos"}, {"video.Video", "related"},
                 {"search.VideoItems", "items"}, {"discover.CategoryVideoListData", "items"},
         };
         for (String[] list : lists) {
