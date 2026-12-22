@@ -35,6 +35,13 @@ does chat laid over the video. On videos it takes the place of **Refresh stream*
 4.6 s held), on a clip (11 s in 5.7 s) and on a live stream (unchanged); not checked in the React Native
 theatre, which needs an account.
 
+**Double tap to seek** skips back or forward when you double tap the left or right third of a past broadcast, by the
+**VOD skip interval** (Twitch's own is 10 seconds back and 30 forward). Each further tap there skips again. In the
+middle, and on live streams, a double tap still changes the chat mode. Twitch has this gesture itself, for signed-in
+accounts in an experiment that also adds swipes and a new layout; the patch opens only the double tap. Checked
+signed out on a past broadcast in the native player, upright and in landscape. Not checked in the React Native
+theatre, which needs an account.
+
 **Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
 on channels you already follow) and the notification bell out of the stream info under the player and out of
 chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell

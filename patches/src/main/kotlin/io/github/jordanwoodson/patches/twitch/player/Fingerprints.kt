@@ -112,6 +112,11 @@ internal object VodSeekViewFingerprint : Fingerprint(
     ),
 )
 
+// The classic presenter for videos: its constructor gives its gesture handler two of its members by name.
+internal object VodGesturesFingerprint : Fingerprint(
+    name = "<init>", returnType = "V", strings = listOf("areVodGesturesEnabled", "seekToPositionForDoubleTap"),
+)
+
 // The vertical VOD theatre's Compose skip buttons: 10 and 30 seconds with their talkback and icon.
 internal object VerticalVodSeekFingerprint : Fingerprint(
     returnType = "V",

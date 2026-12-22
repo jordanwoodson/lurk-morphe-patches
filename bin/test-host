@@ -18,6 +18,7 @@ checks=(
     tests/twitch/test_http.py
     tests/twitch/test_layout.py
     tests/twitch/test_chat_mode.py
+    tests/twitch/test_double_tap.py
     tests/twitch/test_chat_bars.py
     tests/twitch/test_favorite_sheet.py
     tests/twitch/test_providers.py
