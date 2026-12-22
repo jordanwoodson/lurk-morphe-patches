@@ -625,7 +625,8 @@ async def resilient_scenario(page):
             return Promise.resolve(new Response('',{status:429,headers:{'Retry-After':'2'}}));
         };""")
     await page.apply({"sevenTv":True,"sevenTvUser":"676"})
-    await asyncio.sleep(0.15)
+    await page.until("attempts >= 6")
+    await asyncio.sleep(0.15)  # Room for a seventh, which must not come.
     check(await page.eval("attempts") == 6, "body stall and 429 each stop after three attempts")
     check(await page.eval("delays.includes(2000)"), "429 Retry-After is honored within the cap")
     await page.eval("window.dispatchEvent(new Event('pagehide'))")
