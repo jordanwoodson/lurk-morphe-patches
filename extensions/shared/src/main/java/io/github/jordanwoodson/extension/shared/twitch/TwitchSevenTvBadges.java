@@ -53,6 +53,8 @@ final class TwitchSevenTvBadges {
     static final String PATH = "/v3";
     static final long IDLE_MS = 10 * 60_000L;
     static final long RETRY_MS = 60_000L;
+    /** A connection the service ends sooner than this counts as refused. Shortened by tests. */
+    static volatile long shortSessionMs = 30_000L;
     private static final int MAX_USERS = 20_000;
     private static final int MAX_FRAME = 1 << 20;
     private static final int CONNECT_TIMEOUT_MS = 10_000;
@@ -79,6 +81,8 @@ final class TwitchSevenTvBadges {
     private static volatile String channel;
     private static volatile long lastUse;
     private static volatile long retryAt;
+    /** Connections in a row that the service ended within {@link #shortSessionMs}: each doubles the wait for the next. */
+    private static volatile int shortSessions;
     /** Replaced by tests with a plain socket to a local server. */
     static volatile Transport transport = TwitchSevenTvBadges::openTls;
     /** The signed-in account's Twitch user ID, 0 signed out. Replaced by tests. */
@@ -492,6 +496,7 @@ final class TwitchSevenTvBadges {
                 open = new WebSocket(transport.open(HOST), HOST, PATH);
                 socket = open;
                 subscribe();
+                long opened = SystemClock.elapsedRealtime();
                 Logger.d("badges: 7TV events connected for channel " + wanted);
                 while (!closed) {
                     try {
@@ -513,7 +518,9 @@ final class TwitchSevenTvBadges {
                         break;
                     }
                 }
-                retryAt = SystemClock.elapsedRealtime() + (closed ? 0 : 1000);
+                long now = SystemClock.elapsedRealtime();
+                if (!closed) shortSessions = now - opened < shortSessionMs ? Math.min(shortSessions + 1, 7) : 0;
+                retryAt = now + (closed ? 0 : Math.min(RETRY_MS, 1000L << Math.max(0, shortSessions - 1)));
                 open.close();
             } catch (IOException | RuntimeException e) {
                 if (!closed) {
