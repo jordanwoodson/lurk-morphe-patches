@@ -242,6 +242,8 @@ public final class TwitchHttpProbe {
                     "a tunnel, then the request: " + server.heads);
                 refuse.set(true);
                 check(failure("http://proxied.example:8081/thing", 0).contains("refused a tunnel"), "a proxy that refuses: " + failure("http://proxied.example:8081/thing", 0));
+                server.close();
+                check(failure("http://proxied.example:8082/thing", 0).contains("no connection to the proxy: ConnectException"), "a proxy that isn't there: " + failure("http://proxied.example:8082/thing", 0));
                 break;
             }
             default: throw new AssertionError(args[0]);
