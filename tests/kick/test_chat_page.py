@@ -244,8 +244,21 @@ async def scenario(page):
     await page.until("document.querySelectorAll('#app > div:last-child img[alt=EZ]').length === 1")
     check(True, "a message added later is rewritten")
 
+    # Kick's own copy of a message you sent, as its page builds it: only [emote:<digits>:name] is an emote to it, so
+    # the token the app makes of a typed 7TV name arrives as text.
+    await page.eval("""(() => { const sent = '[emote:lurk7tv_333333333333333333333333:EZ] gg [emote:lurk7tv_9:gone]';
+        const m = document.createElement('div'); m.className = 'message-container'; m.id = 'echo';
+        const content = document.createElement('span'); content.className = 'message-content';
+        m.dataset.originalContent = content.dataset.originalContent = sent;
+        content.append(sent); m.append(content); document.getElementById('app').append(m); })()""")
+    await page.until("document.querySelector('#echo img[alt=EZ]')")
+    check(await page.eval("""Array.from(document.querySelector('#echo .message-content').childNodes).map(n => n.data || n.alt)""")
+          == ["EZ", " gg gone"], "your own message shows the 7TV emote, and a name that is no emote any more as the word")
+    check(await page.eval("""[document.getElementById('echo'), document.querySelector('#echo .message-content')]
+        .map(e => e.dataset.originalContent)""") == ["EZ gg gone"] * 2, "copying it or replying to it gets the words that were sent")
+
     check(await page.eval("(() => { const app = document.getElementById('app'); app.innerHTML = ''; "
-                          "return app.children.length; })()") == 6, "a clear keeps the messages")
+                          "return app.children.length; })()") == 7, "a clear keeps the messages")
     check(await page.eval("(() => { const app = document.getElementById('app'); app.innerHTML = '<p>x</p>'; "
                           "return app.innerHTML; })()") == "<p>x</p>", "other assignments still work")
 

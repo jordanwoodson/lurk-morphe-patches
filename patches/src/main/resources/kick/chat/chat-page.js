@@ -623,7 +623,22 @@
             }
             content.normalize();
         }
+        // Kick shows your own message before its server sends it back. In that first copy a 7TV name typed as :name: is
+        // still the token the app made of it ([emote:lurk7tv_<id>:name], runtime/kick/chat.js), which the page doesn't
+        // read as an emote and prints. The message that was sent has the plain name, so this one gets it too, also in
+        // what a tap on the message copies or replies to.
+        const plain = (text) => text.replace(/\[emote:lurk7tv_[A-Za-z0-9]+:([A-Za-z0-9_-]+)\]/g, '$1');
+        function plainNames(content) {
+            for (const holder of [content, content.closest('.message-container')]) {
+                const original = holder && holder.dataset.originalContent;
+                if (original && plain(original) !== original) holder.dataset.originalContent = plain(original);
+            }
+            for (const node of content.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE && plain(node.data) !== node.data) node.data = plain(node.data);
+            }
+        }
         function rewrite(content, refresh) {
+            plainNames(content);
             if (refresh) restore(content);
             for (const node of Array.from(content.childNodes)) {
                 if (node.nodeType !== Node.TEXT_NODE) continue;
