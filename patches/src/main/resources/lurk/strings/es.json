@@ -700,7 +700,7 @@
     "Emotes in the picker": "Emotes en el selector",
     "Adds enabled providers to the picker and suggests their emotes when you type a colon.": "Agrega los proveedores activados al selector y sugiere sus emotes cuando escribes dos puntos.",
     "Favorite emotes": "Emotes favoritos",
-    "Hold an emote in the picker to add or remove a favorite. Third-party emotes can also be saved from their info sheet. Favorites stay on this device.": "Mantén presionado un emote en el selector para agregarlo a favoritos o quitarlo. Los emotes de terceros también se pueden guardar desde su panel de información. Los favoritos se quedan en este dispositivo.",
+    "Hold an emote in the picker to add or remove a favorite. Twitch emotes can also be saved from their card in chat, third-party emotes from their info sheet. Favorites stay on this device.": "Mantén presionado un emote en el selector para agregarlo a favoritos o quitarlo. Los emotes de Twitch también se pueden guardar desde su tarjeta en el chat, y los de terceros, desde su panel de información. Los favoritos se quedan en este dispositivo.",
     "FrankerFaceZ badges": "Insignias de FrankerFaceZ",
     "Shows FrankerFaceZ supporter, developer and bot badges in chat. Downloads FrankerFaceZ's list of badge holders from api.frankerfacez.com and the badge images from cdn.frankerfacez.com.": "Muestra las insignias de colaborador, desarrollador y bot de FrankerFaceZ en el chat. Descarga la lista de titulares de insignias de FrankerFaceZ desde api.frankerfacez.com y las imágenes de las insignias desde cdn.frankerfacez.com.",
     "FrankerFaceZ emotes": "Emotes de FrankerFaceZ",

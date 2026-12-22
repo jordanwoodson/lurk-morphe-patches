@@ -663,7 +663,7 @@ public final class TwitchChatInfo {
     }
 
     /** A five-pointed star, drawn in code: an outline, or filled for an emote that is a favorite. */
-    private static final class StarIcon extends Drawable {
+    static final class StarIcon extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path path = new android.graphics.Path();
 

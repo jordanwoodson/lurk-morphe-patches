@@ -183,6 +183,8 @@ TwitchEmoteFavorites.longClick
 TwitchEmoteFavorites.moveToTop
 TwitchEmoteFavorites.opened
 TwitchEmoteFavorites.tabPosition
+# And the row in Twitch's own emote card (issue 112).
+TwitchEmoteCard.shown
 
 # if badges_ffz
 TwitchBadges.badges
