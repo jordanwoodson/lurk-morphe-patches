@@ -44,6 +44,10 @@ theatre, which needs an account.
 with", and "Live and Sharing Chat with" when they are also live together). "Live with", for guests without a shared
 chat, stays. Seen working signed out on live shared chats in both players.
 
+**Reload chat history** is for the new layout. Twitch answers a chat's recent messages from its cache once it has
+loaded them, so leaving an offline channel's Chat section and coming back dropped everything posted in between. With
+the switch on (the default) each opening asks Twitch again. Checked by running the edited code, not with an account.
+
 **Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
 on channels you already follow) and the notification bell out of the stream info under the player and out of
 chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell

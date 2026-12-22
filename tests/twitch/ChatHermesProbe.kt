@@ -11,8 +11,8 @@ import io.github.jordanwoodson.patches.twitch.shared.Undefined
 import java.io.File
 
 /**
- * Runs the edited bytecode of the pinned stock bundle for Hide shared chat label: CohostButtonComponent with the switch
- * off (Twitch's bytes) and on.
+ * Runs the edited bytecode of the pinned stock bundle for two chat switches: CohostButtonComponent for Hide shared chat
+ * label, and useChatHistoryLines for Reload chat history, each with the switch off (Twitch's bytes) and on.
  *
  * Usage: ChatHermesProbeKt <stock index.android.bundle>
  */
@@ -20,9 +20,11 @@ fun main(args: Array<String>) {
     val stock = File(args[0]).readBytes()
     val bundle = HermesBundle(stock)
     bundle.hideSharedChatLabel()
-    check(bundle.edits.map { it.key to it.defaultEnabled }.toSet() == setOf(HIDE_SHARED_CHAT_LABEL to false))
-    check(bundle.edits.size == 1) { "expected one edit, found ${bundle.edits.size}" }
+    bundle.reloadChatHistory()
+    check(bundle.edits.map { it.key to it.defaultEnabled }.toSet() == setOf(HIDE_SHARED_CHAT_LABEL to false, RELOAD_CHAT_HISTORY to true))
+    check(bundle.edits.size == 2) { "expected two edits, found ${bundle.edits.size}" }
     sharedChatLabel(bundle, stock)
+    chatHistory(bundle, stock)
 }
 
 private fun patched(bundle: HermesBundle, stock: ByteArray, key: String) = stock.copyOf().also { bytes ->
@@ -68,4 +70,27 @@ private fun texts(node: Any?): List<String> = when (node) {
     is JsArray -> node.items.flatMap(::texts)
     is String -> listOf(node)
     else -> emptyList()
+}
+
+/** The options useChatHistoryLines gives Apollo's useQuery. */
+private fun chatHistory(bundle: HermesBundle, stock: ByteArray) {
+    for (on in listOf(false, true)) {
+        val machine = HermesMachine(bundle, if (on) patched(bundle, stock, RELOAD_CHAT_HISTORY) else stock)
+        val asked = mutableListOf<JsObject>()
+        machine.names["useQuery"] = Fn("useQuery") { _, a -> asked += a[1] as JsObject; JsObject("data" to Undefined, "loading" to true) }
+        machine.names["usePlatformOrNull"] = Fn("usePlatformOrNull") { _, _ -> null }
+        val hook = bundle.function("useChatHistoryLines")
+        for (loggedIn in listOf(true, false)) {
+            val result = machine.invoke(hook, Env(label = "module"), JsObject("channelLogin" to "channel", "channelID" to "1",
+                "hasChannel" to true, "isLoggedIn" to loggedIn, "prependHistory" to Undefined)) as JsObject
+            check(result["settled"] == false && result["received"] == false) { "loading result $result" }
+            val options = asked.last()
+            val variables = options["variables"] as JsObject
+            check(variables["channelLogin"] == "channel" && variables["channelID"] == "1" && options["skip"] == !loggedIn) { "options $options" }
+            val expected = if (on) listOf("variables", "skip", "fetchPolicy") else listOf("variables", "skip")
+            check(options.props.keys.toList() == expected) { "options $options" }
+            if (on) check(options["fetchPolicy"] == "network-only") { "options $options" }
+        }
+        println("PASS: Reload chat history ${if (on) "on: the query always asks the server" else "off: Twitch's query, answered from the cache"}")
+    }
 }
