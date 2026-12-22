@@ -47,6 +47,8 @@ checks=(
     tests/kick/verify_player.py
     tests/kick/verify_privacy.py
     tests/kick/verify_sources.py
+    tests/kick/test_quality.py
+    tests/kick/test_speed.py
     tests/kick/test_touch.py
     tests/kick/test_http.py
     tests/kick/test_streams.py

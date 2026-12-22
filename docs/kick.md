@@ -7,7 +7,9 @@ To get Kick’s code updates, patch a newer supported version.
 
 **Skip VOD ad sessions** uses the original video URL for recorded streams. **Mute live ads** silences and covers
 a live break when the player detects one. Both are experimental. The mute patch was tested with simulated ad
-signals because the signed-out test sessions received no live ads.
+signals because the signed-out test sessions received no live ads. It listens for two signals: ad markers (SCTE-35)
+in the stream itself, and the ad events of the MediaTailor session that Kick's player only keeps while Datazoom runs.
+**Disable analytics** blocks Datazoom, so with it on only the markers in the stream are left.
 
 **Fix chat replay** makes a recorded stream's chat follow the video. Kick loads chat in five-second windows, but
 only asks for a window while the playback position is an exact multiple of five seconds, to the millisecond. That
@@ -24,13 +26,42 @@ the time spent in the mini player leaves a gap in the replay.
 
 **Default video quality** sets a ceiling, not a fixed quality. Kick's own Auto stops at 720p, and a quality picked
 in the player is a ceiling too; signed out, 1080p can't be picked. With the patch at 1080p a stream starts, and
-Auto runs, with 1080p allowed, and Kick's player still goes lower when its bandwidth estimate says so. Lurk doesn't
-pin a quality yet. A pinned stream stalls where an adaptive one drops, so it needs a way out that has been tested
-on a slow connection, and the workspace emulator's decoders don't take 720p60 or 1080p60: Kick plays 480p there
-whatever is picked.
+Auto runs, with 1080p allowed, and Kick's player still goes lower when its bandwidth estimate says so. The workspace
+emulator's decoders don't take 720p60 or 1080p60: Kick plays 480p there whatever is picked.
 
 On mobile data the separate limit applies to how a stream starts and to Auto. A quality picked in the player is
 kept as picked, until Auto is chosen again or another stream starts.
+
+**Keep the chosen quality** makes a pick the smallest quality as well as the largest, and starts the next streams,
+videos and clips with it, on mobile data no higher than that limit. A stream without that quality plays the next one
+below, or its lowest. Kick's quality menu ticks what is kept. When the player stalls twice within a minute, or doesn't
+play for eight seconds, it goes down one quality, and tries the pick again after two minutes without a stall, then
+four, up to half an hour. That was checked on the emulator with Android's own download limit
+(`settings put global ingress_rate_limit_bytes_per_second 125000`, `-1` lifts it): at 1 Mbit/s a live stream kept at
+480p went down to 360p and played on. With the switch off it stayed at 480p and froze, and so did Auto at 0.7 Mbit/s,
+which fell behind the live window. `adb emu network speed` is no use for this: it cuts the stream off altogether. The
+emulator often garbles the picture after a change of quality, with the switch off too.
+
+**Default playback speed** and **Remember playback speed** set the speed the first time a video or clip is ready to
+play, and Kick's speed menu shows it. A speed picked in the menu stands until the app closes its player. Live
+streams play at 1x, also while rewound: any faster and they run into the live edge.
+
+**Hold for 2x speed** and **Refresh stream** are the same long press on the video. While a video or clip plays the hold
+speeds it up; on a live stream, or while a video is paused, it refreshes. Kick's sheets (settings, quality) are screens
+of their own over the player's, and a touch while one is open is left to it: in landscape it lies over the video.
+A live stream's address holds for ten minutes (`exp` in its token). The stream plays on after that, but loading the
+address again is refused, so Refresh stream then has Kick's own code fetch a new one, through the player's
+`sourceReloadRequested` event. A recording's address names no end; whether it has one after hours wasn't tested.
+
+**Audio interruptions** decides which losses of Android's audio focus reach Kick's player, which pauses on every one
+and doesn't resume by itself. After an ignored loss Android reports no further one until the next play, not even for a
+call, so Lurk looks for a call once a second until then. It was checked on the emulator with another program taking the
+focus, for a moment and for good, and with a simulated incoming call.
+
+**Force landscape** presses Kick's own rotate button when a player screen opens, so the button and the sensor go on
+working, and releases that lock when the screen closes. Chat-only mode stays upright. Kick doesn't manage the
+orientation on tablets, so nothing changes there. `tests/kick/verify_orientation.py` runs the edited functions with
+Kick's orientation store.
 
 ## Navigation
 

@@ -8,11 +8,6 @@
 # registry has any of the keys (the patch was included). Other "#" lines are comments. New hooks of
 # default patches go at the end of the file, in the "# always" group.
 
-# if default_video_quality
-# Default video quality (not selected by default)
-KickPlayer.maxResolution
-KickPlayer.onVideoTracksRead
-
 # always
 # Lurk settings and the Hermes bundle loader
 Settings.init
@@ -90,3 +85,23 @@ KickFold.windowMetrics
 
 # System navigation bar: the activity window and each modal window
 KickSystemBars.navigationBar
+
+# Default playback speed, Remember playback speed
+KickSpeed.onLoad
+KickSpeed.onPlaybackState
+KickSpeed.onPicked
+
+# Audio interruptions
+KickPlayer.ignoreFocusLoss
+
+# Every quality ceiling: Default video quality's mobile-data limit, Keep the chosen quality
+KickPlayer.onVideoTracksRead
+KickQuality.maxResolution
+
+# Keep the chosen quality
+KickQuality.onLoad
+KickQuality.onClose
+KickQuality.onPlaybackState
+KickQuality.onSeek
+KickQuality.constrain
+KickQuality.picked

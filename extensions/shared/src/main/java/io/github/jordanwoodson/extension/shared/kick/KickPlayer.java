@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -18,12 +21,13 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
  * Kick's native player (kick-player-v3, on Media3 ExoPlayer): background audio, automatic picture-in-picture, normal
- * latency, the sleep timer, the mobile-data quality ceiling and Fill screen. Each hook returns Kick's own value, or does
- * nothing, while its setting is off. The bridges are filled in at patch time with calls into Kick's player classes;
- * Media3's own classes keep their names in Kick, and are read here through them.
+ * latency, audio interruptions, the sleep timer, the mobile-data quality ceiling and Fill screen. Each hook returns
+ * Kick's own value, or does nothing, while its setting is off. The bridges are filled in at patch time with calls into
+ * Kick's player classes; Media3's own classes keep their names in Kick, and are read here through them.
  */
 @SuppressWarnings("unused")
 public final class KickPlayer {
+    private static final String AUDIO_FOCUS = "audio_focus";
     private static final String BACKGROUND_AUDIO = "background_audio";
     private static final String FILL_SCREEN = "fill_screen";
     private static final String NO_AUTO_PIP = "no_auto_pip";
@@ -45,6 +49,15 @@ public final class KickPlayer {
         WeakReference<Object> player;
         long at;
     }
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final long CALL_CHECK_MS = 1000;
+    private static final Runnable CALL_CHECK = KickPlayer::checkForCall;
+    /** Kick's audio focus manager, once it lost the focus and played on. */
+    private static WeakReference<AudioManager.OnAudioFocusChangeListener> focusManager = new WeakReference<>(null);
+    /** How long nothing has played since, in milliseconds. */
+    private static long silence;
+
     /** Media3's C.TRACK_TYPE_VIDEO. */
     private static final int TRACK_TYPE_VIDEO = 2;
     /** Media3's AspectRatioFrameLayout.RESIZE_MODE_FIT and RESIZE_MODE_ZOOM. */
@@ -102,6 +115,59 @@ public final class KickPlayer {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Audio interruptions
+
+    /**
+     * Injection point: the start of onAudioFocusChange(int) of Kick's audio focus manager. True ignores the loss, so
+     * playback goes on: for short interruptions (choice 1) or any (choice 2). Calls always pause.
+     */
+    public static boolean ignoreFocusLoss(AudioManager.OnAudioFocusChangeListener manager, int change) {
+        if (change >= 0 || !Settings.isRegistered(AUDIO_FOCUS)) return false;
+        int choice = Settings.getInt(AUDIO_FOCUS);
+        AudioManager audio = audio();
+        if (choice <= 0 || audio == null || inCall(audio)) return false;
+        boolean ignored = choice != 1 || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
+        if (ignored) {
+            Logger.d("audio interruptions: kept playing (" + change + ")");
+            focusManager = new WeakReference<>(manager);
+            silence = 0;
+            MAIN.removeCallbacks(CALL_CHECK);
+            MAIN.postDelayed(CALL_CHECK, CALL_CHECK_MS);
+        }
+        return ignored;
+    }
+
+    /**
+     * After an ignored loss Android tells Kick of no other one until it asks for the focus again, at the next play:
+     * a call that comes meanwhile, or that took the focus just before Android was in call mode, is looked for here.
+     * It reaches Kick as a loss, which pauses. Over once nothing has played for a minute.
+     */
+    private static void checkForCall() {
+        AudioManager.OnAudioFocusChangeListener manager = focusManager.get();
+        AudioManager audio = audio();
+        if (manager == null || audio == null) return;
+        if (inCall(audio)) {
+            Logger.d("audio interruptions: a call");
+            manager.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS);
+            return;
+        }
+        silence = audio.isMusicActive() ? 0 : silence + CALL_CHECK_MS;
+        if (silence < 60_000) MAIN.postDelayed(CALL_CHECK, CALL_CHECK_MS);
+    }
+
+    private static AudioManager audio() {
+        Context context = Settings.appContext();
+        return context == null ? null : (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+    }
+
+    private static boolean inCall(AudioManager audio) {
+        int mode = audio.getMode();
+        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
+                || mode == AudioManager.MODE_RINGTONE;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Sleep timer
 
     /**
@@ -156,29 +222,34 @@ public final class KickPlayer {
         tracksReadSeen = true;
     }
 
-    /** Whether this thread read [player]'s video tracks just now, and forgets that it did. */
-    private static boolean tracksJustRead(Object player) {
+    /** Whether this thread read [player]'s video tracks just now. */
+    static boolean tracksRead(Object player) {
         TracksRead read = TRACKS_READ.get();
         if (read == null || read.at == 0) return false;
         long age = SystemClock.uptimeMillis() - read.at;
-        read.at = 0;
         return read.player != null && read.player.get() == player && age >= 0 && age <= FROM_TRACKS_MS;
     }
 
+    static void forgetTracksRead() {
+        TracksRead read = TRACKS_READ.get();
+        if (read != null) read.at = 0;
+    }
+
     /**
-     * Injection point: the start of the player's setMaxResolution(VideoSize), the ceiling every stream load, Auto and
-     * quality pick goes through. On a metered network a starting ceiling (none, the tallest track no taller than Kick's
+     * KickQuality hands over the size at the start of the player's setMaxResolution(VideoSize), the ceiling every stream
+     * load, Auto and quality pick goes through. On a metered network a starting ceiling (none, the tallest track no taller than Kick's
      * 720, or the track the Default video quality reducer picks for its height, see [isStartingCeiling]) is capped; any
      * other size is a pick and passes through. So does a pick of the starting ceiling's own height, which is told
      * apart by Kick not having read the tracks for it ([onVideoTracksRead]).
      */
     public static Object maxResolution(Object player, Object size) {
         // Asked first, and forgotten whatever follows: reading the tracks below must not count for the next call.
-        boolean fromTracks = player != null && tracksJustRead(player);
-        int cap = Settings.isRegistered(QUALITY_METERED) ? Settings.getInt(QUALITY_METERED) : 0;
-        if (cap <= 0 || player == null) return size;
+        boolean fromTracks = player != null && tracksRead(player);
+        forgetTracksRead();
+        if (player == null) return size;
         try {
-            if (!Network.isMetered(playerContext(player))) return size;
+            int cap = meteredCap(player);
+            if (cap <= 0) return size;
             int width = size == null ? 0 : sizeWidth(size);
             int height = size == null ? 0 : sizeHeight(size);
             if (height > 0 && !isStartingCeiling(player, height)) return size;
@@ -195,9 +266,14 @@ public final class KickPlayer {
             Logger.d("quality on mobile data: " + e);
             return size;
         } finally {
-            TracksRead read = TRACKS_READ.get();
-            if (read != null) read.at = 0;
+            forgetTracksRead();
         }
+    }
+
+    /** The height Quality on mobile data starts [player] at: 0 on an unmetered network and at Same as on Wi-Fi. */
+    static int meteredCap(Object player) {
+        int cap = Settings.isRegistered(QUALITY_METERED) ? Settings.getInt(QUALITY_METERED) : 0;
+        return cap > 0 && Network.isMetered(playerContext(player)) ? cap : 0;
     }
 
     /**
@@ -316,17 +392,17 @@ public final class KickPlayer {
     }
 
     /** ((VideoSize) size).getWidth(). */
-    private static int sizeWidth(Object size) {
+    static int sizeWidth(Object size) {
         return 0;
     }
 
     /** ((VideoSize) size).getHeight(). */
-    private static int sizeHeight(Object size) {
+    static int sizeHeight(Object size) {
         return 0;
     }
 
     /** new VideoSize(width, height). */
-    private static Object videoSize(int width, int height) {
+    static Object videoSize(int width, int height) {
         return null;
     }
 

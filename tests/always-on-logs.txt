@@ -16,6 +16,7 @@ kick/KickComposer.java: Log.w(Logger.TAG, UNAVAILABLE + "no context for the prep
 kick/KickComposer.java: Log.w(Logger.TAG, UNAVAILABLE + "see the Compiled Hermes line above")
 kick/KickHttp.java: Logger.blocked("chat message, Guest chat is on")
 kick/KickPrivacy.java: Logger.blocked("FingerprintJS device fingerprint request")
+kick/KickTouch.java: Logger.i("refresh stream: asked Kick for a new address")
 kick/KickTouch.java: Logger.i("refresh stream: reloaded")
 settings/AppIcon.java: Logger.i("app icon: the launcher shows " + (original ? "the app's own icon" : "Lurk's icon") + (chosenOn == otherOn ? " (both entries were " + (chosenOn ? "enabled" : "disabled") + ")" : ""))
 settings/AppIcon.java: Logger.w("app icon: couldn't change the launcher entry", e)

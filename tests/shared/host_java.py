@@ -118,7 +118,9 @@ STUBS = {
         public static Toast makeText(android.content.Context c,String s,int i){return new Toast();} public void show(){} }''',
     'android/media/AudioManager.java': '''package android.media; public class AudioManager {
         public static final int STREAM_MUSIC=3,AUDIOFOCUS_LOSS_TRANSIENT=-2,AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK=-3,
-          MODE_IN_CALL=2,MODE_IN_COMMUNICATION=3,MODE_RINGTONE=1;
+          MODE_IN_CALL=2,MODE_IN_COMMUNICATION=3,MODE_RINGTONE=1,AUDIOFOCUS_LOSS=-1;
+        public interface OnAudioFocusChangeListener {void onAudioFocusChange(int change);}
+        public boolean isMusicActive(){return true;}
         public int getStreamVolume(int i){return 0;} public int getStreamMaxVolume(int i){return 15;}
         public void setStreamVolume(int s,int v,int f){} public int getMode(){return 0;}
         public void dispatchMediaKeyEvent(android.view.KeyEvent e){} }''',

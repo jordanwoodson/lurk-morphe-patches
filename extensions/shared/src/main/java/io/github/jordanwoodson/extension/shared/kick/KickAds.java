@@ -48,18 +48,17 @@ public final class KickAds {
     static final long POD_GAP_MS = 1_500;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    /** Breaks by Kick player view. Main thread only. */
-    private static final Map<View, Break> BREAKS = new WeakHashMap<>();
+    /** How long after a change of mute on two threads at once the player is checked again. */
+    static final long SETTLE_MS = 250;
+    /** Breaks by Kick player view. Written on the main thread, read by muteRequest on any. */
+    private static final Map<View, Break> BREAKS = Collections.synchronizedMap(new WeakHashMap<>());
     /** The mute state Kick last asked each player view's player for: what the end of a break restores. */
     private static final Map<View, Boolean> REQUESTED = Collections.synchronizedMap(new WeakHashMap<>());
     /** The kinds of metadata already logged, so IVS's per-segment ID3 frames don't flood the log. */
     private static final Set<String> SEEN = new HashSet<>();
     private static final Pattern COMMAND = Pattern.compile("\"cmd\":\"([^\"]*)\"");
-    /**
-     * While Lurk itself calls a player's setMuted, so muteRequest lets the call through. Written on the main
-     * thread; muteRequest may read it on another.
-     */
-    private static volatile boolean applying;
+    /** While Lurk itself calls a player's setMuted: the thread it does so on, so muteRequest lets that call through. */
+    private static volatile Thread applying;
 
     private KickAds() {
     }
@@ -160,23 +159,24 @@ public final class KickAds {
     }
 
     /**
-     * Injection point: the start of the player's setMuted(boolean), which React Native calls with the mute Kick wants.
-     * Remembered by the player's view, so the end of a break restores it; during a break the player stays muted.
+     * Injection point: the start of the player's setMuted(boolean), which React Native calls with the mute Kick wants,
+     * on the JavaScript thread (Kick's player view calls it on the main thread). Remembered by the player's view, so
+     * the end of a break restores it; during a break the player stays muted.
      */
     public static boolean muteRequest(Object player, boolean muted) {
-        if (player == null || applying) return muted;
+        if (player == null || applying == Thread.currentThread()) return muted;
         View view = playerView(player);
         if (view == null) return muted;
         REQUESTED.put(view, muted);
-        if (Looper.myLooper() == Looper.getMainLooper() && !muted && BREAKS.containsKey(view)) {
-            if (!enabled()) {
-                end(view, "Mute live ads was turned off");
-                return muted;
-            }
-            Logger.d("ads: kept the player muted until the break is over");
-            return true;
+        if (muted || !BREAKS.containsKey(view)) return muted;
+        if (!enabled()) {
+            post(() -> end(view, "Mute live ads was turned off"));
+            return muted;
         }
-        return muted;
+        // The break can end on the main thread before the player has this answer: settle() puts that right.
+        if (Looper.myLooper() != Looper.getMainLooper()) settleSoon(view);
+        Logger.d("ads: kept the player muted until the break is over");
+        return true;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -190,6 +190,7 @@ public final class KickAds {
             BREAKS.put(view, current);
             view.setForeground(new AdCover(view));
             apply(view, true);
+            settleSoon(view);
             Logger.i("ads: " + source + ": muted and covered the player");
         } else {
             Logger.d("ads: " + source + " during the break");
@@ -211,18 +212,34 @@ public final class KickAds {
         MAIN.removeCallbacks(ended.timeout);
         if (view.getForeground() instanceof AdCover) view.setForeground(ended.foreground);
         apply(view, Boolean.TRUE.equals(REQUESTED.get(view)));
+        settleSoon(view);
         Logger.i("ads: the break is over (" + why + "): sound and video back");
+    }
+
+    private static void settleSoon(View view) {
+        MAIN.postDelayed(() -> settle(view), SETTLE_MS);
+    }
+
+    /**
+     * Sets the mute the view's player should have by now, which changes nothing when it already has it. Kick's
+     * setMuted on the JavaScript thread and the start or end of a break on this one can cross, and the later write
+     * would otherwise leave an ad audible, or the stream silent after it.
+     */
+    private static void settle(View view) {
+        Boolean requested = REQUESTED.get(view);
+        if (BREAKS.containsKey(view)) apply(view, true);
+        else if (requested != null) apply(view, requested);
     }
 
     /** The player's own setMuted, so React Native's state follows. */
     private static void apply(View view, boolean muted) {
-        applying = true;
+        applying = Thread.currentThread();
         try {
             setMuted(view, muted);
         } catch (RuntimeException e) {
             Logger.w("ads: couldn't " + (muted ? "mute" : "unmute") + " the player", e);
         } finally {
-            applying = false;
+            applying = null;
         }
     }
 

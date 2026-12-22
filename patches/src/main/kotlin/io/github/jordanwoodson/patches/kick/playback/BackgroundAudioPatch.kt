@@ -49,7 +49,7 @@ val backgroundAudioPatch = bytecodePatch(
         }
 
         // Kick lets the system enter picture-in-picture on its own when you leave (auto-enter in the activity's
-        // picture-in-picture parameters, Android 12 and later, which Kick requires), for a player view whose
+        // picture-in-picture parameters, Android 12 and later), for a player view whose
         // startsPictureInPictureAutomatically React Native sets. Both places that pause players on leaving leave such a
         // view playing, expecting the window. So the switch goes in at both: the view's own flag (for players opened
         // afterwards) and the activity's parameters. Kick's own picture-in-picture button enters it directly and keeps
