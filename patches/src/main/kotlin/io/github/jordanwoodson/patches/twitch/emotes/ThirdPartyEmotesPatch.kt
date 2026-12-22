@@ -77,8 +77,8 @@ val thirdPartyEmotesPatch = bytecodePatch(
                 listOf("Start of the name" to "0", "Anywhere in the name" to "1"),
                 parent = "emotes_autocomplete_bare"),
             SwitchSetting("emotes_favorites", "Favorite emotes",
-                "Hold an emote in the picker to add or remove a favorite. Third-party emotes can also be saved " +
-                    "from their info sheet. Favorites stay on this device.",
+                "Hold an emote in the picker to add or remove a favorite. Twitch emotes can also be saved from their " +
+                    "card in chat, third-party emotes from their info sheet. Favorites stay on this device.",
                 Section.CHAT, default = false),
         )
     }

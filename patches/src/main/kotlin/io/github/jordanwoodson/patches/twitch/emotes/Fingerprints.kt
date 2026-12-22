@@ -192,3 +192,42 @@ internal object UnlockedEmoteFingerprint : Fingerprint(
     parameters = emptyList(),
     strings = listOf("Unlocked(emote=", ", modifiedEmotes="),
 )
+
+// Twitch's card for one of its emotes, as its presenter shows it once the emote has loaded.
+internal object EmoteCardLoadedFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("Loaded(emoteCardUiModel=", ", emoteCardModel=", ", subscriptionStatus="),
+)
+
+// The card's emote when it belongs to no channel, and when it belongs to one.
+internal object GenericEmoteCardModelFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("GenericEmoteCardModel(emoteId=", ", emoteToken=", ", assetType="),
+)
+
+internal object ChannelEmoteCardModelFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("ChannelEmoteCardModel(emoteId=", ", emoteToken=", ", emoteCardType="),
+)
+
+// A channel's emote that comes with a subscription of [tier].
+internal object SubscriberEmoteFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("Subscriber(tier="),
+)
+
+// The viewer's subscription covers the emote.
+internal object SubscribedFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("SubscribedAtTierOrHigher(subscribedTier="),
+)

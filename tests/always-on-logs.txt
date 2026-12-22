@@ -1,5 +1,6 @@
 CompiledBundle.java: Logger.w("Compiled Hermes: delivery failed " + e.getClass().getSimpleName())
 CompiledBundle.java: Logger.w("Compiled Hermes: load failed " + e.getClass().getSimpleName())
+Guarded.java: Logger.w(what + " failed and was skipped: " + failure.getClass().getName() + place)
 SleepTimer.java: Logger.w("sleep timer: couldn't pause a player " + platform + " missed: " + t)
 SleepTimer.java: Logger.w("sleep timer: the pause failed: " + t)
 Strings.java: Logger.w("strings: bad placeholders in the " + table.locale.getLanguage() + " text for: " + english)

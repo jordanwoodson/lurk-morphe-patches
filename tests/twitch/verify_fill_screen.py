@@ -210,6 +210,14 @@ STUBS = {
             public void setAttributes(WindowManager.LayoutParams a) { attributes = a; sets++; }
         }
     """,
+    "io/github/jordanwoodson/extension/shared/Guarded.java": """
+        package io.github.jordanwoodson.extension.shared;
+        public class Guarded {
+            public static void run(String what, Runnable action) { action.run(); }
+            public static Runnable task(String what, Runnable action) { return action; }
+            public static android.os.Handler handler(String what) { return new android.os.Handler(null); }
+        }
+    """,
     "io/github/jordanwoodson/extension/shared/Logger.java": """
         package io.github.jordanwoodson.extension.shared;
         public class Logger { public static void d(String message) { } }

@@ -216,6 +216,11 @@ internal open class HermesBundle(
         "%02x %02x".format(id and 255, id ushr 8)
     }
 
+    /** The pattern (see [matches]) of the instruction that loads [value] into the register [name] stands for. */
+    fun loadsString(name: String, value: String): String = stringId(value).let { id ->
+        if (id < 65536) "90 $name ${id16(value)}" else "91 $name " + (0..3).joinToString(" ") { "%02x".format((id ushr (8 * it)) and 255) }
+    }
+
     fun function(name: String): HermesFunction = functions.filter { it.name == name }.singleOrNull()
         ?: fail("expected one function named $name")
 
@@ -520,6 +525,29 @@ internal open class HermesBundle(
             }
             if (found < 0) null else function to found
         }
+    }
+
+    /**
+     * Every place in [function] of [pattern]: hexadecimal bytes, `??` for any one byte, and names of three letters or
+     * more for the bytes the compiler picks (registers, environment slots, cache indexes). A name stands for the same
+     * byte everywhere in the pattern; two names may stand for equal bytes. The match says what each name stood for and
+     * writes other instructions with them, so an edit names no register of the version it was written for.
+     */
+    fun matches(function: HermesFunction, pattern: String): List<HermesMatch> {
+        val wanted = HermesPattern(pattern, ::fail)
+        return (0..function.body.size - wanted.size).mapNotNull { at -> wanted.matchAt(function, at) }
+    }
+
+    /** The one place in [function] of [pattern] (see [matches]). */
+    fun match(function: HermesFunction, pattern: String): HermesMatch = matches(function, pattern).singleOrNull()
+        ?: fail("expected one $pattern in ${function.label}")
+
+    /** The one place in the whole bundle of [pattern] (see [matches]), for functions without a name to select them by. */
+    fun matchAnywhere(pattern: String): HermesMatch {
+        val wanted = HermesPattern(pattern, ::fail)
+        return functions.distinctBy { it.offset }.flatMap { function ->
+            (0..function.body.size - wanted.size).mapNotNull { at -> wanted.matchAt(function, at) }
+        }.singleOrNull() ?: fail("expected one $pattern in the bundle")
     }
 
     private fun wildcards(pattern: String): List<Int> {
@@ -1028,13 +1056,36 @@ internal open class HermesBundle(
      */
     fun dataChoice(offset: Int, key: String, before: ByteArray, values: Map<String, ByteArray>,
                    readers: Collection<HermesLiteral>, defaultValue: String = "0"): HermesEdit {
-        ensure(manifestFormat >= 2, "$app's bundle loader reads no choice edits")
-        ensure(values.isNotEmpty() && values.values.all { it.size == before.size }, "choice must preserve literal length")
-        ensure((values.keys + defaultValue).all { it.matches(Regex("-?[0-9]+")) }, "choice values must be numbers")
+        val copies = choice(before, values, defaultValue)
         onlyReaders(offset, before.size, readers, key)
-        val copies = values.mapValues { it.value.copyOf() }
         return record(HermesEdit(key, literal(offset, before), before.copyOf(), before.copyOf(), false, DATA,
             copies, defaultValue))
+    }
+
+    /**
+     * A choice edit in [function]'s code, at [relative], whose bytes there must be [before]: each choice value in
+     * [values] writes its instructions, and any other value, normally "0", keeps [before]; the patched APK ships the
+     * bytes of [defaultValue]. Every one of them has to be as safe as a switch's ([requireSafeEdit]).
+     */
+    fun codeChoice(function: HermesFunction, key: String, relative: Int, before: ByteArray, values: Map<String, ByteArray>,
+                   defaultValue: String = "0"): HermesEdit {
+        val copies = choice(before, values, defaultValue)
+        val end = relative.toLong() + before.size
+        ensure(relative >= 0 && end <= function.body.size &&
+            function.body.copyOfRange(relative, end.toInt()).contentEquals(before),
+            "unexpected bytes at ${relative.toString(16)} of ${function.label}")
+        ensure(functions.count { it.offset == function.offset && it.body.isNotEmpty() } == 1, "function bytecode is shared")
+        copies.values.forEach { requireSafeEdit(function, key, relative, it) }
+        return record(HermesEdit(key, function.offset + relative, before.copyOf(), before.copyOf(), false, function.id,
+            copies, defaultValue))
+    }
+
+    /** Checks a choice edit's bytes and values, and copies them. */
+    private fun choice(before: ByteArray, values: Map<String, ByteArray>, defaultValue: String): Map<String, ByteArray> {
+        ensure(manifestFormat >= 2, "$app's bundle loader reads no choice edits")
+        ensure(before.isNotEmpty() && values.isNotEmpty() && values.values.all { it.size == before.size }, "choice must preserve length")
+        ensure((values.keys + defaultValue).all { it.matches(Regex("-?[0-9]+")) }, "choice values must be numbers")
+        return values.mapValues { it.value.copyOf() }
     }
 
     /**
@@ -1266,6 +1317,51 @@ internal data class HermesFunction(val id: Int, val name: String, val offset: In
     val frameSize: Int, val numberRegisters: Int, val nonPointerRegisters: Int, val flags: Int,
     val headerOffset: Int = 0, val largeHeader: Boolean = false) {
     val label get() = name.ifEmpty { "anonymous function" }
+}
+
+/** A byte pattern with named bytes, as [HermesBundle.matches] describes it. */
+internal class HermesPattern(pattern: String, private val fail: (String) -> Nothing) {
+    private val tokens = pattern.trim().split(Regex("\\s+"))
+    val size get() = tokens.size
+    /** Per byte: its value, or -1 for one that is named or free. */
+    private val bytes = IntArray(size) { if (tokens[it].matches(BYTE)) tokens[it].toInt(16) else -1 }
+
+    init {
+        if (bytes[0] < 0 || tokens.any { it != "??" && !it.matches(BYTE) && !it.matches(NAME) }) fail("invalid bytecode pattern $pattern")
+    }
+
+    fun matchAt(function: HermesFunction, at: Int): HermesMatch? {
+        val body = function.body
+        for (i in bytes.indices) if (bytes[i] >= 0 && (body[at + i].toInt() and 255) != bytes[i]) return null
+        val named = HashMap<String, Int>()
+        for (i in bytes.indices) {
+            if (bytes[i] >= 0 || tokens[i] == "??") continue
+            val value = body[at + i].toInt() and 255
+            if (named.getOrPut(tokens[i]) { value } != value) return null
+        }
+        return HermesMatch(function, at, size, named, fail)
+    }
+
+    /** The pattern's bytes with the values of [named] for its names. */
+    fun write(named: Map<String, Int>) = ByteArray(size) { i ->
+        (if (bytes[i] >= 0) bytes[i] else named[tokens[i]] ?: fail("no value for ${tokens[i]}")).toByte()
+    }
+
+    private companion object {
+        val BYTE = Regex("[0-9a-fA-F]{2}")
+        val NAME = Regex("[a-z][A-Za-z0-9]{2,}")
+    }
+}
+
+/** Where [HermesBundle.matches] found a pattern: [size] bytes at [at] of [function], and what its names stood for. */
+internal class HermesMatch(val function: HermesFunction, val at: Int, val size: Int, private val named: Map<String, Int>,
+                           private val fail: (String) -> Nothing) {
+    val end get() = at + size
+
+    operator fun get(name: String): Int = named[name] ?: fail("no $name in the match in ${function.label}")
+
+    /** The bytes of [pattern], in which a name stands for what it stood for in this match. */
+    fun bytes(pattern: String): ByteArray = HermesPattern(pattern, fail).write(named)
 }
 
 /**

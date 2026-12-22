@@ -185,6 +185,8 @@ TwitchEmoteFavorites.longClick
 TwitchEmoteFavorites.moveToTop
 TwitchEmoteFavorites.opened
 TwitchEmoteFavorites.tabPosition
+# And the row in Twitch's own emote card (issue 112).
+TwitchEmoteCard.shown
 
 # if badges_ffz
 TwitchBadges.badges
@@ -284,8 +286,12 @@ TwitchPlayback.storageQualityDefault
 
 # if native_player
 TwitchPlayback.routeLiveToReactNative
+# Follower emotes in the native picker (issue 80): the chat input's state, and the picker's own sets.
+TwitchFollowerEmotes.chatState
+TwitchFollowerEmotes.ownedSets
 
 # if video_stats
+TwitchStats.button
 TwitchStats.masterPlaylist
 TwitchStats.statsRows
 
@@ -338,6 +344,10 @@ TwitchChatBars.attachReplay
 
 # if emotes_picker_hold_delete
 TwitchEmoteBackspace.attach
+
+# if emotes_picker_delete_whole
+TwitchEmoteBackspace.delete
+TwitchEmoteBackspace.listed
 
 # if tabletop_mode
 # Tabletop mode: the main screen's onCreate and Twitch's "is the device upright" helper.
