@@ -56,6 +56,13 @@ Twitch to be quieter for a moment, Twitch still turns itself down. Checked signe
 another app taking the sound for a while and for good, and with a call on the emulator. The React Native player's own
 listener is run by `bin/test-twitch-playback`; nobody has seen it on a screen, since that player needs an account.
 
+**Stop raid redirects** keeps you on a channel that raids another. Twitch joins every viewer to a raid when it is
+announced and takes along whoever hasn't tapped Leave. With the switch on nobody is joined by Twitch itself, so the
+raid's message offers Join, and only a tap on it takes you along. The moderator view still follows a raid. In the React
+Native theatre a streamer who raids from their own channel stays there too. A raid can't be started for a test and
+needs an account to join, so nobody has seen this on a screen: `bin/test-twitch-raids` runs the two native theatres'
+own code on ART, and `bin/test-twitch-interface-hermes` runs the React Native theatre's edited code.
+
 **Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
 on channels you already follow) and the notification bell out of the stream info under the player and out of
 chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell
