@@ -137,6 +137,15 @@ the default patches, the same with **Block device fingerprinting** on, a **Clone
 the same machine, the whole sign-in (password, code, account) then worked the same in the unpatched app and with the default patches,
 and both sent the headers of Kick's protection service (Kasada). A real account was not tried.
 
+**Becoming a guest again.** Kick keeps one token and has no refresh for it. At start it asks its server for the account
+(`/api/v1/user`), and any answer other than the account shows you as a guest while the token stays. Kick then asks again
+by itself at every change of the network, which on Wi-Fi includes the signal strength: every few seconds on the emulator. With
+the stand-in server the avatar was back within 15 seconds after errors 401 and 500 ended. Someone who stays a guest
+is therefore being refused by Kick's server each time. No Lurk patch changes that request or its answer.
+
+To see which it is, turn on **Advanced › Debug logging**, restart Kick and read `adb logcat -s lurk`. The `account:`
+lines give the status of each sign-in and account request, or say that no answer came. They hold no address or token.
+
 ## Development
 
 Kick uses Hermes v99 for its interface, Media3 ExoPlayer for playback and a WebView for live chat.
