@@ -9,7 +9,8 @@ back: Back in full screen on a display that stays in landscape (issue #145) clos
       after the display had time to turn, and at once from the second time on; a display that turns, a tablet that
       left full screen by itself, the switch off and a closed page are left to Rumble.
 keys: which keys the player takes, what they do, and that the matching key up is taken too.
-typing: a text field keeps a keyboard's keys, and a remote's while the on-screen keyboard shows.
+typing: a text field that can be seen keeps a keyboard's keys, and any field a remote's while the on-screen keyboard
+        shows.
 """
 import re
 import sys
@@ -117,7 +118,8 @@ DOUBLES = {
     PACKAGE + 'rumble/RumbleGestures.java': '''package io.github.jordanwoodson.extension.shared.rumble; public class RumbleGestures {
         public static String said; static void flash(android.app.Activity a,String text,android.view.View over){said=text;} }''',
     PACKAGE + 'rumble/RumblePausedInfo.java': '''package io.github.jordanwoodson.extension.shared.rumble; public class RumblePausedInfo {
-        public static Boolean paused; static void onRemote(android.app.Activity a,android.view.View f,Object p,boolean now){paused=now;} }''',
+        public static Boolean paused; static void onRemote(android.app.Activity a,android.view.View f,Object p,boolean now){paused=now;}
+        static void seen(android.app.Activity a){} }''',
     PACKAGE + 'rumble/RumblePlayer.java': '''package io.github.jordanwoodson.extension.shared.rumble; public class RumblePlayer {
         static int seekMillis(int millis){return millis;} }''',
     PACKAGE + 'rumble/RumbleRemote.java': bridged(),
@@ -242,6 +244,7 @@ public class RumbleRemoteProbe {
     check(player.position==20_000,"holding fast forward must keep skipping: "+player.position);
     player.seekable=false; check(press(KeyEvent.KEYCODE_DPAD_RIGHT)&&player.position==20_000,"a live stream must not skip");
     check(press(KeyEvent.KEYCODE_BACK)&&activity.backs==1,"Back must reach the activity once: "+activity.backs);
+    check(press(KeyEvent.KEYCODE_ESCAPE,KEYBOARD,KeyCharacterMap.FULL)&&activity.backs==2,"Escape must be Back: "+activity.backs);
     check(!press(KeyEvent.KEYCODE_DPAD_UP),"up is Rumble's");
 
     // A sheet over the player: its keys, except the media ones.
@@ -262,7 +265,7 @@ public class RumbleRemoteProbe {
 
   static void typing(){
     window("EMBEDDED");
-    View field=activity.window.decor.add(new View()); field.at(0,900,1152,100); field.editor=true; activity.focus=field;
+    View field=activity.window.decor.add(new View()); field.at(1152,900,768,100); field.editor=true; activity.focus=field;
     check(!press(KeyEvent.KEYCODE_SPACE,KEYBOARD,KeyCharacterMap.FULL)&&!press(KeyEvent.KEYCODE_DPAD_LEFT,KEYBOARD,KeyCharacterMap.FULL)
         &&player.playing,"a keyboard's keys in a text field were taken");
     check(press(KeyEvent.KEYCODE_DPAD_CENTER)&&!player.playing,"a remote's OK with the keyboard down is the player's");
@@ -271,6 +274,24 @@ public class RumbleRemoteProbe {
     check(press(KeyEvent.KEYCODE_MEDIA_PLAY)&&player.playing,"a media key never types");
     WindowInsets.keyboard=false; field.editor=false;
     check(press(KeyEvent.KEYCODE_SPACE,KEYBOARD,KeyCharacterMap.FULL)&&!player.playing,"a keyboard's space outside a field must pause");
+
+    // Compose is one view that says where in it the focused field is. A comment field beside or under the video can
+    // be seen: the keyboard types into it, except Back, Escape and OK, which type nothing.
+    window("EMBEDDED"); View compose=activity.window.decor.add(new View()); compose.at(0,0,1920,1080); compose.editor=true; activity.focus=compose;
+    compose.field=new android.graphics.Rect(1200,1000,1900,1060);
+    check(!press(KeyEvent.KEYCODE_SPACE,KEYBOARD,KeyCharacterMap.FULL)&&!press(KeyEvent.KEYCODE_DPAD_RIGHT,KEYBOARD,KeyCharacterMap.FULL)
+        &&player.playing,"a keyboard's keys in a chat field were taken");
+    check(press(KeyEvent.KEYCODE_BACK,KEYBOARD,KeyCharacterMap.FULL)&&press(KeyEvent.KEYCODE_ESCAPE,KEYBOARD,KeyCharacterMap.FULL)
+        &&activity.backs==2,"a keyboard's Back and Escape in a chat field: "+activity.backs);
+    check(press(KeyEvent.KEYCODE_DPAD_CENTER,KEYBOARD,KeyCharacterMap.FULL)&&!player.playing,"OK of a remote that says it is a keyboard");
+    // The search field keeps the focus behind the video: a remote that calls itself a full keyboard still pauses.
+    player.playing=true; compose.field=new android.graphics.Rect(232,60,1852,150);
+    check(press(KeyEvent.KEYCODE_SPACE,KEYBOARD,KeyCharacterMap.FULL)&&!player.playing,"space went to a field the video covers");
+    int before=player.position;
+    check(press(KeyEvent.KEYCODE_DPAD_RIGHT,KEYBOARD,KeyCharacterMap.FULL)&&player.position==before+10_000,"right went to a field the video covers");
+    WindowInsets.keyboard=true;
+    check(!press(KeyEvent.KEYCODE_SPACE,KEYBOARD,KeyCharacterMap.FULL),"with the on-screen keyboard up the field has the keys");
+    WindowInsets.keyboard=false;
   }
 }
 '''

@@ -18,7 +18,11 @@ While one of Rumble's menus is open over the video (the player's menu, a video's
 menu's focused switch or slider as in the unpatched app, and the media keys still control the video.
 On a display that stays in landscape, such as a TV box, Back closes the video to the mini player: Rumble only
 asks for portrait there, which never comes. The first Back waits a second and a half to see whether the display turns.
-**Video info while paused** steps aside while such a menu is open.
+A keyboard's Escape is Back too, and a text field that the video covers (search, after opening a result) doesn't
+keep the keys of a remote that calls itself a keyboard.
+**Video info while paused** shows after a pause with the remote's keys or a mouse pointer, and after any pause on a
+device without a touchscreen. It steps aside while such a menu or Rumble's own controls are up. Rumble's controls
+stay up while a video is paused, so after a pause with a mouse the bar comes when a click hides them.
 
 **Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
 sent at, so the player reports an offset for it too, which is not a latency.

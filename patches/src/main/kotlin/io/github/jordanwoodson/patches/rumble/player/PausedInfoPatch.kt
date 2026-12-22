@@ -6,6 +6,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.jordanwoodson.patches.rumble.shared.EXO_PLAYER
+import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
+import io.github.jordanwoodson.patches.rumble.shared.composableFingerprint
+import io.github.jordanwoodson.patches.rumble.shared.playWhenReadyGetter
+import io.github.jordanwoodson.patches.rumble.shared.playerServiceListener
+import io.github.jordanwoodson.patches.rumble.shared.single
+import io.github.jordanwoodson.patches.shared.addInstruction
+import io.github.jordanwoodson.patches.shared.argumentRegister
+import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
@@ -19,7 +28,7 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 
 private const val KEY = "remote_paused_info"
 private const val PAUSED_INFO = "Lio/github/jordanwoodson/extension/shared/rumble/RumblePausedInfo;"
-private const val EXO_PLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
+private const val CONTROL_VIEWS = "com.rumble.videoplayer.presentation.internal.controlViews"
 
 /**
  * Video info while paused (issue #113): gives RumblePausedInfo's stubs their bodies and registers the switch under
@@ -32,14 +41,18 @@ private const val EXO_PLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
  *   that toString() prints after ", title=" and ", channelName=".
  * - Position and duration: seek forward is `position + step`, capped at the duration, so it calls exactly two
  *   `()J` methods of the Media3 player, the position first.
+ * - A pause that didn't come from the remote's keys: the player service's listener says when playback stops, and the
+ *   Media3 player's playWhenReady whether that is a pause.
+ * - Rumble's own controls: the three composables that draw them over the video page's player get whether they are
+ *   visible as their first argument and the player as their third.
  */
 @Suppress("unused")
 val pausedInfoPatch = bytecodePatch(
     name = "Video info while paused",
-    description = "Shows the title, channel and progress when you pause with a TV remote.",
+    description = "Shows the title, channel and progress when you pause with a TV remote or a mouse.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
-    dependsOn(settingsPatch, remoteControlPatch)
+    dependsOn(settingsPatch, remoteControlPatch, activityTouchPatch)
 
     execute {
         fun fail(what: String): Nothing = throw PatchException("Rumble: $what")
@@ -141,18 +154,47 @@ val pausedInfoPatch = bytecodePatch(
             )
         }
 
+        val playWhenReady = playWhenReadyGetter(media3Player)
+        bridge(
+            PAUSED_INFO,
+            "playWhenReady",
+            """
+                check-cast p0, $media3Player
+                invoke-interface { p0 }, $media3Player->$playWhenReady()Z
+                move-result p0
+                return p0
+            """,
+        )
+        mutableClassDefBy(playerServiceListener()).methods.single { it.parameters() == listOf("Z") && it.returnType == "V" }.apply {
+            val playing = argumentRegister(0, "Z")
+            addInstruction(0, "invoke-static/range { v$playing .. v$playing }, $PAUSED_INFO->onPlayingChanged(Z)V")
+        }
+        listOf("EmbeddedControlsView", "FullScreenLandscapeControlsView", "FullScreenPortraitControlsView").forEach { name ->
+            val controls = composableFingerprint("$CONTROL_VIEWS.$name").single(name).method
+            if (controls.parameters().take(3) != listOf("Z", "Z", player.type)) {
+                fail("$name no longer starts with whether it is visible, a flag and the player")
+            }
+            controls.requireNoBranchTo(0, "the start of $name")
+            val visible = controls.argumentRegister(0, "Z")
+            controls.addInstruction(
+                0,
+                "invoke-static/range { v$visible .. v${visible + 2} }, $PAUSED_INFO->onControls(ZZLjava/lang/Object;)V",
+            )
+        }
+
         Locators.record("rumble.remote_paused_info.video", video)
         Locators.record("rumble.remote_paused_info.video_getter", "${player.type}->${videoGetter.name}()$video")
         Locators.record("rumble.remote_paused_info.title", title)
         Locators.record("rumble.remote_paused_info.channel", channel)
         Locators.record("rumble.remote_paused_info.position", position)
         Locators.record("rumble.remote_paused_info.duration", duration)
+        Locators.record("rumble.remote_paused_info.play_when_ready", "$media3Player->$playWhenReady()Z")
 
         rumbleSettings.add(
             SwitchSetting(
                 KEY,
                 "Video info while paused",
-                "While the remote has the video paused, its title, channel, position and length show over it.",
+                "When you pause with the remote or a mouse, the video's title, channel, position and length show over it.",
                 Section.PLAYBACK,
                 default = false,
                 parent = remote.settingKey,

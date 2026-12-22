@@ -395,7 +395,7 @@
     "Remote control": "Control remoto",
     "Press OK or Space to pause, left or right to skip, and Back to leave the player.": "Presiona OK o Espacio para pausar, izquierda o derecha para saltar y Atrás para salir del reproductor.",
     "Video info while paused": "Información del video en pausa",
-    "While the remote has the video paused, its title, channel, position and length show over it.": "Mientras el control remoto tiene el video en pausa, se muestran encima su título, canal, posición y duración.",
+    "When you pause with the remote or a mouse, the video's title, channel, position and length show over it.": "Al pausar con el control remoto o un mouse, se muestran sobre el video su título, canal, posición y duración.",
     "Resume videos when signed out": "Reanudar videos sin iniciar sesión",
     "Start videos where you left off, from the positions Rumble keeps on the phone.": "Empieza los videos donde los dejaste, a partir de las posiciones que Rumble guarda en el teléfono.",
     "A panel over the player with bitrate, buffer, dropped frames, resolution and codecs, and a live stream's delay when it reports one, refreshed every second. Applies at once.": "Un panel sobre el reproductor con tasa de bits, búfer, cuadros perdidos, resolución y códecs, y el retraso de un stream en vivo cuando lo informa, actualizado cada segundo. Se aplica al instante.",

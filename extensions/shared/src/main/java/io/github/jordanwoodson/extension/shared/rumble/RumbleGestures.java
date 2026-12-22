@@ -64,12 +64,8 @@ public final class RumbleGestures {
     private RumbleGestures() {
     }
 
-    /**
-     * Injection point: the start of the main activity's dispatchTouchEvent. True consumes the event; false lets
-     * the activity dispatch it as usual.
-     */
-    public static boolean dispatch(Activity activity, MotionEvent event) {
-        if (activity == null || event == null) return false;
+    /** RumbleTouch asks here for every touch. True consumes the event; false leaves it to the app. */
+    static boolean dispatch(Activity activity, MotionEvent event) {
         try {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:

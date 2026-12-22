@@ -34,14 +34,14 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * <ul>
  *   <li>OK, Enter, Space and A play and pause; the media play, pause and play/pause keys do what they say.</li>
  *   <li>Left and right, rewind and fast forward skip 10 s (or the Skip interval), where the video can seek.</li>
- *   <li>Back leaves the player as Rumble's Back does (out of full screen, or the page into the mini player),
+ *   <li>Back, and a keyboard's Escape, leave the player as Rumble's Back does (out of full screen, or the page into the mini player),
  *       taken before the views, where Compose could spend it on moving a D-pad focus. On a display that stays in
  *       landscape it closes the page to the mini player (see {@link #onFullScreenBack}).</li>
  *   <li>Up, down and every other key go to Rumble as before. The page keeps no D-pad focus of its own: Compose
  *       moves it through the screen behind the page (a search's results, say), so OK, left and right are the
  *       player's there too.</li>
  *   <li>While a text field has focus, a keyboard's keys go to it, and a remote's too while the on-screen keyboard
- *       is up.</li>
+ *       is up. A field that the video covers doesn't count.</li>
  *   <li>While one of Rumble's sheets is up (the player's menu, a video's More), OK, left and right are the
  *       sheet's: its focused switch or slider takes them, as in the unpatched app. The media keys still work.</li>
  * </ul>
@@ -112,11 +112,12 @@ public final class RumbleRemote {
      */
     public static boolean dispatch(Activity activity, KeyEvent event) {
         if (activity == null || event == null) return false;
+        RumblePausedInfo.seen(activity);
         try {
             int code = event.getKeyCode();
             if (event.getAction() == KeyEvent.ACTION_UP) {
                 if (!CLAIMED.remove(code)) return false;
-                if (code == KeyEvent.KEYCODE_BACK && !event.isCanceled()) {
+                if (kind(code) == BACK && !event.isCanceled()) {
                     Logger.d("remote: back");
                     activity.onBackPressed();
                 }
@@ -131,7 +132,7 @@ public final class RumbleRemote {
             // Media keys never type; the rest belong to a text field someone types into.
             boolean media = code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT
                     && kind != OK && kind != BACK;
-            if (!media && typing(activity, event)) return false;
+            if (!media && typing(activity, event, kind, frame[0])) return false;
             // A sheet over the player has the focus that OK, left and right act on. Back closes it as Rumble does.
             if (!media && kind != BACK && sheetOpen()) return false;
             CLAIMED.add(code);
@@ -170,6 +171,7 @@ public final class RumbleRemote {
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
                 return FORWARD;
             case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_ESCAPE:
                 return BACK;
             default:
                 return NONE;
@@ -224,7 +226,7 @@ public final class RumbleRemote {
      * screen) whose Media3 player (the content's or an ad's) the largest video frame on screen shows. Feed
      * previews, Shorts, the mini player and picture-in-picture have other types. The frame goes into {@code shown}.
      */
-    private static Object pagePlayer(Activity activity, View[] shown) {
+    static Object pagePlayer(Activity activity, View[] shown) {
         Object[] best = {null};
         long[] bestArea = {0};
         frames(activity.getWindow().getDecorView(), frame -> {
@@ -263,12 +265,30 @@ public final class RumbleRemote {
     /**
      * Whether the key belongs to a focused text field. A Compose text field can keep the focus behind the video
      * page (search, after opening a result), where a remote's OK would only bring its keyboard up, so a remote's
-     * keys count only while the on-screen keyboard shows; a keyboard's always do.
+     * keys count only while the on-screen keyboard shows. A keyboard's do in a field that can be seen, except Back
+     * and OK, which type nothing. Some remotes call themselves a full keyboard, so the field behind the video
+     * mustn't have their Space, left and right either.
      */
-    private static boolean typing(Activity activity, KeyEvent event) {
+    private static boolean typing(Activity activity, KeyEvent event, int kind, View frame) {
         View focus = activity.getCurrentFocus();
         if (focus == null || !focus.onCheckIsTextEditor()) return false;
-        return fromKeyboard(event) || keyboardShown(activity);
+        if (keyboardShown(activity)) return true;
+        if (!fromKeyboard(event) || kind == BACK || event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) return false;
+        return !covers(frame, focus);
+    }
+
+    /** Whether the player view around the video frame lies over the place that has the focus in this view. */
+    private static boolean covers(View frame, View focus) {
+        Rect field = new Rect();
+        // Compose answers with the focused field's place in its view.
+        focus.getFocusedRect(field);
+        View player = (View) frame.getParent();
+        int[] at = new int[2];
+        player.getLocationInWindow(at);
+        int[] origin = new int[2];
+        focus.getLocationInWindow(origin);
+        return field.left + origin[0] < at[0] + player.getWidth() && field.right + origin[0] > at[0]
+                && field.top + origin[1] < at[1] + player.getHeight() && field.bottom + origin[1] > at[1];
     }
 
     private static boolean fromKeyboard(KeyEvent event) {

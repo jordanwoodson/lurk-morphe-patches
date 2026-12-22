@@ -70,15 +70,22 @@ public final class PausedInfoProbe {
         Method duration = ProbeSupport.method("rumble.remote_paused_info.duration", "LV3/h0;->H()J");
         ProbeSupport.check(!position.equals(duration) && position.getDeclaringClass().isInterface(),
             "position and duration are two methods of the Media3 player interface");
+        Method wants = ProbeSupport.method("rumble.remote_paused_info.play_when_ready");
+        boolean[] wanted = {true};
         Object media = Proxy.newProxyInstance(PausedInfoProbe.class.getClassLoader(),
-            new java.util.LinkedHashSet<>(java.util.Arrays.asList(position.getDeclaringClass(), duration.getDeclaringClass()))
+            new java.util.LinkedHashSet<>(java.util.Arrays.asList(position.getDeclaringClass(), duration.getDeclaringClass(),
+                wants.getDeclaringClass()))
                 .toArray(new Class<?>[0]), (proxy, method, arguments) -> {
                 if (method.equals(position)) return 78_818L;
                 if (method.equals(duration)) return 4_484_000L;
+                if (method.equals(wants)) return wanted[0];
                 throw new AssertionError("unexpected Media3 call " + method);
             });
         ProbeSupport.check(Long.valueOf(78_818L).equals(info("position", Object.class, media)), "position() asks the player's position");
         ProbeSupport.check(Long.valueOf(4_484_000L).equals(info("duration", Object.class, media)), "duration() asks its duration");
+        ProbeSupport.check(Boolean.TRUE.equals(info("playWhenReady", Object.class, media)), "playWhenReady() of a stream that buffers");
+        wanted[0] = false;
+        ProbeSupport.check(Boolean.FALSE.equals(info("playWhenReady", Object.class, media)), "playWhenReady() of a paused one");
         ProbeSupport.check(info("position", Object.class, "not a player") == null
             && info("duration", Object.class, "not a player") == null, "anything else has neither");
         ProbeSupport.check(info("media", android.view.View.class, null) == null, "no view shows no Media3 player");

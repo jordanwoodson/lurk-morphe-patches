@@ -43,12 +43,14 @@ audio_focus  RumblePlayback.ignoreFocusLoss
 sleep_timer  RumblePlayback.onPlayingChanged
 
 fill_screen  RumblePlayer.resizeMode
-player_gestures  RumbleGestures.dispatch
+player_gestures|remote_paused_info  RumbleTouch.dispatch
 remote_keys  RumbleRemote.dispatch
 remote_keys  RumbleRemote.onPlayerType
 remote_keys  RumbleRemote.onSheet
 remote_keys  RumbleRemote.onFullScreenBack
 remote_keys  RumbleRemote.landscape
+remote_paused_info  RumblePausedInfo.onPlayingChanged
+remote_paused_info  RumblePausedInfo.onControls
 keep_screen_on_paused  RumblePlayer.keepScreenOn
 refresh_stream  RumblePlayer.onVideoLoaded
 refresh_stream  RumblePlayer.refreshable
