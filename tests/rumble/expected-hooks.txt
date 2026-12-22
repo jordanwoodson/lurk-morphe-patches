@@ -54,6 +54,8 @@ remote_keys  RumbleRemote.onFullScreenBack
 remote_keys  RumbleRemote.landscape
 remote_paused_info  RumblePausedInfo.onPlayingChanged
 remote_paused_info  RumblePausedInfo.onControls
+force_landscape  RumbleOrientation.onPlace
+force_landscape  RumbleOrientation.onOpen
 keep_screen_on_paused  RumblePlayer.keepScreenOn
 refresh_stream  RumblePlayer.onVideoLoaded
 refresh_stream  RumblePlayer.refreshable

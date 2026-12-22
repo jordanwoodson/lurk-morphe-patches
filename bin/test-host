@@ -29,6 +29,7 @@ checks=(
     tests/shared/test_strings.py
     tests/rumble/test_gestures.py
     tests/rumble/test_hold_speed.py
+    tests/rumble/test_force_landscape.py
     tests/rumble/test_paused_info.py
     tests/rumble/test_remote.py
     tests/rumble/test_state_transitions.py

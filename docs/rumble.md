@@ -30,6 +30,10 @@ speed can be picked, play at 1x.
 **Hold for 2x speed** uses the player setting behind the hold in Rumble's own Shorts player. It isn't stored as your
 picked speed. It covers recordings on the video page, not live streams (also when you have gone back in one) or ads.
 
+**Force landscape** presses the player's full screen button when a video is tapped or the mini player opens, so Back and
+turning the phone leave full screen as usual. After that the page keeps the orientation you gave it, also when autoplay
+goes on to the next video.
+
 **Black video bars** changes the color only where Rumble lays out a video. The same dark blue is part of its palette, so
 buttons and badges keep it.
 
