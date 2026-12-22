@@ -190,6 +190,7 @@ val playerGesturesPatch = bytecodePatch(
             val button = mutableClassDefBy(composable.definingClass).methods.single {
                 it.name == composable.name && it.parameterTypes.map(Any::toString) == composable.parameterTypes.map(Any::toString)
             }
+            Locators.record("twitch.player_gestures.vertical_seek_button", button)
             val code = button.implementation!!.instructions
             val read = code.indices.singleOrNull { index ->
                 val reference = (code[index] as? ReferenceInstruction)?.reference as? MethodReference

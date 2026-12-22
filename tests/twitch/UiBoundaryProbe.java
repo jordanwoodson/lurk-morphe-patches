@@ -274,6 +274,9 @@ public final class UiBoundaryProbe {
      List<String> want=seconds.equals("0")?List.of(stock):List.of("Rewind 15 seconds","Forward 15 seconds");
      check(names.equals(want),"media session labels with "+seconds+": "+names+", not "+want);
     }
+    // Every class whose label reads were changed passes ART's verifier: initializing it verifies its methods.
+    for(int number=1;number<=3;number++)Class.forName(ProbeLocators.type("twitch.player_gestures.seek_label_"+number));
+    Class.forName(ProbeLocators.type("twitch.player_gestures.vertical_seek_button"));
     finish(()->{},scenario);
    } else if(scenario.equals("overlay-owner")) {
     message(first);first.dead=true;show(second);Object owned=current.get(null);check(owned!=null,"new activity owns real overlay view");
