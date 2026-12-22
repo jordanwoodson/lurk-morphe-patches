@@ -15,6 +15,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,8 @@ import unittest.mock
 import zipfile
 
 REPO = Path(__file__).resolve().parents[1]
+DESKTOP = "tools/morphe-desktop-{}-all.jar".format(
+    re.search(r"^MORPHE_DESKTOP_VERSION=(\S+)$", (REPO / "bin/lib/common.sh").read_text(), re.M)[1])
 
 # Model the observed Morphe APKM side effect below the real shell command.
 JAVA = r'''
@@ -65,7 +68,7 @@ class PatchInputTests(unittest.TestCase):
             shutil.copy2(REPO / name, self.root / name)
         self.bundle = self.root / "patches/build/libs/patches-fixture.mpp"
         self.bundle.write_bytes(b"existing bundle")
-        (self.root / "tools/morphe-desktop-1.18.1-all.jar").write_bytes(b"inert jar")
+        (self.root / DESKTOP).write_bytes(b"inert jar")
         build = self.root / "bin/build"
         build.write_text('#!/bin/bash\ntouch "$MORPHE_WORK/build-called"\n'
                          'printf "%s\\n" "$PWD/patches/build/libs/patches-fixture.mpp"\n')
@@ -106,7 +109,7 @@ class PatchInputTests(unittest.TestCase):
             self.assertEqual(staged.name, self.original.name)
             self.assertEqual(record["input_sha256"], hashlib.sha256(b"unchanged original input").hexdigest())
             self.assertEqual(record["signing_dir"], str(self.data))
-            self.assertEqual(args[:3], ["-jar", str(self.root / "tools/morphe-desktop-1.18.1-all.jar"),
+            self.assertEqual(args[:3], ["-jar", str(self.root / DESKTOP),
                                        "patch"])
             self.assertEqual(args[args.index("-p") + 1], str(self.bundle))
             self.assertEqual(args[args.index("-o") + 1], str(self.work / "out/kick-1.0-patched.apk"))

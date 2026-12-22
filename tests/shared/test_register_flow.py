@@ -13,7 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tests/kick'))
-from kotlin_probe import tools  # noqa: E402
+from kotlin_probe import morphe_desktop  # noqa: E402
 
 SHARED = ROOT / 'patches/src/main/kotlin/io/github/jordanwoodson/patches/shared'
 SOURCES = ['RegisterFlow.kt', 'Registers.kt', 'Smali.kt', 'Locators.kt', 'settings/Settings.kt', 'compose/AppCode.kt']
@@ -21,12 +21,12 @@ SOURCES = ['RegisterFlow.kt', 'Registers.kt', 'Smali.kt', 'Locators.kt', 'settin
 
 def main():
     compilers = sorted((Path.home() / '.gradle/wrapper/dists').glob('gradle-*/**/lib/kotlin-compiler-embeddable-*.jar'))
-    desktop = sorted(tools().glob('morphe-desktop-*-all.jar'))
+    desktop = morphe_desktop()
     if not compilers or not desktop:
         print('SKIP: needs the Gradle wrapper\'s Kotlin compiler and Morphe Desktop (bin/bootstrap)')
         return 77
     kotlin = os.pathsep.join(map(str, compilers[-1].parent.glob('*.jar')))
-    classpath = kotlin + os.pathsep + str(desktop[-1])
+    classpath = kotlin + os.pathsep + str(desktop)
     with tempfile.TemporaryDirectory(prefix='lurk-registers-') as scratch:
         output = Path(scratch) / 'probe.jar'
         sources = [SHARED / name for name in SOURCES] + [Path(__file__).with_name('RegisterFlowProbe.kt')]
