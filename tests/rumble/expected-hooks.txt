@@ -9,7 +9,9 @@
 
 *  Settings.init
 *  Settings.openAction
-*  Settings.isEnabled
+# The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt): a patch whose switch only its
+# extension reads doesn't add it, so no single build has to have it.
+optional:inlined-by-many-patches  Settings.isEnabled
 
 block_ads|hide_premium_only|hide_related_videos|stream_filter  RumbleInterface.videos
 stream_filter  RumbleInterface.feedVideos
