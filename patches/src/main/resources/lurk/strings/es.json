@@ -225,6 +225,8 @@
     "New subs and gifted subs, in chat and as cards above it.": "Las subs nuevas y las subs de regalo, en el chat y como tarjetas sobre él.",
     "Hide subscription upsells": "Ocultar promociones de suscripción",
     "Hide channel subscription buttons and the leaderboard gift prompt.": "Oculta los botones de suscripción al canal y el aviso de regalo de la clasificación.",
+    "No automatic feed refresh": "Sin actualización automática de las listas",
+    "Kick reloads its lists and pages when you return after five minutes or more. This keeps them as you left them until you pull down to refresh.": "Kick vuelve a cargar sus listas y páginas cuando regresas después de cinco minutos o más. Esto las conserva como las dejaste hasta que deslices hacia abajo para actualizarlas.",
     "Show exact counts": "Mostrar cifras exactas",
     "Viewer and follower counts in full instead of rounded.": "Las cifras de espectadores y seguidores completas en lugar de redondeadas.",
     "Startup tab": "Pestaña inicial",

@@ -21,6 +21,8 @@ instructions fail the run. Covered, when the APK has them:
 - Hide chat highlights' Hide leaderboard: LeaderboardRow, run with its store, queries and jsx as doubles, returns null
   at entry and calls none of its hooks when on; when off Kick's own code draws the row for a channel with gifts, and
   nothing when Kick's own Show leaderboard preference is off, gifts are off or the channel is still loading.
+- No automatic feed refresh: the app-state handler, run over short and long absences, reloads every query after more
+  than five minutes away when off, and never when on; what it remembers stays the same.
 - Lurk in account menu: AccountScreen's developer settings row, run from its role check for an account without
   staff roles, is drawn when on as an AccountMenuItem labelled "Lurk" whose href is Lurk's link, one expo-router
   hands to Linking.openURL; when off nothing is drawn, as in stock.
@@ -188,6 +190,21 @@ class Bundle:
             elif op == "JStrictEqual":
                 if r[a[1]] == r[a[2]]:
                     pc = i.original_pos + a[0]
+            elif op == "JStrictNotEqual":
+                if r[a[1]] != r[a[2]]:
+                    pc = i.original_pos + a[0]
+            elif op == "JNotGreater":
+                if not r[a[1]] > r[a[2]]:
+                    pc = i.original_pos + a[0]
+            elif op == "Eq":
+                empty = [r[x] is None or r[x] is UNDEFINED for x in a[1:]]
+                r[a[0]] = all(empty) or not any(empty) and r[a[1]] == r[a[2]]
+            elif op == "Sub":
+                r[a[0]] = r[a[1]] - r[a[2]]
+            elif op == "CreateRegExp":
+                r[a[0]] = re.compile(self.strings[a[1]])
+            elif op == "PutByIdStrict":
+                r[a[0]][self.strings[a[3]]] = r[a[1]]
             elif op in ("JmpTrue", "JmpTrueLong", "JmpFalse", "JmpFalseLong"):
                 truth = r[a[1]] is not UNDEFINED and bool(r[a[1]])
                 if truth == op.startswith("JmpTrue"):
@@ -425,6 +442,39 @@ def leaderboard(bundle):
         check(render(on, **state) == (None, []), f"{key} on: no row and no hook runs ({state or 'gifts on'})")
 
 
+class State(str):
+    """An AppState string, whose match method the handler reads and calls."""
+    def get(self, name, default=None):
+        return (lambda this, pattern: pattern.search(this)) if name == "match" else default
+
+
+def feed_refresh(bundle):
+    """No automatic feed refresh: the app-state handler, called as React Native calls it, over a few absences."""
+    key = "no_feed_refresh"
+    edits = [e for e in bundle.manifest["edits"] if e["key"] == key]
+    check(len(edits) == 1 and edits[0]["default"] is False, "one refresh on return edit, off by default")
+    handler, = [h for h in bundle.reader.function_headers
+                if h.offset <= edits[0]["offset"] < h.offset + h.bytecodeSizeInBytes]
+    minute = 60_000
+    for value in ("true", "false"):
+        data = bundle.state({key: value})
+        now, reloads = [0], []
+        # The component's refs (state, time it was left) and query client; the module's clock and its limit.
+        state, left = {"current": State("active")}, {"current": 0}
+        client = {"invalidateQueries": lambda this, *filters: reloads.append((now[0], filters))}
+        module = [None, None, None, {"getNow": lambda this: now[0]}, 5 * minute]
+        for at, event in [(1 * minute, "background"), (5 * minute, "active"),  # Four minutes away.
+                          (10 * minute, "inactive"), (10 * minute, "background"), (15 * minute, "active"),  # Exactly five.
+                          (20 * minute, "background"), (25 * minute + 1, "active"),  # Over five.
+                          (90 * minute, "active")]:  # No absence before it.
+            now[0] = at
+            returns(bundle, handler, data, environments=([state, left, client], module), params=(State(event),))
+            assert state["current"] == event, f"{key}={value}: {event} at {at} ms isn't remembered"
+        check(left["current"] == 20 * minute, f"{key}={value}: the app's state and the time it was left are still kept")
+        expected = [] if value == "true" else [(25 * minute + 1, ())]
+        check(reloads == expected, f"{key}={value}: reloads {reloads or 'nothing'}")
+
+
 def lurk_menu(bundle):
     """Lurk in account menu: the developer settings row of AccountScreen, from its role check to the element."""
     key = "lurk_menu_entry"
@@ -535,6 +585,9 @@ def main():
     if "hide_leaderboard" in keys:
         leaderboard(bundle)
         covered.append("Hide leaderboard")
+    if "no_feed_refresh" in keys:
+        feed_refresh(bundle)
+        covered.append("No automatic feed refresh")
     if "lurk_menu_entry" in keys:
         lurk_menu(bundle)
         covered.append("Lurk in account menu")

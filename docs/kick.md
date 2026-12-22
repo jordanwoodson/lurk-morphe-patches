@@ -38,6 +38,10 @@ kept as picked, until Auto is chosen again or another stream starts.
 the first press returns to Home and the next leaves Kick. The switch is on by default. Restart Kick after
 changing it.
 
+**No automatic feed refresh** keeps lists and pages as they were when you come back to Kick. Kick reloads everything on
+screen when it was in the background for more than five minutes; that is the only reload it does by itself. Pulling
+down still refreshes.
+
 ## System bars
 
 **System navigation bar** changes what Android draws behind its Back, Home and Recents buttons. Kick draws under
