@@ -42,7 +42,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  *
  * Refresh stream: a long press on the video (any orientation, the same area) loads the stream again; Kick gets a
  * cancel, so the press doesn't end as a tap on its controls. Kick's mini player, which is the same view scaled down
- * by a parent, keeps its own touches.
+ * by a parent, keeps its own touches, and so does a sheet of Kick's that is open over the video.
  *
  * Hold for 2x speed: the same long press while a recording plays; the video is fast until the finger lifts (KickSpeed).
  */
@@ -61,6 +61,9 @@ public final class KickTouch {
 
     /** Under this scale the player is Kick's mini player (0.49 to 0.65 of its size), not a video being watched. */
     private static final float SHRUNK = 0.95f;
+
+    /** The React Native view that holds Kick's open screens, the topmost last. The patch checks the name. */
+    private static final String SCREENS = "com.swmansion.rnscreens.ScreenStack";
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static int state = IDLE;
@@ -160,7 +163,7 @@ public final class KickTouch {
         View[] found = new View[1];
         Rect rect = playerAt(decor, type, (int) x, (int) y, found);
         // The mini player's touches are Kick's: it is moved, resized and opened with the same finger.
-        if (rect == null || shrunk(found[0])) return false;
+        if (rect == null || shrunk(found[0]) || covered(found[0])) return false;
         // Leave the top edge (system bars, the minimize and settings buttons) and the seek bar at the bottom alone.
         if (y < rect.top + rect.height() * 0.15f || y > rect.bottom - rect.height() * 0.2f) return false;
         float relative = (x - rect.left) / rect.width();
@@ -438,6 +441,22 @@ public final class KickTouch {
 
     private static boolean shrunk(View view) {
         return scale(view, false) < SHRUNK || scale(view, true) < SHRUNK;
+    }
+
+    /**
+     * Whether Kick shows a sheet (settings, quality, a user), which is a screen of its own above the player's. In
+     * landscape it lies over the video, and what is touched there is the sheet or the way to close it.
+     */
+    private static boolean covered(View view) {
+        for (Object at = view; at instanceof View; at = ((View) at).getParent()) {
+            Object parent = ((View) at).getParent();
+            if (parent == null || !SCREENS.equals(parent.getClass().getName())) continue;
+            ViewGroup screens = (ViewGroup) parent;
+            for (int i = screens.getChildCount() - 1; i >= 0 && screens.getChildAt(i) != at; i--) {
+                if (screens.getChildAt(i).getVisibility() == View.VISIBLE) return true;
+            }
+        }
+        return false;
     }
 
     /** Where the view is drawn on the screen. */

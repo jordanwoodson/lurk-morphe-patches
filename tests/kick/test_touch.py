@@ -24,6 +24,7 @@ which keeps the long press on live streams and paused videos; either works witho
 
 Kick's mini player is the same view under a parent that is scaled down: a touch beside what is drawn, or on it, is
 Kick's, and it doesn't keep a brightness set by a swipe. A parent that is scaled up (pinch to zoom) changes nothing.
+What starts while another of Kick's screens (a sheet) is open over the player's is Kick's too.
 """
 import re
 import sys
@@ -121,6 +122,8 @@ DOUBLES = {
         public int getChildCount(){return children.size();} public View getChildAt(int i){return children.get(i);}
         public void addView(View v,Object p){children.add(v);v.parent=this;} public void add(View v){addView(v,null);}
         public void removeView(View v){children.remove(v);v.parent=null;} }''',
+    'com/swmansion/rnscreens/ScreenStack.java': '''package com.swmansion.rnscreens;
+        public class ScreenStack extends android.view.ViewGroup {}''',
     'android/view/MotionEvent.java': '''package android.view; public class MotionEvent {
         public static final int ACTION_DOWN=0,ACTION_UP=1,ACTION_MOVE=2,ACTION_CANCEL=3,ACTION_POINTER_DOWN=5,ACTION_POINTER_UP=6;
         public int action,pointers=1; public float x,y; public long downTime;
@@ -160,12 +163,14 @@ public class KickTouchProbe {
   static int failures;
   static void check(boolean ok,String what){System.out.println((ok?"ok  ":"FAIL ")+what);if(!ok)failures++;}
 
-  static Activity activity; static PlayerView player;
+  static Activity activity; static PlayerView player; static com.swmansion.rnscreens.ScreenStack screens;
   /** A 1600x720 landscape window: the player in the left two thirds, the chat column beside it. */
   static void window(){
     activity=new Activity(); activity.resources.configuration.orientation=Configuration.ORIENTATION_LANDSCAPE;
     activity.window.decor.at(0,0,1600,720);
-    ViewGroup screen=new ViewGroup(); screen.at(0,0,1600,720); activity.window.decor.add(screen);
+    screens=new com.swmansion.rnscreens.ScreenStack(); screens.at(0,0,1600,720); activity.window.decor.add(screens);
+    ViewGroup home=new ViewGroup(); home.at(0,0,1600,720); screens.add(home);
+    ViewGroup screen=new ViewGroup(); screen.at(0,0,1600,720); screens.add(screen);
     player=new PlayerView(); player.at(0,0,1066,720); screen.add(player);
     View chat=new View(); chat.at(1066,0,534,720); screen.add(chat);
   }
@@ -187,6 +192,7 @@ public class KickTouchProbe {
     gestures();
     refresh();
     miniPlayer();
+    sheet();
     holdSpeed();
     if(failures>0){System.out.println("FAIL: "+failures+" check(s)");System.exit(1);}
     System.out.println("PASS: Kick player touch");
@@ -301,6 +307,20 @@ public class KickTouchProbe {
     check(drag(100,500,0,-360)==5&&activity.window.attributes.screenBrightness>0,"a brightness swipe before shrinking the player");
     player.at(0,0,1600,720); shrink(540,300,0.65f);
     check(drag(650,600,0,-200)==0&&activity.window.attributes.screenBrightness<0,"on the mini player: no swipe, and the brightness goes back");
+  }
+
+  /** Kick's settings sheet in landscape: another screen in the same stack, over the player's. */
+  static void sheet(){
+    Settings.values.clear(); Settings.values.put("refresh_stream","true"); Settings.values.put("player_gestures","true");
+    bridge.Bridge.reset(); window();
+    ViewGroup sheet=new ViewGroup(); sheet.at(0,0,1600,720); screens.add(sheet);
+    hold(500,400);
+    check(bridge.Bridge.reloads==0&&activity.window.cancels==0,"a hold on a sheet over the video is Kick's");
+    check(drag(900,400,0,-240)==0&&untouched(),"and so is scrolling it");
+    sheet.visibility=View.GONE; hold(500,400);
+    check(bridge.Bridge.reloads==1,"a screen that is hidden covers nothing");
+    screens.removeView(sheet); hold(500,400);
+    check(bridge.Bridge.reloads==2&&drag(900,400,0,-240)>0,"with the sheet closed both work again");
   }
 
   static void holdSpeed(){

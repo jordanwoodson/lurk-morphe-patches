@@ -47,7 +47,8 @@ play, and Kick's speed menu shows it. A speed picked in the menu stands until th
 streams play at 1x, also while rewound: any faster and they run into the live edge.
 
 **Hold for 2x speed** and **Refresh stream** are the same long press on the video. While a video or clip plays the hold
-speeds it up; on a live stream, or while a video is paused, it refreshes.
+speeds it up; on a live stream, or while a video is paused, it refreshes. Kick's sheets (settings, quality) are screens
+of their own over the player's, and a touch while one is open is left to it: in landscape it lies over the video.
 
 **Audio interruptions** decides which losses of Android's audio focus reach Kick's player, which pauses on every one
 and doesn't resume by itself. After an ignored loss Android reports no further one until the next play, not even for a
