@@ -61,7 +61,7 @@ public final class KickSpeed {
 
     /** Injection point: the start of the player's prepare(), which loads a source. */
     public static void onLoad(Object player) {
-        if (player == null || !starts() || CLIP_EDITOR.equals(id(player))) return;
+        if (player == null || !starts() || clipEditor(player)) return;
         synchronized (PLAYERS) {
             playback(player).loading = true;
         }
@@ -173,6 +173,10 @@ public final class KickSpeed {
 
     private static boolean on(String key) {
         return Settings.isRegistered(key) && Settings.isEnabled(key);
+    }
+
+    static boolean clipEditor(Object player) {
+        return CLIP_EDITOR.equals(id(player));
     }
 
     static SharedPreferences state() {

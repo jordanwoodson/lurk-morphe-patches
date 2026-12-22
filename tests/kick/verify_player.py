@@ -347,9 +347,9 @@ BRIDGES = {
     "private static Context playerContext(Object player) {": "return new Context();",
     "private static List<?> videoTracks(Object player) {": "return (List<?>) player;",
     "private static int trackHeight(Object track) {": "return (Integer) track;",
-    "private static int sizeWidth(Object size) {": "return ((int[]) size)[0];",
-    "private static int sizeHeight(Object size) {": "return ((int[]) size)[1];",
-    "private static Object videoSize(int width, int height) {": "return new int[]{width, height};",
+    "static int sizeWidth(Object size) {": "return ((int[]) size)[0];",
+    "static int sizeHeight(Object size) {": "return ((int[]) size)[1];",
+    "static Object videoSize(int width, int height) {": "return new int[]{width, height};",
     "private static Object liveConfiguration(Object source) {": "return ((java.util.Map<?, ?>) source).get(\"live\");",
     "private static void clearLiveConfiguration(Object source) {": "((java.util.Map<?, ?>) source).remove(\"live\");",
 }

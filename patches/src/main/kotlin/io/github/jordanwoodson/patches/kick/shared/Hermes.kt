@@ -52,6 +52,7 @@ internal object HermesOp {
     const val NEW_ARRAY_WITH_BUFFER = Op.NEW_ARRAY_WITH_BUFFER
     const val NEW_ARRAY_WITH_BUFFER_LONG = Op.NEW_ARRAY_WITH_BUFFER_LONG
     const val MOV = Op.MOV
+    const val EQ = Op.EQ
     const val STRICT_EQ = Op.STRICT_EQ
     const val MOD = Op.MOD
     const val SUB = Op.SUB

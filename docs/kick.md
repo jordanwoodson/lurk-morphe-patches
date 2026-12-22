@@ -26,13 +26,21 @@ the time spent in the mini player leaves a gap in the replay.
 
 **Default video quality** sets a ceiling, not a fixed quality. Kick's own Auto stops at 720p, and a quality picked
 in the player is a ceiling too; signed out, 1080p can't be picked. With the patch at 1080p a stream starts, and
-Auto runs, with 1080p allowed, and Kick's player still goes lower when its bandwidth estimate says so. Lurk doesn't
-pin a quality yet. A pinned stream stalls where an adaptive one drops, so it needs a way out that has been tested
-on a slow connection, and the workspace emulator's decoders don't take 720p60 or 1080p60: Kick plays 480p there
-whatever is picked.
+Auto runs, with 1080p allowed, and Kick's player still goes lower when its bandwidth estimate says so. The workspace
+emulator's decoders don't take 720p60 or 1080p60: Kick plays 480p there whatever is picked.
 
 On mobile data the separate limit applies to how a stream starts and to Auto. A quality picked in the player is
 kept as picked, until Auto is chosen again or another stream starts.
+
+**Keep the chosen quality** makes a pick the smallest quality as well as the largest, and starts the next streams,
+videos and clips with it, on mobile data no higher than that limit. A stream without that quality plays the next one
+below, or its lowest. Kick's quality menu ticks what is kept. When the player stalls twice within a minute, or doesn't
+play for eight seconds, it goes down one quality, and tries the pick again after two minutes without a stall, then
+four, up to half an hour. That was checked on the emulator with Android's own download limit
+(`settings put global ingress_rate_limit_bytes_per_second 125000`, `-1` lifts it): at 1 Mbit/s a live stream kept at
+480p went down to 360p and played on. With the switch off it stayed at 480p and froze, and so did Auto at 0.7 Mbit/s,
+which fell behind the live window. `adb emu network speed` is no use for this: it cuts the stream off altogether. The
+emulator often garbles the picture after a change of quality, with the switch off too.
 
 **Default playback speed** and **Remember playback speed** set the speed the first time a video or clip is ready to
 play, and Kick's speed menu shows it. A speed picked in the menu stands until the app closes its player. Live

@@ -100,6 +100,7 @@ internal object HermesOp {
     const val NEW_ARRAY_WITH_BUFFER_LONG = 0x08
     const val NEW_ARRAY = 0x09
     const val MOV = 0x10
+    const val EQ = 0x16
     const val STRICT_EQ = 0x17
     const val MOD = 0x25
     const val SUB = 0x26

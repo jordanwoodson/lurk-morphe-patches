@@ -31,6 +31,7 @@ internal const val EXO_PLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
 internal const val MEDIA3_PLAYER = "Landroidx/media3/common/Player;"
 internal const val MEDIA3_LISTENER = "Landroidx/media3/common/Player\$Listener;"
 internal const val PLAYBACK_PARAMETERS = "Landroidx/media3/common/PlaybackParameters;"
+internal const val TRACK_SELECTION_BUILDER = "Landroidx/media3/common/TrackSelectionParameters\$Builder;"
 
 /** Smali descriptor of the extension's player class. */
 internal const val KICK_PLAYER = "Lio/github/jordanwoodson/extension/shared/kick/KickPlayer;"
@@ -93,6 +94,24 @@ internal object SetMaxResolutionFingerprint : Fingerprint(
     definingClass = VIDEO_PLAYER, name = "setMaxResolution", returnType = "V", parameters = listOf(VIDEO_SIZE),
 )
 
+/** The ceiling as React Native reads it back. */
+internal object GetMaxResolutionFingerprint : Fingerprint(
+    definingClass = VIDEO_PLAYER, name = "getMaxResolution", returnType = VIDEO_SIZE, parameters = emptyList(),
+)
+
+/** Puts a new ceiling into the player's track selection: what setMaxResolution leaves to the main thread. */
+internal object ApplyMaxResolutionFingerprint : Fingerprint(
+    name = "invokeSuspend", returnType = "Ljava/lang/Object;", parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(methodCall(definingClass = TRACK_SELECTION_BUILDER, name = "setMaxVideoSize")),
+    custom = { _, classDef -> classDef.type.startsWith("$PLAYER_V3/player/VideoPlayer$") },
+)
+
+/** The same for a source loaded while there is no ceiling: the one of its live configuration, or none. */
+internal object ApplyStartupMaxHeightFingerprint : Fingerprint(
+    definingClass = VIDEO_PLAYER, name = "applyStartupMaxHeight", returnType = "V",
+    parameters = listOf("Ljava/lang/Integer;"),
+)
+
 /**
  * The player's time update, which its interval clock runs on the main thread at the interval React Native sets (once
  * a second for Kick's player), whether it plays or not.
@@ -146,20 +165,35 @@ internal fun BytecodePatchContext.playerListener(): Pair<String, String> {
 
 /**
  * Hands the player and Media3's new playback state to [call], an extension method (Object, int), at the start of
- * onPlaybackStateChanged of Kick's player listener, on the main thread. The player goes through the method's first
- * local, which nothing has written yet.
+ * onPlaybackStateChanged of Kick's player listener.
  */
-internal fun BytecodePatchContext.onPlaybackState(call: String) {
+internal fun BytecodePatchContext.onPlaybackState(call: String) =
+    playerEvent("onPlaybackStateChanged", listOf("I"), call, passed = 0)
+
+/**
+ * Hands the player to [call], an extension method (Object), at the start of onPositionDiscontinuity of Kick's player
+ * listener: a jump in the position, such as a seek, which Media3 reports before the buffering it leads to.
+ */
+internal fun BytecodePatchContext.onPositionJump(call: String) {
+    val position = "Landroidx/media3/common/Player\$PositionInfo;"
+    playerEvent("onPositionDiscontinuity", listOf(position, position, "I"), call)
+}
+
+/**
+ * Calls [call] with the player, and the argument at [passed], at the start of an event of Kick's player listener, on
+ * the main thread. The player goes through the method's first local, which nothing has written yet.
+ */
+private fun BytecodePatchContext.playerEvent(name: String, parameters: List<String>, call: String, passed: Int? = null) {
     val (type, player) = playerListener()
     val method = mutableClassDefBy(type).methods.singleOrNull {
-        it.name == "onPlaybackStateChanged" && it.parameterTypes.map(Any::toString) == listOf("I")
-    } ?: throw PatchException("Kick: the player's listener has no onPlaybackStateChanged(int)")
+        it.name == name && it.parameterTypes.map(Any::toString) == parameters
+    } ?: throw PatchException("Kick: the player's listener has no $name(${parameters.joinToString("")})")
     method.requireLocals(1)
     val listener = method.thisRegister()
-    val state = method.argumentRegister(0, "I")
-    method.requireLowRegisters("Kick's playback state listener", listener, state)
+    val argument = listOfNotNull(passed?.let { method.argumentRegister(it, parameters[it]) }).toIntArray()
+    method.requireLowRegisters("Kick's $name listener", listener, *argument)
     method.addInstructions(0, """
         iget-object v0, v$listener, $player
-        ${invokeStatic(call, 0, state)}
+        ${invokeStatic(call, 0, *argument)}
     """)
 }

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Kick's structural checks, no device needed: the Hermes edits of a patched APK decoded independently (hermes-dec),
-# executed where they matter (Interface patches, Stay on channel, Force landscape, Guest chat, Default video quality, Fix chat
-# replay), the literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the emitted smali hooks, the
-# player and privacy helpers, Chat filters and timestamps against Twitch's, and the sources.
+# executed where they matter (Interface patches, Stay on channel, Force landscape, quality menu, Guest chat, Default
+# video quality, Fix chat replay), the literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the
+# emitted smali hooks, the player and privacy helpers, Chat filters and timestamps against Twitch's, and the sources.
 # Usage: bin/test-kick-hermes <patched.apk> [stock index.android.bundle]
 # The stock bundle defaults to $MORPHE_WORK/kick/<version>/hermes/index.android.bundle (bin/decompile kick).
 # HERMES_PYTHON names a Python with hermes-dec; by default the mise-installed one (bin/bootstrap) is used.
@@ -51,6 +51,11 @@ if [[ "$keys" == *" force_landscape "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_orientation.py" "$stock" "$apk"
 else
     note "skipped verify_orientation.py: the APK has no Force landscape"
+fi
+if [[ "$keys" == *" pin_quality "* ]]; then
+    run "$hermes_python" -I "$ROOT/tests/kick/verify_quality_menu.py" "$stock" "$apk"
+else
+    note "skipped verify_quality_menu.py: the APK has no Keep the chosen quality"
 fi
 if [[ "$keys" == *" chat_anonymous "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_chat_config.py" "$stock" "$apk"
