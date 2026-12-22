@@ -381,6 +381,8 @@
     "Keep playing during short sounds": "Seguir reproduciendo durante sonidos breves",
     "Keep playing": "Seguir reproduciendo",
     "Leaving the app keeps the sound playing, instead of picture-in-picture, until you choose otherwise in Settings > Playback > Background Play.": "Al salir de la app el sonido sigue reproduciéndose, en lugar de la pantalla en pantalla, hasta que elijas otra cosa en Ajustes > Reproducción > Reproducción en segundo plano.",
+    "Black video bars": "Barras de video negras",
+    "The space around a video that doesn't fill the player is black instead of dark blue. Applies to videos you open afterwards.": "El espacio alrededor de un video que no llena el reproductor es negro en lugar de azul oscuro. Se aplica a los videos que abras después.",
     "Default playback speed": "Velocidad de reproducción predeterminada",
     "The speed videos start at until you pick one in the player. Remember playback speed, when on, keeps your pick instead.": "La velocidad con la que empiezan los videos hasta que elijas una en el reproductor. Recordar velocidad de reproducción, si está activado, conserva tu elección.",
     "1x (Rumble's)": "1x (la de Rumble)",

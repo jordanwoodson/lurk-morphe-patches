@@ -204,6 +204,18 @@ public final class RumbleInterface {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Black video bars
+
+    static final String BLACK_BARS = "black_video_bars";
+    /** Black as Compose keeps an sRGB color in a long: the ARGB value in the upper half. */
+    private static final long COMPOSE_BLACK = 0xFF000000L << 32;
+
+    /** Injection point: the color Rumble paints behind a video, as a Compose color, where it is about to paint it. */
+    public static long videoBars(long color) {
+        return on(BLACK_BARS) ? COMPOSE_BLACK : color;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Black theme
 
     static final String AMOLED_BLACK = "amoled_black";

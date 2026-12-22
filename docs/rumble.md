@@ -27,6 +27,9 @@ stay up while a video is paused, so after a pause with a mouse the bar comes whe
 **Default playback speed** and **Remember playback speed** apply to the video page. Feed previews and Shorts, where no
 speed can be picked, play at 1x.
 
+**Black video bars** changes the color only where Rumble lays out a video. The same dark blue is part of its palette, so
+buttons and badges keep it.
+
 **Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
 sent at, so the player reports an offset for it too, which is not a latency.
 
