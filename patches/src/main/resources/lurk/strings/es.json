@@ -539,7 +539,7 @@
     "Download clips": "Descargar clips",
     "Adds \"Download clip\" to a clip's menu (⋮) in the clips feed. Asks gql.twitch.tv for the clip's video with the app's Client-ID only and saves it to Downloads/Twitch.": "Agrega “Descargar clip” al menú (⋮) de un clip en el feed de clips. Pide el video del clip a gql.twitch.tv solo con el Client-ID de la app y lo guarda en Downloads/Twitch.",
     "Force ExoPlayer": "Forzar ExoPlayer",
-    "Play live channels and videos with ExoPlayer instead of Amazon IVS. Applies to the next stream or video you open. Lurk's IVS player options don't act on ExoPlayer.": "Reproduce los canales en vivo y los videos con ExoPlayer en lugar de Amazon IVS. Se aplica al siguiente stream o video que abras. Las opciones de Lurk para el reproductor IVS no actúan sobre ExoPlayer.",
+    "Play live channels and videos with ExoPlayer instead of Amazon IVS. Live streams run about 10 seconds behind. Applies to the next stream or video you open. Lurk's IVS player options don't act on ExoPlayer.": "Reproduce los canales en vivo y los videos con ExoPlayer en lugar de Amazon IVS. Los streams en vivo van unos 10 segundos por detrás. Se aplica al próximo stream o video que abras. Las opciones de Lurk para el reproductor IVS no actúan sobre ExoPlayer.",
     "Force landscape": "Forzar horizontal",
     "Turn to landscape when a live stream or video opens in the theatre, and back when it closes. Applies to players opened after it's turned on.": "Gira a horizontal cuando un stream en vivo o un video se abre en el modo teatro, y vuelve cuando se cierra. Se aplica a los reproductores abiertos después de activarlo.",
     "Hold for 2x speed": "Mantener presionado para 2x",

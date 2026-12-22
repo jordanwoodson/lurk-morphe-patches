@@ -12,7 +12,12 @@ This is kept per channel: one player moving to its ad-free feed leaves a break o
 
 **Use native player** opens live channels in Twitch’s native player. Several chat and playback options only work there.
 **Force ExoPlayer** changes the playback engine for supported videos and streams. Options tied to Amazon IVS,
-including live ad muting and video stats, apply only when IVS is playing.
+including live ad muting and video stats, apply only when IVS is playing. Left alone, ExoPlayer plays Twitch's live
+streams three target durations (18 seconds) before the playlist's end, about 20 seconds behind the broadcast. Lurk
+starts it 8 seconds before the end and has it load the playlist every 2 seconds instead of every 6. Measured signed
+out in the emulator on public channels: 18 to 23 seconds behind before, 6 to 13 after, with no stall in runs of 75
+seconds to 3 minutes. One channel was down to 1.5 seconds of loaded video at its lowest, so a weak connection can stall
+sooner than before.
 
 ## Player
 

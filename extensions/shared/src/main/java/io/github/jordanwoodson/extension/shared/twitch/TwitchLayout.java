@@ -274,5 +274,18 @@ public final class TwitchLayout {
         return true;
     }
 
+    /** How close to live ExoPlayer starts, and how often it looks for new segments: about one of Twitch's segments. */
+    private static final long EXO_LIVE_DISTANCE_US = 8_000_000, EXO_RELOAD_US = 2_000_000;
+
+    /** Injection point: how long before the playlist's end ExoPlayer starts a live stream, in microseconds. */
+    public static long exoLiveDistance(long original) {
+        return Settings.isEnabled("force_exoplayer") ? Math.min(original, EXO_LIVE_DISTANCE_US) : original;
+    }
+
+    /** Injection point: how long ExoPlayer waits before it loads a live playlist again, in microseconds. */
+    public static long exoPlaylistReload(long original) {
+        return Settings.isEnabled("force_exoplayer") ? Math.min(original, EXO_RELOAD_US) : original;
+    }
+
     // ---------------------------------------------------------------------------------------------
 }

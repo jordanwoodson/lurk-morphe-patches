@@ -243,6 +243,8 @@ TwitchTheme.init
 TwitchLayout.forceExoPlayer
 
 # if navigation_bar
+TwitchLayout.exoLiveDistance
+TwitchLayout.exoPlaylistReload
 TwitchLayout.landingInsets
 TwitchLayout.landingLayout
 
