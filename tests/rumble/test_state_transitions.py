@@ -4,6 +4,7 @@
 speed, default-speed: on the video page only, not in feed previews and Shorts.
 sleep: the sleep timer with a stream that buffers and a video that ends. Media3 reports "not playing" for a stall as for a pause; the
 timer must tell them apart by the player's play-when-ready (a bridge the patch fills in, filled in here too).
+cast: the sleep timer while Rumble plays on a TV, with the bridges to Rumble's cast player filled in.
 """
 from pathlib import Path
 import sys
@@ -22,6 +23,14 @@ BRIDGED = PLAYBACK.replace(STUB, '''    private static boolean playWhenReady(Obj
         try { return listener.getClass().getField("playWhenReady").getBoolean(listener); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }''')
+# Its two bridges to the TV too: Rumble's cast player pauses it, which it reports like any other pause.
+for name, body in (('castSetToPlay', 'return castReady;'), ('pauseCast', 'castPauses++; castReady = false; onCastPlaying(false); return true;')):
+    stub = f'''    private static boolean {name}() {{
+        return false;
+    }}'''
+    assert BRIDGED.count(stub) == 1
+    BRIDGED = BRIDGED.replace(stub, f'    private static boolean {name}() {{ {body} }}')
+BRIDGED = BRIDGED.replace('    private RumblePlayback() {', '    public static boolean castReady;\n    public static int castPauses;\n\n    private RumblePlayback() {', 1)
 
 PROBE = '''
 import java.lang.reflect.*;
@@ -56,6 +65,10 @@ public class RumbleStateProbe {
       try{Method m=RumblePlayback.class.getDeclaredMethod("pauseStarted");m.setAccessible(true);m.invoke(null);}catch(Exception e){throw new AssertionError(e);}
     });
   }
+  /** What Rumble's player hears of the TV, with the cast player set to play or not. */
+  static void cast(boolean playing){RumblePlayback.castReady=playing;RumblePlayback.onCastPlaying(playing);android.os.Handler.advance(0);}
+  static List<Object> started(){return io.github.jordanwoodson.extension.shared.SleepTimer.started();}
+  static boolean nothingStarted(){return started().isEmpty();}
   static int checks;
   static void check(boolean b,String m){if(!b)throw new AssertionError(m);checks++;}
   static String self()throws Exception{Field f=RumbleChat.class.getDeclaredField("self");f.setAccessible(true);return (String)f.get(null);}
@@ -179,6 +192,33 @@ public class RumbleStateProbe {
         android.os.Handler.advance(minute);
         check(io.github.jordanwoodson.extension.shared.SleepTimer.started().isEmpty(),"the second end never counted");
         break;}
+      case "cast":{
+        // Casting: the phone's player is paused, and Rumble's player hears that the TV plays.
+        Settings.values.put("sleep_timer","30");long minute=60_000;
+        play();android.os.Handler.advance(20*minute);pause();cast(true);
+        android.os.Handler.advance(29*minute);check(RumblePlayback.castPauses==0,"the TV was paused early");
+        android.os.Handler.advance(minute);check(RumblePlayback.castPauses==1,"the TV plays on: "+RumblePlayback.castPauses);
+        check(listener.pauses==0&&nothingStarted(),"something still counts as playing after the TV was paused");
+        // The page is opened again (the same playback reported once more) and the TV loads for a moment.
+        cast(true);android.os.Handler.advance(20*minute);cast(true);
+        RumblePlayback.onCastPlaying(false);android.os.Handler.advance(5_000);cast(true);
+        android.os.Handler.advance(10*minute);check(RumblePlayback.castPauses==2,"the 30 minutes started over: "+RumblePlayback.castPauses);
+        // Paused on the TV: nothing to pause. Resumed: 30 minutes from then.
+        cast(true);android.os.Handler.advance(20*minute);cast(false);android.os.Handler.advance(60*minute);
+        check(RumblePlayback.castPauses==2&&nothingStarted(),"paused a TV that was paused");
+        cast(true);android.os.Handler.advance(29*minute);check(RumblePlayback.castPauses==2,"a resume didn't start the timer over");
+        android.os.Handler.advance(minute);check(RumblePlayback.castPauses==3,"30 minutes after the resume");
+        // Casting ends and the phone plays on: its own 30 minutes, and the TV is left alone.
+        cast(true);android.os.Handler.advance(20*minute);cast(false);play();android.os.Handler.advance(29*minute);
+        check(started().equals(List.of(listener)),"the TV still counts after casting ended: "+started());
+        pause();android.os.Handler.advance(60*minute);check(RumblePlayback.castPauses==3,"paused a TV that isn't cast to");
+        // The video on the TV ended, with nothing after it.
+        cast(true);RumblePlayback.onCastPlaying(false);android.os.Handler.advance(2*minute);
+        check(nothingStarted(),"a video that ended on the TV still counts as playing");
+        // The timer off, as shipped.
+        Settings.values.put("sleep_timer","0");cast(true);android.os.Handler.advance(300*minute);
+        check(RumblePlayback.castPauses==3,"paused the TV with the timer off");
+        break;}
       default:throw new AssertionError(args[0]);
     }
     System.out.println("PASS: Rumble "+args[0]+" "+checks+" state checks");
@@ -188,5 +228,5 @@ public class RumbleStateProbe {
 
 if __name__ == '__main__':
     run('RumbleStateProbe', ['SleepTimer.java', 'ChatFilter.java', 'rumble/RumbleChat.java'], PROBE,
-        ['empty', 'off', 'account', 'anonymous', 'speed', 'default-speed', 'sleep'],
+        ['empty', 'off', 'account', 'anonymous', 'speed', 'default-speed', 'sleep', 'cast'],
         extra={PACKAGE + 'rumble/RumblePlayback.java': BRIDGED})

@@ -162,6 +162,25 @@ public final class PlaybackProbe {
         set[0] = false;
         changed.invoke(null, listener, false);
         ProbeSupport.check(!((java.util.List<?>) started.invoke(null)).contains(listener), "paused: stopped");
+        cast(playback, started, player);
         ProbeSupport.setting("sleep_timer", "0");
+    }
+
+    /**
+     * Casting: what Rumble's player hears of the TV reaches the timer, and the bridges ask Rumble's cast manager. No
+     * device is connected here, so the manager answers that nothing is cast to and there is no TV to pause.
+     */
+    private static void cast(Class<?> playback, Method started, Object player) throws Exception {
+        Method ready = playback.getDeclaredMethod("castSetToPlay");
+        ready.setAccessible(true);
+        ProbeSupport.check(Boolean.FALSE.equals(ready.invoke(null)), "no cast: not set to play");
+        Method pause = playback.getDeclaredMethod("pauseCast");
+        pause.setAccessible(true);
+        ProbeSupport.check(Boolean.FALSE.equals(pause.invoke(null)), "no cast: no TV to pause");
+        // Rumble's own method, whose player is empty here: it fails after the hook at its start.
+        ProbeSupport.outcome(ProbeSupport.method("rumble.sleep_timer.cast_playing"), player, true);
+        ProbeSupport.check(((java.util.List<?>) started.invoke(null)).size() == 1, "the TV plays: started");
+        ProbeSupport.outcome(ProbeSupport.method("rumble.sleep_timer.cast_playing"), player, false);
+        ProbeSupport.check(((java.util.List<?>) started.invoke(null)).isEmpty(), "the TV stopped: nothing started");
     }
 }

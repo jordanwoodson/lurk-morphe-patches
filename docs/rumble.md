@@ -42,6 +42,12 @@ sent at, so the player reports an offset for it too, which is not a latency. Whi
 panel moves beside the Collapse arrow in the corner, and it goes when the video is too narrow for both. The mini
 player doesn't show it.
 
+While Rumble casts to a TV (Roku, Fire TV or Google Cast), it pauses the player on the phone and draws its cast controls in
+its place. Show video stats, Video info while paused, Hold for 2x speed and Remote control belong to the phone's player: they
+do nothing until casting ends, and nor does the default speed on the TV. The **Sleep timer** follows the TV: it counts
+from when the TV starts or resumes and pauses the TV when the time is up. It keeps the phone's processor awake until
+then, since nothing plays on the phone itself. This was tried with a pretend Roku; no real TV has been tested.
+
 **Hide streams** takes a channel's name as Rumble shows it, not the one in its address, which the lists don't contain.
 A channel's own page, playlists and purchases show everything. When every video of a loaded page is hidden, Rumble takes
 that for the end of the list; a search that finds only hidden videos has no results.
@@ -82,6 +88,9 @@ The playback patches share a speed store. The chat patches share message and fil
 Panels that Lurk draws over the video follow Rumble's controls through `playerControlsPatch`: it reads the visible
 flag of the three composables that draw them (`EmbeddedControlsView` and the two full screen ones), and
 `RumbleControls` tells the panels when it changes.
+`bin/fake-roku` runs a pretend Roku on the emulator that Rumble finds and casts to, and prints every command it gets.
+Rumble's player hears of every kind of TV through one method, which the Sleep timer patch finds by the listeners on the
+cast players.
 The profile patch matches the field read for `isPremium`. The profile hook was inspired by the
 [profile-entry approach](https://github.com/arandomhooman/hoomans-morphe-patches/blob/018277825a611ad61f3a16a70e562291c06f4081/patches/src/main/kotlin/hooman/morphe/patches/rumble/premium/UnlockPremiumPatch.kt).
 
