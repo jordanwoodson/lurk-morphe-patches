@@ -53,7 +53,7 @@ JSON_RESPONSES = {
     "https://7tv.io/v3/users/kick/676": {"emote_set": {"emotes": [
         {"id": "111111111111111111111111", "name": "OMEGALUL"},
         {"id": "222222222222222222222222", "name": "shared"},
-    ]}},
+    ]}, "padding": "x" * 2_600_000},  # As long as a full set's answer: xQc's 967 emotes are 2.4 MB.
     "https://7tv.io/v3/emote-sets/global": {"emotes": [
         {"id": "333333333333333333333333", "name": "EZ"},
         {"id": "444444444444444444444444", "name": "shared"},

@@ -165,16 +165,18 @@ internal fun BytecodePatchContext.hookEmotePicker(emoteType: String) {
         return-object p0
     """)
     hookFavorites(picker, emoteType)
+    hookEmoteCard()
     hookFavoritesFirst(section.returnType.toString())
 }
 
 /**
  * The base class getter ([emoteType]'s superclass) that [emoteType] implements by returning the field its
- * constructor (id, code, owner, asset type, modifications, type) stores argument [argument] in.
+ * constructor (id, code, owner, asset type, modifications, type) stores argument [argument] in. [arguments] is how
+ * many the constructor takes.
  */
-private fun BytecodePatchContext.emoteGetter(emoteType: String, argument: Int): Method {
+internal fun BytecodePatchContext.emoteGetter(emoteType: String, argument: Int, arguments: Int = 6): Method {
     val emote = classDefBy(emoteType)
-    val init = emote.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == 6 }
+    val init = emote.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.size == arguments }
         ?.takeIf { it.implementation != null } ?: throw PatchException("Twitch: the emote constructor changed")
     val register = init.argumentRegister(argument)
     val field = init.implementation!!.instructions.filter { it.opcode == Opcode.IPUT_OBJECT }

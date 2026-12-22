@@ -457,6 +457,17 @@ class HookListTests(unittest.TestCase):
         _, failure = self.run_check(["Settings.init"], keys=set())
         self.assertIn("no Lurk settings registry", failure)
 
+    def test_an_apk_without_lurks_code_is_told_apart(self):
+        # Rename app alone brings no extension: bin/verify-hooks asks this before it wants a registry.
+        for data, expected in ((b"dex Lcom/app/Main; ", False),
+                               (b"dex Lio/github/jordanwoodson/extension/shared/Logger; ", True)):
+            apk = self.dir / "code.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("classes.dex", b"dex Lcom/app/Main; ")
+                archive.writestr("classes2.dex", data)
+                archive.writestr("assets/note.txt", "Lio/github/jordanwoodson/extension/shared/Logger;")
+            self.assertEqual(self.check.has_extension(apk), expected)
+
     def test_the_apps_lists_parse(self):
         for app in ("twitch", "kick", "rumble"):
             hooks = self.check.listed_hooks(REPO / "tests" / app / "expected-hooks.txt")

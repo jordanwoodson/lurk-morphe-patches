@@ -113,7 +113,7 @@ public final class TwitchBadges {
                 if (Arrays.binarySearch(badge.users,id) >= 0 && out.size() < 32) out.add(new String[]{badge.title,badge.url});
             }
         }
-        if (TwitchSevenTvBadges.enabled()) {
+        if (TwitchSevenTvBadges.badgesEnabled()) {
             String[] badge = TwitchSevenTvBadges.cachedRn(id);
             if (badge != null && out.size() < 32) out.add(badge);
         }
@@ -183,7 +183,7 @@ public final class TwitchBadges {
     }
 
     /** The sender's Twitch user ID, or 0. IDs are 64-bit: current ones are above 1e9 and still growing. */
-    private static long userId(Object user) throws ReflectiveOperationException {
+    static long userId(Object user) throws ReflectiveOperationException {
         Field field = userIdField;
         if (field == null || userClass != user.getClass()) {
             field = null;

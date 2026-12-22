@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Rect;
 import android.os.Handler;
-import android.os.Looper;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -20,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -47,7 +47,7 @@ public final class TwitchHoldSpeed {
     /** Playing fast; every event until the finger lifts is Lurk's. */
     private static final int FASTER = 2;
 
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN = Guarded.handler("hold speed");
     /** IVS players that were started and not released. Any thread. */
     private static final Map<Object, Boolean> PLAYERS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Runnable HELD = TwitchHoldSpeed::held;

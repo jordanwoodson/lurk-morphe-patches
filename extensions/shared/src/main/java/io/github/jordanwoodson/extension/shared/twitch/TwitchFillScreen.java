@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -128,12 +129,17 @@ public final class TwitchFillScreen {
      */
     public static int insetTypes(View container, int types) {
         if (container == null || (types & CUTOUT) == 0) return types;
-        PADDED.put(container, Boolean.TRUE);
-        if (Settings.isEnabled(CUTOUT_KEY)) recheck(container);
-        Claim claim = claimOf(container);
-        if (claim == null) return types;
-        schedule(claim, container);
-        return types & ~CUTOUT;
+        try {
+            PADDED.put(container, Boolean.TRUE);
+            if (Settings.isEnabled(CUTOUT_KEY)) recheck(container);
+            Claim claim = claimOf(container);
+            if (claim == null) return types;
+            schedule(claim, container);
+            return types & ~CUTOUT;
+        } catch (RuntimeException e) {
+            Logger.d("fill screen: insets: " + e);
+            return types;
+        }
     }
 
     /**
@@ -142,14 +148,14 @@ public final class TwitchFillScreen {
      * doesn't size its player for that: only the padding around it changes sides.
      */
     private static void recheck(View container) {
-        container.post(() -> {
+        container.post(Guarded.task("fill screen: insets", () -> {
             for (Map.Entry<View, int[]> entry : new ArrayList<>(SIZES.entrySet())) {
                 View player = entry.getKey();
                 if (player != null && container(player) == container) {
                     measure(player, entry.getValue()[0], entry.getValue()[1]);
                 }
             }
-        });
+        }));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -267,7 +273,7 @@ public final class TwitchFillScreen {
     private static void schedule(Claim claim, View view) {
         if (claim.pending) return;
         claim.pending = true;
-        view.post(() -> inset(claim));
+        view.post(Guarded.task("fill screen: padding", () -> inset(claim)));
     }
 
     private static void release(View player, Claim claim) {
@@ -322,7 +328,7 @@ public final class TwitchFillScreen {
             @Override
             public void onViewDetachedFromWindow(View view) {
                 Claim claim = CLAIMS.get(view);
-                if (claim != null) release(view, claim);
+                if (claim != null) Guarded.run("fill screen: release", () -> release(view, claim));
             }
         });
     }

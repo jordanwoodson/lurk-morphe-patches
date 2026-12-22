@@ -115,6 +115,16 @@ public final class TwitchEmotes {
     private static final Map<String, Float> RATIOS = Collections.synchronizedMap(new LinkedHashMap<String, Float>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Float> eldest) { return size() > 8192; }
     });
+    /** tag + provider emote ID of the overlay (zero-width) emotes, which go over the emote before them. */
+    private static final Map<String, Boolean> OVERLAYS = Collections.synchronizedMap(new LinkedHashMap<String, Boolean>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) { return size() > 8192; }
+    });
+    /** 7TV's zero-width flags: on a set's entry (how the channel uses the emote) and on the emote itself. */
+    private static final long SEVENTV_ENTRY_ZERO_WIDTH = 1;
+    private static final long SEVENTV_EMOTE_ZERO_WIDTH = 1 << 8;
+    /** BetterTTV's global overlay emotes, by code: its API doesn't mark them. */
+    private static final Set<String> BTTV_OVERLAYS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "SoSnowy", "IceCold", "SantaHat", "TopHat", "ReinDeer", "CandyCane", "cvMask", "cvHazmat"));
     /** Exact image URL (for instance a generated badge's data URI) -> width / height. */
     private static final ConcurrentHashMap<String, Float> URL_RATIOS = new ConcurrentHashMap<>();
     /** Bumped whenever a list changes, so cached views are rebuilt. */
@@ -729,6 +739,14 @@ public final class TwitchEmotes {
         }
     }
 
+    /** Whether [code] is an emote of a provider that is on, in any channel opened since the start. */
+    static boolean knows(String code) {
+        for (Resolved resolved : RESOLVED.values()) {
+            if (resolved.byCode.containsKey(code)) return true;
+        }
+        return false;
+    }
+
     private static Resolved cached(String channel, int mask) {
         int generation = GENERATION.get();
         Resolved resolved = RESOLVED.get(channel);
@@ -937,8 +955,10 @@ public final class TwitchEmotes {
                 if (!TwitchThirdParty.beginObject(reader)) continue;
                 String id = null;
                 String code = null;
-                // data.animated and the first file's size, as { animated, ratio }, and data.owner's name.
-                float[] data = {0, 0};
+                // data.animated, the first file's size and data.flags' zero-width bit, as { animated, ratio,
+                // overlay }, and data.owner's name.
+                float[] data = {0, 0, 0};
+                boolean overlay = false;
                 String[] owner = {null};
                 while (reader.hasNext()) {
                     switch (reader.nextName()) {
@@ -947,6 +967,9 @@ public final class TwitchEmotes {
                             break;
                         case "name":
                             code = TwitchThirdParty.string(reader);
+                            break;
+                        case "flags":
+                            overlay = (TwitchThirdParty.number(reader, 0) & SEVENTV_ENTRY_ZERO_WIDTH) != 0;
                             break;
                         case "data":
                             parse7tvData(reader, data, owner);
@@ -957,6 +980,7 @@ public final class TwitchEmotes {
                 }
                 reader.endObject();
                 add(out, SEVENTV, id, code, data[0] != 0, data[1], owner[0]);
+                if (id != null && (overlay || data[2] != 0)) OVERLAYS.put(TAGS[SEVENTV] + id, true);
             }
             reader.endArray();
         }
@@ -973,6 +997,8 @@ public final class TwitchEmotes {
             String name = reader.nextName();
             if ("animated".equals(name)) {
                 data[0] = TwitchThirdParty.bool(reader) ? 1 : 0;
+            } else if ("flags".equals(name)) {
+                data[2] = (TwitchThirdParty.number(reader, 0) & SEVENTV_EMOTE_ZERO_WIDTH) != 0 ? 1 : 0;
             } else if ("owner".equals(name)) {
                 owner[0] = displayName(reader, "display_name");
             } else if ("host".equals(name)) {
@@ -1029,6 +1055,9 @@ public final class TwitchEmotes {
     static Emote[] parseBttvList(JsonReader reader) throws IOException {
         List<Emote> out = new ArrayList<>();
         parseBttvEmotes(reader, out, TAGS[BTTV]);
+        for (Emote emote : out) {
+            if (BTTV_OVERLAYS.contains(emote.code)) OVERLAYS.put(TAGS[BTTV] + emote.id.substring(7), true);
+        }
         return out.toArray(NONE);
     }
 
@@ -1307,6 +1336,23 @@ public final class TwitchEmotes {
             return end <= start ? null : TAGS[Math.min(i, FFZ)] + url.substring(start, end);
         }
         return null;
+    }
+
+    /** Whether a third-party emote image URL (as {@link #url} made it) is an overlay emote's. */
+    static boolean isOverlay(String url) {
+        char tag;
+        int start;
+        if (url.startsWith(CDN_7TV)) {
+            tag = TAGS[SEVENTV];
+            start = CDN_7TV.length();
+        } else if (url.startsWith(CDN_BTTV)) {
+            tag = TAGS[BTTV];
+            start = CDN_BTTV.length();
+        } else {
+            return false;
+        }
+        int end = url.indexOf('/', start);
+        return end > start && OVERLAYS.containsKey(tag + url.substring(start, end));
     }
 
     /** Marks a chat image Lurk generated as wide, so chat sizes it by height (see {@link #sizeEmote}). */

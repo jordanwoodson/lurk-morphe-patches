@@ -31,6 +31,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.LurkHttp;
@@ -125,7 +126,7 @@ final class TwitchSevenTvBadges {
      * row can come from another channel; following each row's channel moved the subscription back and forth.
      */
     static void requestRn(String viewed, BooleanSupplier wanted) {
-        if (!enabled() || wanted == null || !wanted.getAsBoolean()) return;
+        if (!badgesEnabled() || wanted == null || !wanted.getAsBoolean()) return;
         onChannel(viewed);
         ensure();
     }
@@ -167,7 +168,23 @@ final class TwitchSevenTvBadges {
         return null;
     }
 
+    /** 7TV name paints, which arrive on the same event connection. Set by TwitchSevenTvPaints once it loads. */
+    interface Paints {
+        boolean enabled();
+
+        /** A PAINT cosmetic or entitlement event, with the Twitch user ID an entitlement is for. */
+        void event(String type, JSONObject object, long user);
+    }
+
+    static volatile Paints paints;
+
+    /** Whether anything needs the event connection: badges, or the name paints that arrive on it too. */
     static boolean enabled() {
+        Paints listener = paints;
+        return badgesEnabled() || listener != null && listener.enabled();
+    }
+
+    static boolean badgesEnabled() {
         return Settings.isRegistered(KEY) && Settings.isEnabled(KEY);
     }
 
@@ -187,7 +204,7 @@ final class TwitchSevenTvBadges {
      * other viewers still don't see the badge unless their client learns it from 7TV.
      */
     static void ensureSelf() {
-        if (!Settings.isRegistered(KEY_SELF) || !Settings.isEnabled(KEY_SELF)) return;
+        if (!badgesEnabled() || !Settings.isRegistered(KEY_SELF) || !Settings.isEnabled(KEY_SELF)) return;
         long user = signedInUser.getAsLong();
         if (user <= 0 || user == selfUser || SystemClock.elapsedRealtime() < selfRetryAt) return;
         synchronized (TwitchSevenTvBadges.class) {
@@ -196,7 +213,7 @@ final class TwitchSevenTvBadges {
             selfBadge = null;
         }
         Logger.d("badges: 7TV: looking up your own badge");
-        Thread thread = new Thread(() -> lookupSelf(user), "lurk-7tv-self");
+        Thread thread = new Thread(Guarded.task("badges: 7TV", () -> lookupSelf(user)), "lurk-7tv-self");
         thread.setDaemon(true);
         thread.start();
     }
@@ -324,6 +341,11 @@ final class TwitchSevenTvBadges {
         String type = d.optString("type");
         JSONObject body = d.optJSONObject("body");
         JSONObject object = body == null ? null : body.optJSONObject("object");
+        if (object != null && "PAINT".equals(object.optString("kind"))) {
+            Paints listener = paints;
+            if (listener != null) listener.event(type, object, twitchUser(object.optJSONObject("user")));
+            return;
+        }
         if (object == null || !"BADGE".equals(object.optString("kind"))) return;
         boolean changed = false;
         if (type.startsWith("cosmetic.")) {

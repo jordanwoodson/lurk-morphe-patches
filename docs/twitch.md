@@ -5,6 +5,8 @@
 **Avoid stitched ads** switches to an ad-free feed at up to 360p during a live ad break when Twitch offers one.
 It can start switching as soon as Twitch announces the break in the playlist. On the way back it skips any
 ad segments still listed before the live video.
+In December 2026 Twitch put the same break into that feed too in every break measured signed out, so expect most
+breaks to play. Lurk tries again every 15 seconds during a break.
 If the break plays, **Mute live ads** can mute and cover it until the stream returns.
 With both on, Mute live ads leaves the ad-free feed alone and ends its mute when the feed starts or the stream returns.
 This is kept per channel: one player moving to its ad-free feed leaves a break on another channel's player muted.
@@ -24,15 +26,46 @@ sooner than before.
 **Favorite emotes** puts a Favorites section at the top of the picker, above Frequently used and the channel's own
 emotes; Twitch's tabs still scroll to those. The picker needs an account, so this is checked with Twitch's own classes
 in `bin/test-twitch-emotes` and nobody has seen it on screen.
+The card Twitch opens when you tap one of its emotes in chat gets a row that adds the emote to Favorites or removes it.
+A subscriber emote of a channel you aren't subscribed to gets no row, because Twitch would send it as plain text. The
+row was checked in Twitch's own layout by the same script; the card needs an account too.
 **Emotes in the picker** adds enabled providers to the picker and to suggestions after a colon.
 **Autocomplete without ':'** also finds provider emotes when the picker switch is off. Twitch's own
 emotes take precedence when the names match. In offline chat, the composer loads the channel’s emotes
 even before the first message arrives. With **Emote and badge info** enabled, tapping a third-party
 emote opens its details in Lurk.
+**Overlay emotes** draws 7TV's zero-width emotes and BetterTTV's eight global ones over the emote before them.
+**7TV name paints** draws a chatter's name with the colors, image and glow they chose on 7TV; it arrives on the badge
+connection, so no chatter is looked up. Moving paints show a still picture. Both act on native chat only: the channel
+page's Chat section and other React Native chat show the emotes side by side and plain names.
+
+The native picker shows a channel's follower emotes with a heart until Twitch lists them among the viewer's own
+emotes, which it doesn't do for every follower (issue 80). With **Use native player** on, Lurk unlocks them when the
+chat has confirmed, through Twitch's own answer or its follow message, that the viewer follows that channel. It has no
+switch of its own, never unlocks subscriber emotes, and locks them again after an unfollow. Sending one is still
+Twitch's decision. The picker needs an account: `bin/test-twitch-emotes` runs Twitch's own chat state and picker
+classes for a follower, someone who doesn't follow, an unfollow and a change of channel; nobody has seen it on screen.
+
+**Hold backspace** keeps deleting while you hold the picker's backspace button. **Delete whole emotes** makes a tap on
+it delete the emote name before the cursor, with the space after it; anything that isn't an emote the picker lists or
+an enabled provider has still loses one character. Held, it deletes four emotes a second. Both work in live chat, chat
+drawers and whispers. The composer for a cheer message and the feed pager's own composer still lose one character per
+tap.
+Checked with Twitch's own handlers of the button in `bin/test-twitch-backspace`; the picker needs an account, so nobody
+has seen it on screen.
 
 **Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
-videos in the native player. Turning the phone upright brings the header back. **Hide chat input** applies
-only to live chat.
+videos. Turning the phone upright brings the header back. **Hide chat input** applies only to live chat.
+In the React Native theatre, which signed-in viewers get from Home, "landscape" means chat beside the video: chat over
+the video has no header there and keeps its message box unless you choose Always. That theatre's half was checked by
+running Twitch's edited code (`bin/test-twitch-interface-hermes`); it needs an account, so nobody has seen it on screen.
+
+**Hide chat mode button** and **Chat mode button: selected modes only** work in the native player and in the React
+Native theatre, checked the same way.
+
+**Compact stream info** changes the native player only. The React Native theatre draws its channel buttons as a row of
+their own under the title, from the same styles in portrait and landscape; moving them beside it would take new
+JavaScript, not a changed value.
 
 **Hold for 2x speed** plays a video or clip at twice the speed while a finger rests on it, and goes back to the
 speed it had when the finger lifts. A live stream is left alone: it has no end to speed towards, and its player
@@ -151,8 +184,12 @@ screens (`bin/emu --fold`), not on a real device, and not in the React Native th
 | Disable analytics | Blocks app analytics and crash reports. Watch time goes to Twitch by default for points, streaks and Drops. Auto-claiming points or Drops also enables that event. Embedded Twitch pages can still report events. |
 | Playlist proxy | Your proxy sees the channel and when you watch. A URL containing `{channel}` sends only the channel name. Other formats also send your signed playback token. An HTTP proxy sends this unencrypted. |
 | Third-party emotes | Enabled providers receive the channel ID and serve emote images. If FrankerFaceZ is unavailable, BetterTTV receives the channel ID for its cached copy. |
-| Third-party badges | FrankerFaceZ and Chatterino provide public badge lists and images. 7TV receives the channel ID. Showing your own 7TV badge also sends your Twitch user ID. Enabling pronouns sends each visible chatter’s username to pronouns.alejo.io. |
+| Third-party badges | FrankerFaceZ and Chatterino provide public badge lists and images. 7TV receives the channel ID. Showing your own 7TV badge also sends your Twitch user ID; showing your own name paint sends it every five minutes while chat is active. Name paint images load from 7TV. Enabling pronouns sends each visible chatter’s username to pronouns.alejo.io. |
 | VOD chapters and clip downloads | Fetch chapter lists and clip download links from Twitch using the app’s client ID, without account credentials. |
+
+While your playlist proxy doesn’t answer, streams show Twitch’s “Network error” with a retry button. Lurk doesn’t go around the
+proxy: turn **Playlist proxy** off to watch without it. Lurk’s own requests, such as the emote and badge lists, use your
+network’s HTTP proxy, if it has one.
 
 **Guest chat** opens chat as a read-only guest. Video playback still uses your account when signed in.
 **Avoid stitched ads** requests its backup feed as a signed-out viewer. A long break can leave the player on a signed-out session.
@@ -172,5 +209,10 @@ Native patches match Android bytecode. Home and parts of chat also use a Hermes 
 Check both players when changing a shared feature. Twitch 32.5.0 played a live stream with chat while signed out
 on Android 17. The offline composer was checked with simulated input and the Android bridge.
 Signed-in Home and offline chat still need an account test.
+
+When something of Lurk's fails in the native player, on the screen or in the background, it is skipped, Twitch goes on
+without it, and the log names it once ("failed and was skipped", tag `lurk`). `bin/test-twitch-theatre` opens live
+channels on the installed app over and over with another screen size, text size, notch, dark mode and navigation bar
+each round, turns the screen and goes through picture-in-picture, and fails on a crash or on such a line.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch) · [Tests](../tests/twitch) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/twitch.md)

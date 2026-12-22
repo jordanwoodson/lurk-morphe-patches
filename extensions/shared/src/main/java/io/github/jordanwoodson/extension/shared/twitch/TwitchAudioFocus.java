@@ -4,13 +4,12 @@ import android.content.Context;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 
 import java.lang.ref.WeakReference;
 
 import io.github.jordanwoodson.extension.shared.AudioInterruptions;
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -101,7 +100,7 @@ public final class TwitchAudioFocus {
         Calls(AudioManager audio, AudioManager.OnAudioFocusChangeListener player) {
             this.audio = audio;
             this.player = new WeakReference<>(player);
-            audio.addOnModeChangedListener(new Handler(Looper.getMainLooper())::post, this);
+            audio.addOnModeChangedListener(Guarded.handler("audio focus")::post, this);
         }
 
         void stop() {

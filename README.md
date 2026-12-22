@@ -32,7 +32,7 @@ Use the same key when patching an update to keep your app data.
 Long-press the app icon and tap **Lurk settings** to configure the patches you installed.
 You can also open **Lurk** from Twitch settings, Rumble’s **Settings › App info**, or Kick’s account menu with **Lurk in account menu** installed.
 On a root mount install, use the in-app menu. Launcher shortcuts and icon switching require a regular install.
-Lurk settings are in English and Spanish and follow the app's language. **Advanced › Language** picks one. [Add a language](CONTRIBUTING.md#translations).
+Lurk settings are in English, Spanish and French and follow the app's language. **Advanced › Language** picks one. [Add a language](CONTRIBUTING.md#translations).
 
 <details>
 <summary>Screenshots</summary>
@@ -231,6 +231,9 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 <!-- PATCHES_END -->
 
 ## Help
+
+**Kick says "Something went wrong" when you sign in with Google:** Google ties that sign-in to Kick's own signing key, and patching signs the app with yours.
+Sign in with your email address or handle instead. [More about signing in to Kick](docs/kick.md#sign-in).
 
 For ad coverage, privacy and sign-in details, see the [Twitch](docs/twitch.md), [Kick](docs/kick.md) and [Rumble](docs/rumble.md) notes.
 Use **Report a problem** in Lurk settings to [file a bug](https://github.com/jordanwoodson/lurk-morphe-patches/issues/new?template=bug_report.yml).

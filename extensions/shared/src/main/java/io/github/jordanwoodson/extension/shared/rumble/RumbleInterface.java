@@ -256,6 +256,21 @@ public final class RumbleInterface {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // My Feed list view
+
+    static final String MY_FEED_LIST = "my_feed_list";
+    private static Boolean myFeedList;
+
+    /**
+     * Injection point: where My Feed draws a video, and where it notes the video in view to start its preview.
+     * Whether it is a list. Read once: cards on screen aren't drawn again when the switch changes.
+     */
+    public static boolean myFeedList() {
+        if (myFeedList == null) myFeedList = on(MY_FEED_LIST);
+        return myFeedList;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Black video bars
 
     static final String BLACK_BARS = "black_video_bars";

@@ -222,9 +222,16 @@ ANDROID = {
     PACKAGE + 'Logger.java': None,
     PACKAGE + 'Strings.java': None,
     # Package access for the probe, which lives in the default package.
+    # What keeps a crash's text; tests/shared/test_crash_report.py runs the real one.
+    SETTINGS + 'CrashReport.java': '''package io.github.jordanwoodson.extension.shared.settings;
+        final class CrashReport {
+          static final java.util.List<Throwable> kept=new java.util.ArrayList<>();
+          static void keep(Throwable failure){kept.add(failure);throw new IllegalStateException("can't be kept");}
+        }''',
     SETTINGS + 'Access.java': '''package io.github.jordanwoodson.extension.shared.settings;
         import java.lang.reflect.Field;
         public final class Access {
+          public static java.util.List<Throwable> kept(){return CrashReport.kept;}
           public static Object parse(String json){return Registry.parse(json);}
           public static void install(Object registry)throws Exception{
             Field f=Settings.class.getDeclaredField("registry");f.setAccessible(true);f.set(null,registry);}
@@ -269,7 +276,9 @@ ANDROID = {
             Backup.Plan p=Backup.plan(text,Settings.registry(),Settings.values());
             return new Object[]{p.app,p.changes,p.lines,p.unchanged,p.skipped};}
           public static String report(boolean paused,String appVersion,String device){
-            return Report.url(Settings.registry(),Settings.values(),paused,appVersion,device);}
+            return report(paused,appVersion,device,null);}
+          public static String report(boolean paused,String appVersion,String device,String crash){
+            return Report.url(Settings.registry(),Settings.values(),paused,appVersion,device,crash);}
           public static String reportSettings(boolean changedOnly){
             return Report.settings(Settings.registry(),Settings.values(),false,changedOnly);}
           public static void publishShortcut()throws Exception{
@@ -703,6 +712,7 @@ public class SettingsProbe {
     RuntimeException boom=new RuntimeException("boom");
     guard.uncaughtException(Thread.currentThread(),boom);
     check(passedOn.size()==1&&passedOn.get(0)==boom,"the crash wasn't passed on");
+    check(Access.kept().equals(List.of(boom)),"the crash isn't kept for a problem report: "+Access.kept());
     check(s.getInt("crash_streak",0)==1&&!Access.pauseRequested(),"first early crash: "+s.values);
     guard.uncaughtException(Thread.currentThread(),boom);
     check(s.getInt("crash_streak",0)==2&&!Access.pauseRequested(),"second early crash: "+s.values);
@@ -838,8 +848,8 @@ public class SettingsProbe {
     // Before any screen, the app's own language decides.
     Context.appLocale=Locale.forLanguageTag("es-VE");Strings.refresh();
     check(Strings.translated()&&Strings.locale().toLanguageTag().equals("es-VE"),"a Spanish app before its first screen");
-    Context.appLocale=Locale.forLanguageTag("fr-FR");Strings.refresh();
-    check(!Strings.translated(),"a French app before its first screen");
+    Context.appLocale=Locale.forLanguageTag("it-IT");Strings.refresh();
+    check(!Strings.translated(),"an Italian app before its first screen");
     Context.appLocale=Locale.US;Strings.refresh();
 
     // Spanish, whatever the country: every title and summary has its translation, and that is what shows.
@@ -859,7 +869,7 @@ public class SettingsProbe {
     check(android.content.res.AssetManager.opened.size()<=15,"read too often: "+android.content.res.AssetManager.opened.size());
 
     // Languages Lurk has no file for are English, and say nothing in the log.
-    for(String tag:new String[]{"fr-FR","pt-BR","en-GB","de","ja-JP","und"}){
+    for(String tag:new String[]{"it-IT","pt-BR","en-GB","de","ja-JP","und"}){
       screen(tag);
       check(!Strings.translated()&&Strings.locale().getLanguage().equals("en"),tag+" isn't in English");
       for(String[] entry:texts)check(Strings.t(entry[0]).equals(entry[0]),tag+" changed "+entry[0]);
@@ -921,7 +931,7 @@ public class SettingsProbe {
       org.json.JSONArray c=o.getJSONArray("choices");
       for(int j=0;j<c.length();j++)choices.add(c.getJSONArray(j).getString(0)+"="+c.getJSONArray(j).getString(1));
     }
-    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es")),"Language choices: "+choices);
+    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es","Français=fr")),"Language choices: "+choices);
     check(Strings.t("English").equals("English")&&Strings.t("Español").equals("Español"),"a language's own name is translated");
     Access.putString(Strings.KEY,"en");
     check(!Strings.translated()&&Strings.t(title).equals(title),"English chosen in a Spanish app");
@@ -929,11 +939,11 @@ public class SettingsProbe {
     screen("en-US");
     Access.putString(Strings.KEY,"es");
     check(Strings.translated()&&Strings.t(title).equals(spanish.getString(title)),"Español chosen in an English app");
-    screen("fr-FR");
+    screen("it-IT");
     check(Strings.translated()&&Strings.locale().getLanguage().equals("es"),"a screen changed the chosen language");
     check(new org.json.JSONObject(Access.export("app.test")).getJSONObject("settings").getString(Strings.KEY).equals("es"),"the choice isn't exported");
     Access.putString(Strings.KEY,Strings.SYSTEM);
-    check(!Strings.translated(),"System default in a French app");
+    check(!Strings.translated(),"System default in an Italian app");
     screen("es-US");
     check(Strings.translated(),"System default in a Spanish app");
     // Import and Reset to defaults change it too.
@@ -994,6 +1004,12 @@ public class SettingsProbe {
     String url=Access.report(false,"31.7.0","Android 16 (API 36), Google Pixel Test");
     check(url.startsWith("https://github.com/jordanwoodson/lurk-morphe-patches/issues/new?template=bug_report.yml&"),"form URL: "+url);
     check(url.length()<=7000,"report URL too long: "+url.length());
+    check(!url.contains("&logs="),"a report without a crash fills in the log field");
+    String crash="Crash on 2026-12-22 10:00\njava.lang.Error\n"+"  at a.b.c(SourceFile:1)\n".repeat(400);
+    String crashed=Access.report(false,"31.7.0","Android 16 (API 36), Google Pixel Test",crash);
+    check(crashed.length()<=7000,"report URL with a crash too long: "+crashed.length());
+    String logs=java.net.URLDecoder.decode(crashed.substring(crashed.indexOf("&logs=")+6),"UTF-8");
+    check(crash.startsWith(logs)&&logs.contains("java.lang.Error\n  at a.b.c")&&logs.endsWith(")"),"the crash is cut at a line: "+logs);
     Map<String,String> query=new HashMap<>();
     for(String part:url.substring(url.indexOf('?')+1).split("&")){
       String[] kv=part.split("=",2);

@@ -10,6 +10,7 @@ import android.view.ViewParent;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -47,7 +48,7 @@ public final class TwitchOrientation {
             // Its place in the theatre is settled once the current frame is done.
             if (view.isAttachedToWindow()) {
                 Watcher posted = watcher;
-                view.post(() -> posted.enter(view));
+                view.post(Guarded.task("orientation", () -> posted.enter(view)));
             }
         } catch (RuntimeException e) {
             Logger.d("orientation: " + e);
@@ -61,11 +62,15 @@ public final class TwitchOrientation {
 
         @Override
         public void onViewAttachedToWindow(View view) {
-            view.post(() -> enter(view));
+            view.post(Guarded.task("orientation", () -> enter(view)));
         }
 
         @Override
         public void onViewDetachedFromWindow(View view) {
+            Guarded.run("orientation: leave", () -> leave(view));
+        }
+
+        private void leave(View view) {
             if (previous == NONE) return;
             int restore = previous;
             previous = NONE;

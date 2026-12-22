@@ -20,7 +20,7 @@ import app.morphe.patcher.patch.ResourcePatchContext
  * Language choice. tests/shared/test_strings.py checks the files against the code and the registries, and
  * its `--update` adds what is missing and drops what nothing uses.
  */
-internal val LANGUAGES = listOf("es")
+internal val LANGUAGES = listOf("es", "fr")
 
 /** The Language choice's value that follows the app's language (extensions/shared Strings.SYSTEM). */
 private const val FOLLOW_APP = "system"

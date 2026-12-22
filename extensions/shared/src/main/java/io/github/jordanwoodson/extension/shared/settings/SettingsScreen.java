@@ -241,7 +241,8 @@ final class SettingsScreen {
         if (restored != null) {
             position = restored.getInt(STATE_POSITION);
             offset = restored.getInt(STATE_OFFSET);
-            list.setSelectionFromTop(position, offset);
+            // A list adds its padding to the offset only once it has been measured, which this one hasn't.
+            list.setSelectionFromTop(position, list.getPaddingTop() + offset);
         }
         reopen();
     }
@@ -1382,7 +1383,8 @@ final class SettingsScreen {
         String device = "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + "), "
                 + Build.MANUFACTURER + " " + Build.MODEL
                 + (host instanceof SettingsDialog ? ", mount install (the app's manifest isn't the patched one)" : "");
-        String url = Report.url(registry, Settings.values(), Settings.pauseRequested(), appVersion, device);
+        String crash = CrashReport.last();
+        String url = Report.url(registry, Settings.values(), Settings.pauseRequested(), appVersion, device, crash);
         show(dialog()
                 .setTitle(Strings.t("Report a problem"))
                 .setMessage(Strings.format("Opens GitHub's bug report form with these filled in: %s, which "
@@ -1390,7 +1392,8 @@ final class SettingsScreen {
                         + "is in them). GitHub receives these when the page opens. An issue is only created when "
                         + "you submit the form, which needs a GitHub account. Say what happened and add the "
                         + "steps.", registry.app + " " + appVersion + ", "
-                        + registry.name + " " + registry.version + ", " + device))
+                        + registry.name + " " + registry.version + ", " + device)
+                        + (crash == null ? "" : "\n\n" + Strings.t("The last crash is filled in too:") + "\n" + crash))
                 .setNegativeButton(Strings.t("Cancel"), null)
                 .setPositiveButton(Strings.t("Open GitHub"), (dialog, which) -> {
                     try {

@@ -8,6 +8,8 @@
 #     nobody would miss, so the list has to be complete. An APK with every patch (bin/bump's) checks all.
 # Then tests/verify_branch_targets.py (a mislabelled branch is only caught by ART's verifier) and
 # tests/verify_registry.py (a changed default, or a stored copy of the settings that is behind the patches).
+# An APK patched with only patches that bring no Lurk code (Rename app, Clone app) has nothing to check and passes;
+# the stock app, which looks the same, is told apart by its signing cert and refused.
 # Run this after patching a new app version or adding a hook. Needs ANDROID_HOME.
 source "$(dirname "$0")/lib/common.sh"
 
@@ -18,6 +20,14 @@ app_constants "$slug" >/dev/null
 list="$ROOT/tests/$slug/expected-hooks.txt"
 if [[ ! -f "$list" ]]; then
     note "no tests/$slug/expected-hooks.txt: $slug has no list of expected hooks yet, nothing checked"
+    exit 0
+fi
+if ! python3 -I "$ROOT/tests/verify_extension_calls.py" "$apk" --has-extension; then
+    digest="$("$(build_tool apksigner)" verify --print-certs "$apk" 2>/dev/null |
+        sed -En 's/^(Signer #1|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' | head -1)" || true
+    [[ -n "$digest" ]] || die "$apk has none of Lurk's code and no valid signature: is it a patched APK?"
+    ! grep -qiF "$digest" "$(app_constants "$slug")" || die "$apk is the app as its maker signed it, not a patched one"
+    note "none of Lurk's code in it: its patches change only the manifest and resources, so there is nothing to check"
     exit 0
 fi
 note "checking the extension calls against tests/$slug/expected-hooks.txt"

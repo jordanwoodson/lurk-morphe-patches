@@ -13,10 +13,12 @@
 # always
 # Settings patch: settings and the React Native bundle loader at Application.onCreate.
 TwitchPrivacy.initSettingsOnce
-TwitchPrivacy.opensMainScreen
 TwitchBundle.init
 # Settings patch: the Lurk row in Twitch's Settings (Compose MainSettingsFragmentV2 onClick).
 Settings.openAction
+
+# if watch_without_login
+TwitchPrivacy.opensMainScreen
 
 # if optional:shared-helper
 # The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt, always a /range
@@ -171,6 +173,9 @@ TwitchEmotes.url
 TwitchImageCache.cached
 TwitchImageCache.store
 
+# if emotes_overlay
+TwitchOverlayEmotes.message
+
 # if emotes_picker
 TwitchEmotes.autocomplete
 TwitchEmotes.pickerSets
@@ -183,9 +188,15 @@ TwitchEmoteFavorites.longClick
 TwitchEmoteFavorites.moveToTop
 TwitchEmoteFavorites.opened
 TwitchEmoteFavorites.tabPosition
+# And the row in Twitch's own emote card (issue 112).
+TwitchEmoteCard.shown
 
 # if badges_ffz
 TwitchBadges.badges
+
+# if paints_7tv
+TwitchSevenTvPaints.beginLine
+TwitchSevenTvPaints.sender
 
 # if hide_hype_train
 TwitchHighlights.celebrationsEnabled
@@ -282,8 +293,12 @@ TwitchPlayback.storageQualityDefault
 
 # if native_player
 TwitchPlayback.routeLiveToReactNative
+# Follower emotes in the native picker (issue 80): the chat input's state, and the picker's own sets.
+TwitchFollowerEmotes.chatState
+TwitchFollowerEmotes.ownedSets
 
 # if video_stats
+TwitchStats.button
 TwitchStats.masterPlaylist
 TwitchStats.statsRows
 
@@ -336,6 +351,10 @@ TwitchChatBars.attachReplay
 
 # if emotes_picker_hold_delete
 TwitchEmoteBackspace.attach
+
+# if emotes_picker_delete_whole
+TwitchEmoteBackspace.delete
+TwitchEmoteBackspace.listed
 
 # if tabletop_mode
 # Tabletop mode: the main screen's onCreate and Twitch's "is the device upright" helper.

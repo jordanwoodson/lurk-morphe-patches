@@ -57,7 +57,7 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: For a crash or a patch that seems inactive, attach `adb logcat -s lurk AndroidRuntime` from around the moment it happens.
+      description: For a crash, **Report a problem** in Lurk settings fills in the last one from the past week. For a patch that seems inactive, attach `adb logcat -s lurk AndroidRuntime` from around the moment it happens.
       render: shell
   - type: checkboxes
     id: acknowledgements

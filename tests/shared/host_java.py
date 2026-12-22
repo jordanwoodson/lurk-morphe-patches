@@ -35,6 +35,9 @@ STUBS = {
               if(next==null)break; tasks.remove(next);now=next.at;next.run.run();}
             now=end;}
         }''',
+    'android/os/PowerManager.java': '''package android.os; public class PowerManager {
+        public static final int PARTIAL_WAKE_LOCK=1; public WakeLock newWakeLock(int f,String t){return new WakeLock();}
+        public class WakeLock {public void setReferenceCounted(boolean b){} public void acquire(long m){} public void release(){} public boolean isHeld(){return false;}} }''',
     'android/content/Context.java': '''package android.content; public class Context {
         public static final int MODE_PRIVATE=0; public static final String ACCESSIBILITY_SERVICE="accessibility",AUDIO_SERVICE="audio";
         public Object getSystemService(String s){return null;} public <T>T getSystemService(Class<T> c){return null;}
@@ -154,6 +157,12 @@ STUBS = {
         public static void d(String s){} public static void i(String s){} public static void w(String s){}
         public static void w(String s,Throwable t){} public static void blocked(String s){} public static void refresh(){}
         public static boolean debug(){return false;} }''',
+    # Lets failures through: a test is where they have to show. tests/twitch/test_guarded.py runs the production class.
+    PACKAGE + 'Guarded.java': '''package io.github.jordanwoodson.extension.shared; public class Guarded {
+        public static void run(String what,Runnable action){action.run();}
+        public static Runnable task(String what,Runnable action){return action;}
+        public static android.os.Handler handler(String what){return new android.os.Handler(android.os.Looper.getMainLooper());}
+        public static void failed(String what,Throwable failure){throw new AssertionError(what,failure);} }''',
     # English only: tests/shared/test_settings.py runs the production Strings with a translation.
     PACKAGE + 'Strings.java': '''package io.github.jordanwoodson.extension.shared; public class Strings {
         public static final String KEY="language",SYSTEM="system";

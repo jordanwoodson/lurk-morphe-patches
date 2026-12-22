@@ -42,6 +42,13 @@ four, up to half an hour. That was checked on the emulator with Android's own do
 which fell behind the live window. `adb emu network speed` is no use for this: it cuts the stream off altogether. The
 emulator often garbles the picture after a change of quality, with the switch off too.
 
+**Reconnect after an outage** (off until you turn it on) keeps the player waiting while the network is gone, for five minutes at most. Kick's
+player gives up after about ten seconds without one: the error has only a Close button and stays when the network is
+back, in the unpatched app too. A live stream has moved on by then, so the player goes back to its live edge; a recording
+plays on where it stopped. A refusal by the server still ends playback at once. Checked on the emulator with Wi-Fi and
+mobile data off for 25 and 100 seconds during a live stream. Kick's chat page reloads itself while there is no network, so chat
+shows "Error while loading chat" afterwards until you tap **Try again**, with or without Lurk.
+
 **Default playback speed** and **Remember playback speed** set the speed the first time a video or clip is ready to
 play, and Kick's speed menu shows it. A speed picked in the menu stands until the app closes its player. Live
 streams play at 1x, also while rewound: any faster and they run into the live edge.
@@ -118,15 +125,33 @@ screens (`bin/emu --fold`), not on a real device.
 
 ## Sign-in
 
-Signing in can fail in a patched copy with "Something went wrong! Please try again later." The likely causes come from
-re-signing the app, which patching always does, and not from a Lurk setting. Neither is proven on a device yet.
+**"Something went wrong! Please try again later."** has a different cause for each way to sign in. No Lurk patch was
+found to cause it.
 
-- **Google** checks the app's package name and signing certificate and normally refuses a copy signed with another key.
-- **Email and password** requests carry the headers of a protection service (Kasada). When that service isn't ready, Kick
-  sends the request without them. Any refusal other than a wrong password or a banned account shows the message above.
+- **Google** can't be expected to work in a patched copy, except on a root mount install. Kick asks Google Play services
+  for the account, and Google ties Kick's client to the package name and to Kick's own signing key. Patching signs the
+  app with your key. Kick has no Google sign-in through a web page to fall back on. This was read in Kick's code, not
+  seen: the emulator has no Google account. Use your email address or handle, with **Forgot your password?** if the
+  account never had a password.
+- **Email or handle** shows it only when no answer came back: no connection, or a VPN, private DNS, ad blocker or
+  firewall that blocks `kick.com`. A refusal by Kick's server reads "Incorrect account details" instead, whatever its
+  reason was: 400, 401, 403, 422, 429 and 500 all gave that message. After the emailed code, a request that gets no
+  answer shows nothing at all.
 
-Two things narrow it down: whether the same account signs in with the unpatched app on that device, and whether it works
-with **Block device fingerprinting** off, which is the default.
+On 22 December 2026 one made-up address was tried once each on the unpatched app, the unpatched app signed with another key,
+the default patches, the same with **Block device fingerprinting** on, a **Clone app** copy, and Lurk 1.25.1 with Kick
+40.35.9. Kick's server gave all six the same answer, "Incorrect account details". With a stand-in for Kick's server on
+the same machine, the whole sign-in (password, code, account) then worked the same in the unpatched app and with the default patches,
+and both sent the headers of Kick's protection service (Kasada). A real account was not tried.
+
+**Becoming a guest again.** Kick keeps one token and has no refresh for it. At start it asks its server for the account
+(`/api/v1/user`), and any answer other than the account shows you as a guest while the token stays. Kick then asks again
+by itself at every change of the network, which on Wi-Fi includes the signal strength: every few seconds on the emulator. With
+the stand-in server the avatar was back within 15 seconds after errors 401 and 500 ended. Someone who stays a guest
+is therefore being refused by Kick's server each time. No Lurk patch changes that request or its answer.
+
+To see which it is, turn on **Advanced › Debug logging**, restart Kick and read `adb logcat -s lurk`. The `account:`
+lines give the status of each sign-in and account request, or say that no answer came. They hold no address or token.
 
 ## Development
 
