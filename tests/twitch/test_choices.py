@@ -8,10 +8,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'shared'))
 from host_java import run, STUBS
 
-VIEW, RESOURCES = 'android/view/View.java', 'android/content/res/Resources.java'
+VIEW = 'android/view/View.java'
 EXTRA = {
     VIEW: STUBS[VIEW].replace('int VISIBLE=0', 'int NO_ID=-1,GONE=8,VISIBLE=0'),
-    RESOURCES: STUBS[RESOURCES].rstrip()[:-1] + 'public String getResourceEntryName(int id){return "";} }',
 }
 
 PROBE = r'''
