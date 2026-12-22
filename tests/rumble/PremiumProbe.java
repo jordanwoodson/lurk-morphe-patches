@@ -36,12 +36,9 @@ public final class PremiumProbe {
         // UserProfile is a Gson DTO that keeps its name; is_premium is its one boolean, so its one boolean getter.
         Method premiumGetter = ProbeSupport.bySignature(profileClass, boolean.class);
         if (lurkBuild()) {
-            // In a patched APK that getter must be the method Local Premium features matched. No name is written here to
-            // fall back on: without the locator the probe stops.
-            String recorded = ProbeSupport.locate("rumble.unlock_premium.profile_premium", null);
-            ProbeSupport.check(recorded != null, "No locator rumble.unlock_premium.profile_premium: the APK lacks "
-                    + "Local Premium features, or the patch no longer records the getter it changes");
-            ProbeSupport.check(premiumGetter.equals(ProbeSupport.method("rumble.unlock_premium.profile_premium", recorded)),
+            // In a patched APK that getter must be the method Local Premium features matched.
+            String recorded = ProbeSupport.locate("rumble.unlock_premium.profile_premium");
+            ProbeSupport.check(premiumGetter.equals(ProbeSupport.method("rumble.unlock_premium.profile_premium")),
                     "Local Premium features matched " + recorded + ", which is not UserProfile's boolean getter " + premiumGetter);
         }
         // No patch touches the mapper, so no locator names it: it is found by what it is. So are the two DTOs'

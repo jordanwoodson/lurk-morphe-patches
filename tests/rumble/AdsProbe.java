@@ -17,7 +17,7 @@ public final class AdsProbe {
 
     private static void run() throws Exception {
         // The ad repository (Rumble's one implementation of the interface the video ad use case takes).
-        Class<?> repositoryType = ProbeSupport.type("rumble.block_ads.repository", "LKf/b;");
+        Class<?> repositoryType = ProbeSupport.type("rumble.block_ads.repository");
         Object repository = ProbeSupport.allocate(repositoryType);
         Method videoAds = null, impression = null, events = null;
         List<Method> displayAds = new ArrayList<>();

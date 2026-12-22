@@ -223,7 +223,7 @@ public final class HideProbe {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void tipping() throws Exception {
-        Class buttonType = ProbeSupport.type("rumble.hide_tipping.button_type", "Lxb/a;");
+        Class buttonType = ProbeSupport.type("rumble.hide_tipping.button_type");
         Object follow = Enum.valueOf(buttonType, "Follow");
         Object join = Enum.valueOf(buttonType, "Join");
         Object tip = Enum.valueOf(buttonType, "Tip");

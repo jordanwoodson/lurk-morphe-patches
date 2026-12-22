@@ -26,9 +26,9 @@ public final class PausedInfoProbe {
         }
         // A video with a title and a channel name: the two String fields their getters read, found by setting each
         // String field in turn.
-        Method titleGetter = ProbeSupport.method("rumble.remote_paused_info.title", "Lqh/s;->H()Ljava/lang/String;");
-        Method channelGetter = ProbeSupport.method("rumble.remote_paused_info.channel", "Lqh/s;->l()Ljava/lang/String;");
-        Class<?> videoType = ProbeSupport.type("rumble.remote_paused_info.video", "Lqh/s;");
+        Method titleGetter = ProbeSupport.method("rumble.remote_paused_info.title");
+        Method channelGetter = ProbeSupport.method("rumble.remote_paused_info.channel");
+        Class<?> videoType = ProbeSupport.type("rumble.remote_paused_info.video");
         ProbeSupport.check(titleGetter.getDeclaringClass() == videoType && channelGetter.getDeclaringClass() == videoType,
             "the title and channel getters belong to the video type");
         Object video = ProbeSupport.allocate(videoType);
@@ -52,8 +52,7 @@ public final class PausedInfoProbe {
         ProbeSupport.check("A channel".equals(info("channel", Object.class, video)), "channel() reads its channel name");
 
         // The player's loaded video, through its plain getter.
-        Method videoGetter = ProbeSupport.method("rumble.remote_paused_info.video_getter",
-            "Lcom/rumble/videoplayer/player/c;->G2()Lqh/s;");
+        Method videoGetter = ProbeSupport.method("rumble.remote_paused_info.video_getter");
         Object player = ProbeSupport.allocate(videoGetter.getDeclaringClass());
         ProbeSupport.check(info("video", Object.class, player) == null, "a player without a video has none");
         int videoFields = 0;
@@ -66,8 +65,8 @@ public final class PausedInfoProbe {
         ProbeSupport.check(videoFields == 1 && info("video", Object.class, player) == video, "video() reads the player's video");
 
         // Position and duration, on a Media3 player that answers only the two methods the patch matched.
-        Method position = ProbeSupport.method("rumble.remote_paused_info.position", "LV3/h0;->H1()J");
-        Method duration = ProbeSupport.method("rumble.remote_paused_info.duration", "LV3/h0;->H()J");
+        Method position = ProbeSupport.method("rumble.remote_paused_info.position");
+        Method duration = ProbeSupport.method("rumble.remote_paused_info.duration");
         ProbeSupport.check(!position.equals(duration) && position.getDeclaringClass().isInterface(),
             "position and duration are two methods of the Media3 player interface");
         Method wants = ProbeSupport.method("rumble.remote_paused_info.play_when_ready");

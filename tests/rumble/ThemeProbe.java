@@ -49,7 +49,7 @@ public final class ThemeProbe {
 
         // The palette's static initializer runs once per process: switch on before anything touches the class.
         ProbeSupport.setting("amoled_black", "true");
-        Class<?> palette = owner(ProbeSupport.locate("rumble.amoled_black.palette", "LAg/f;-><clinit>()V"));
+        Class<?> palette = owner(ProbeSupport.locate("rumble.amoled_black.palette"));
         Class.forName(palette.getName(), true, palette.getClassLoader());
         List<Long> constants = longs(palette, null);
         ProbeSupport.check(!constants.contains(color(GREY)), "palette: the surface grey must be black while on");
@@ -57,7 +57,7 @@ public final class ThemeProbe {
         ProbeSupport.check(constants.contains(color(DIVIDER)), "palette: the divider grey must stay");
 
         // The theme's color set, RumbleColors(isLight): one instance per theme, each with every color.
-        String reference = ProbeSupport.locate("rumble.amoled_black.colors", "LAg/e;-><init>(Z)V");
+        String reference = ProbeSupport.locate("rumble.amoled_black.colors");
         Constructor<?> colors = owner(reference).getDeclaredConstructor(boolean.class);
         colors.setAccessible(true);
 
