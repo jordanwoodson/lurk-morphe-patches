@@ -339,6 +339,19 @@ public class TwitchAsyncProbe {
             check(!tagsOf(served, "backup102.mp4s").contains(LIVE), "a segment the player has was changed");
             String next = (String) call(TYPE, "serve", known, call(type, "parse", window(102, "lllll", "backup", 4900)), backup);
             check(tagsOf(next, "backup103.mp4s").contains(LIVE), "the cue was gone at the next refresh");
+            // The usual case: the new session's next segments are only announced, and the player loads them from there.
+            Object back = make("Source", variants, 0L, null, false, "main");
+            String announced = (String) call(TYPE, "serve", known, call(type, "parse", window(103, "llll", "main", 0)
+                    + "#EXT-X-TWITCH-PREFETCH:main107\n#EXT-X-TWITCH-PREFETCH:main108\n"), back);
+            String[] ahead = announced.substring(announced.indexOf("main106.mp4s\n") + 13).split("#EXT-X-TWITCH-PREFETCH:");
+            check(ahead[0].startsWith("#EXT-X-DISCONTINUITY\n") && ahead[0].contains(LIVE) && ahead[0].contains(time(107))
+                    && !ahead[1].contains(LIVE) && !ahead[1].contains("DISCONTINUITY"), "announced segments lack what they get later:\n" + announced);
+            String listed = (String) call(TYPE, "serve", known, call(type, "parse", window(103, "llllll", "main", 0)
+                    + "#EXT-X-TWITCH-PREFETCH:main109\n"), back);
+            String same = tagsOf(listed, "main107.mp4s");
+            check(same.contains("#EXT-X-DISCONTINUITY\n") && same.contains(ahead[0].substring(ahead[0].indexOf("#EXT-X-DATERANGE"))),
+                    "an announced segment changed when it was listed:\n" + listed);
+            check(listed.substring(listed.indexOf("main108.mp4s")).contains(LIVE), "the second cue was not announced");
         } else if (scenario.equals("backup-cues")) {
             call(TYPE, "onMedia", known, own, window(100, "ll", "own", 0));
             String text = window(100, "lll", "backup", 4900).replace("#EXT-X-PROGRAM-DATE-TIME:" + time(102),

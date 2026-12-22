@@ -679,6 +679,7 @@ public final class TwitchBackupStream {
         out.rememberDiscontinuities(line.discontinuities, line.last);
         out.applyDiscontinuities(line.discontinuities, line.discontinuitiesBefore(out.firstSeq));
         out.applyLiveCues(line.live);
+        out.applyToAnnounced(line.discontinuities, line.live);
         known.served(line, out);
         return known.lastPlaylist;
     }
@@ -1059,11 +1060,40 @@ public final class TwitchBackupStream {
                 Segment s = segments.get(i);
                 if (s.ad || s.pdt == NO_TIME || !marks.contains(s.seq)) continue;
                 List<String> tags = new ArrayList<>(s.tags);
-                // Its own ID: the player ignores a cue whose ID it has seen, and Twitch names its own by the second.
-                tags.add(0, "#EXT-X-DATERANGE:ID=\"source-" + s.pdt + "-live\",CLASS=\"twitch-stream-source\",START-DATE=\""
-                        + formatTime(s.pdt) + "\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"");
+                tags.add(0, liveCue(s.seq, s.pdt));
                 segments.set(i, new Segment(tags, s.uri, s.seq, s.pdt, s.ad));
             }
+        }
+
+        /** Its own ID, the same at each refresh: the player gives the app a cue once. */
+        private static String liveCue(long seq, long pdt) {
+            return "#EXT-X-DATERANGE:ID=\"source-" + seq + "-live\",CLASS=\"twitch-stream-source\",START-DATE=\""
+                    + formatTime(pdt) + "\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"";
+        }
+
+        /**
+         * The same for the segments announced after the last one. The player loads those at once, with what stands
+         * before them here: tags they only get when they are listed as segments are too late for it.
+         */
+        void applyToAnnounced(List<Long> boundaries, List<Long> marks) {
+            long seq = lastSeq() + 1, time = end();
+            boolean boundary = false, ads = segments.isEmpty() || segments.get(segments.size() - 1).ad;
+            List<String> lines = new ArrayList<>();
+            for (String line : trailer) {
+                if (line.equals(DISCONTINUITY)) boundary = true;
+                else if (adCue(line)) ads = true;
+                else if (line.startsWith("#EXT-X-DATERANGE") && line.contains("CLASS=\"twitch-stream-source\"")) ads = false;
+                else if (line.startsWith("#EXT-X-TWITCH-PREFETCH:")) {
+                    if (!boundary && boundaries.contains(seq)) lines.add(DISCONTINUITY);
+                    if (!ads && time != NO_TIME && marks.contains(seq)) lines.add(liveCue(seq, time));
+                    boundary = false;
+                    seq++;
+                    if (time != NO_TIME) time += 2000;
+                }
+                lines.add(line);
+            }
+            trailer.clear();
+            trailer.addAll(lines);
         }
 
         String text() {
