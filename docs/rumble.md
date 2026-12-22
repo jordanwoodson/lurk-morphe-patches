@@ -38,7 +38,9 @@ goes on to the next video.
 buttons and badges keep it.
 
 **Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
-sent at, so the player reports an offset for it too, which is not a latency.
+sent at, so the player reports an offset for it too, which is not a latency. While Rumble's controls are up the
+panel moves beside the Collapse arrow in the corner, and it goes when the video is too narrow for both. The mini
+player doesn't show it.
 
 **Hide streams** takes a channel's name as Rumble shows it, not the one in its address, which the lists don't contain.
 A channel's own page, playlists and purchases show everything. When every video of a loaded page is hidden, Rumble takes
@@ -71,6 +73,9 @@ real device.
 
 Rumble uses Android bytecode and Compose. Match methods by strings, signatures and instructions.
 The playback patches share a speed store. The chat patches share message and filter hooks.
+Panels that Lurk draws over the video follow Rumble's controls through `playerControlsPatch`: it reads the visible
+flag of the three composables that draw them (`EmbeddedControlsView` and the two full screen ones), and
+`RumbleControls` tells the panels when it changes.
 The profile patch matches the field read for `isPremium`. The profile hook was inspired by the
 [profile-entry approach](https://github.com/arandomhooman/hoomans-morphe-patches/blob/018277825a611ad61f3a16a70e562291c06f4081/patches/src/main/kotlin/hooman/morphe/patches/rumble/premium/UnlockPremiumPatch.kt).
 

@@ -48,12 +48,13 @@ sleep_timer  RumblePlayback.onPlaybackState
 fill_screen  RumblePlayer.resizeMode
 player_gestures|remote_paused_info|hold_speed  RumbleTouch.dispatch
 remote_keys  RumbleRemote.dispatch
-remote_keys|hold_speed  RumbleRemote.onPlayerType
-remote_keys|hold_speed  RumbleRemote.onSheet
+remote_keys|hold_speed|video_stats  RumbleRemote.onPlayerType
+remote_keys|hold_speed|video_stats  RumbleRemote.onSheet
 remote_keys  RumbleRemote.onFullScreenBack
 remote_keys  RumbleRemote.landscape
 remote_paused_info  RumblePausedInfo.onPlayingChanged
-remote_paused_info  RumblePausedInfo.onControls
+remote_paused_info|video_stats  RumbleControls.onEmbedded
+remote_paused_info|video_stats  RumbleControls.onFullScreen
 force_landscape  RumbleOrientation.onPlace
 force_landscape  RumbleOrientation.onOpen
 keep_screen_on_paused  RumblePlayer.keepScreenOn
