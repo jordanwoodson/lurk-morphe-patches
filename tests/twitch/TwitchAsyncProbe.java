@@ -24,7 +24,6 @@ public class TwitchAsyncProbe {
     static Object make(String name,Object... args)throws Exception{Class<?> c=Class.forName(TYPE.getName()+"$"+name);for(Constructor<?> ctor:c.getDeclaredConstructors())if(ctor.getParameterCount()==args.length){ctor.setAccessible(true);return ctor.newInstance(args);}throw new AssertionError(name);}
     static String playlist(long first,String prefix){return "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:"+first+"\n#EXTINF:2,live\n"+prefix+"1.ts\n#EXTINF:2,live\n"+prefix+"2.ts\n";}
     static long now(){return System.nanoTime()/1000000;}
-    static boolean modern(){try{Class.forName(TYPE.getPackageName()+".TwitchRequest");return true;}catch(Exception e){return false;}}
     static void http(String scenario)throws Exception{
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.setExecutor(Executors.newCachedThreadPool(r->{Thread t=new Thread(r);t.setDaemon(true);return t;}));
@@ -39,7 +38,7 @@ public class TwitchAsyncProbe {
         }catch(Exception ignored){}finally{exchange.close();}});server.start();
         try {
             if(scenario.equals("cancel-http")){Thread cancel=new Thread(()->{try{Thread.sleep(100);}catch(Exception ignored){}Settings.values.put("avoid_stitched_ads","false");});cancel.start();}
-            long start=now();long deadline=(modern()?now():System.currentTimeMillis())+300;
+            long start=now();long deadline=now()+300;
             Object result=call(TYPE,"http","http://127.0.0.1:"+server.getAddress().getPort()+"/",null,deadline);
             long took=now()-start;
             check(result==null,"unbounded "+scenario+" response accepted after "+took+" ms");
@@ -266,7 +265,9 @@ public class TwitchAsyncProbe {
         else if(Arrays.asList("headers","trickle","oversize","cancel-http").contains(s))http(s);
         else if(s.equals("saturation"))saturatedProviders();
         else if(s.equals("ad-timeout")||s.equals("cancel-chain"))adTimeout(s);
-        else if(s.endsWith("provider"))provider(s);else stale(s);
+        else if(Arrays.asList("blocked-provider","cancel-provider").contains(s))provider(s);
+        else if(Arrays.asList("stale-source","first-stale","same-stale","timeline","midroll","partial-stale","all-stale","disabled","proxy").contains(s))stale(s);
+        else throw new AssertionError("unknown scenario "+s);
         System.out.println("PASS: Twitch async "+s);
     }
 }

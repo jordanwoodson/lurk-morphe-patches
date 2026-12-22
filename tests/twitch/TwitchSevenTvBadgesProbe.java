@@ -87,9 +87,7 @@ public class TwitchSevenTvBadgesProbe {
                 String[] described = describeBadge(rn[1]);
                 check(described != null && described[0].equals("7TV badge") && described[1].equals("Sub tier 3"), "describe: " + Arrays.toString(described));
                 // Native chat line: appended after Twitch's own badges, through the model constructor.
-                Object user = new Object() { final Object tuid = null; };
                 List stock = new ArrayList(List.of("twitch-badge"));
-                Field u = cls().getDeclaredField("USERS"); u.setAccessible(true);
                 List out = (List) call("add", new Class[]{List.class, List.class, long.class, Class.class}, null, stock, 123456789L, Model.class);
                 check(out != null && out.size() == 2 && ((Model) out.get(1)).url.equals(rn[1]) && ((Model) out.get(1)).name.equals("7tv-01badge"), "native badge model");
                 check(call("add", new Class[]{List.class, List.class, long.class, Class.class}, null, stock, 42L, Model.class) == null, "no badge, list untouched");
