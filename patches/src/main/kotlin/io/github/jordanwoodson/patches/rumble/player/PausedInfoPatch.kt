@@ -8,13 +8,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.jordanwoodson.patches.rumble.shared.EXO_PLAYER
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
-import io.github.jordanwoodson.patches.rumble.shared.composableFingerprint
 import io.github.jordanwoodson.patches.rumble.shared.playWhenReadyGetter
 import io.github.jordanwoodson.patches.rumble.shared.playerServiceListener
-import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.addInstruction
 import io.github.jordanwoodson.patches.shared.argumentRegister
-import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
@@ -42,8 +39,7 @@ private const val PAUSED_INFO = "Lio/github/jordanwoodson/extension/shared/rumbl
  *   `()J` methods of the Media3 player, the position first.
  * - A pause that didn't come from the remote's keys: the player service's listener says when playback stops, and the
  *   Media3 player's playWhenReady whether that is a pause.
- * - Rumble's own controls: the three composables that draw them over the video page's player get whether they are
- *   visible as their first argument and the player as their third.
+ * - Rumble's own controls, which the bar must not lie over: playerControlsPatch.
  */
 @Suppress("unused")
 val pausedInfoPatch = bytecodePatch(
@@ -51,7 +47,7 @@ val pausedInfoPatch = bytecodePatch(
     description = "Shows the title, channel and progress when you pause with a TV remote or a mouse.",
 ) {
     compatibleWith(COMPATIBILITY_RUMBLE)
-    dependsOn(settingsPatch, remoteControlPatch, activityTouchPatch)
+    dependsOn(settingsPatch, remoteControlPatch, activityTouchPatch, playerControlsPatch)
 
     execute {
         fun fail(what: String): Nothing = throw PatchException("Rumble: $what")
@@ -167,26 +163,6 @@ val pausedInfoPatch = bytecodePatch(
         mutableClassDefBy(playerServiceListener()).methods.single { it.parameters() == listOf("Z") && it.returnType == "V" }.apply {
             val playing = argumentRegister(0, "Z")
             addInstruction(0, "invoke-static/range { v$playing .. v$playing }, $PAUSED_INFO->onPlayingChanged(Z)V")
-        }
-        // Whole labels, so that tests/rumble/verify_compose.py finds them here.
-        mapOf(
-            "EmbeddedControlsView" to
-                composableFingerprint("com.rumble.videoplayer.presentation.internal.controlViews.EmbeddedControlsView"),
-            "FullScreenLandscapeControlsView" to
-                composableFingerprint("com.rumble.videoplayer.presentation.internal.controlViews.FullScreenLandscapeControlsView"),
-            "FullScreenPortraitControlsView" to
-                composableFingerprint("com.rumble.videoplayer.presentation.internal.controlViews.FullScreenPortraitControlsView"),
-        ).forEach { (name, fingerprint) ->
-            val controls = fingerprint.single(name).method
-            if (controls.parameters().take(3) != listOf("Z", "Z", player.type)) {
-                fail("$name no longer starts with whether it is visible, a flag and the player")
-            }
-            controls.requireNoBranchTo(0, "the start of $name")
-            val visible = controls.argumentRegister(0, "Z")
-            controls.addInstruction(
-                0,
-                "invoke-static/range { v$visible .. v${visible + 2} }, $PAUSED_INFO->onControls(ZZLjava/lang/Object;)V",
-            )
         }
 
         Locators.record("rumble.remote_paused_info.video", video)

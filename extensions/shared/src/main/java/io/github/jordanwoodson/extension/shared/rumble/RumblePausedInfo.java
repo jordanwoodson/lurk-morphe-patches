@@ -22,9 +22,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -57,8 +54,6 @@ public final class RumblePausedInfo {
 
     private static final Runnable REFRESH = RumblePausedInfo::refresh;
     private static final Runnable STOPPED = RumblePausedInfo::stopped;
-    /** Whether Rumble shows its controls over a player's video, as it last said. Main thread, but kept weakly. */
-    private static final Map<Object, Boolean> CONTROLS = Collections.synchronizedMap(new WeakHashMap<>());
     /** The main activity, from its last key or touch. */
     private static WeakReference<Activity> seen = new WeakReference<>(null);
     /** When the pointer's button was last let go, in uptime milliseconds, or 0. */
@@ -105,9 +100,15 @@ public final class RumblePausedInfo {
         }
     }
 
-    /** Injection point: the start of Rumble's control layers over the video page's player, whenever they are drawn. */
-    public static void onControls(boolean visible, boolean unused, Object player) {
-        if (player != null) CONTROLS.put(player, visible);
+    static {
+        RumbleControls.onChange(RumblePausedInfo::controlsChanged);
+    }
+
+    /** Rumble's controls came or went: the bar steps aside or back at once, not at its next refresh. */
+    private static void controlsChanged() {
+        if (main == null || panel == null) return;
+        main.removeCallbacks(REFRESH);
+        main.post(REFRESH);
     }
 
     /** Injection point: the start of the player service listener's onIsPlayingChanged (a pause, a stall, the end). */
@@ -147,7 +148,7 @@ public final class RumblePausedInfo {
 
     /** Whether Rumble's own controls or one of its sheets are up, which the bar must not lie over. */
     private static boolean covered(Object player) {
-        return Boolean.TRUE.equals(CONTROLS.get(player)) || RumbleRemote.sheetOpen();
+        return RumbleControls.over(player) || RumbleRemote.sheetOpen();
     }
 
     /**

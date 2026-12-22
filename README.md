@@ -232,6 +232,9 @@ Lurk settings are in English, Spanish and French and follow the app's language. 
 
 ## Help
 
+**Kick says "Something went wrong" when you sign in with Google:** Google ties that sign-in to Kick's own signing key, and patching signs the app with yours.
+Sign in with your email address or handle instead. [More about signing in to Kick](docs/kick.md#sign-in).
+
 For ad coverage, privacy and sign-in details, see the [Twitch](docs/twitch.md), [Kick](docs/kick.md) and [Rumble](docs/rumble.md) notes.
 Use **Report a problem** in Lurk settings to [file a bug](https://github.com/jordanwoodson/lurk-morphe-patches/issues/new?template=bug_report.yml).
 

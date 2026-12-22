@@ -4,14 +4,15 @@
 The format strings follow Media3's Format.toLogString and DecoderCounters.toString in Rumble 3.21.0: every key
 the APK writes, in its order, including the ones the panel doesn't show (decRes, par, rotation, channel_mask),
 which must not run into the values it does show. The panel's corner (RumbleStats.shownCorner) is checked on view
-doubles: inside a frame that sits in its player view, and inside the shown part of one Fill screen zoomed.
+doubles: inside a frame that sits in its player view, and inside the shown part of one Fill screen zoomed. So is the
+room it has beside the buttons of Rumble's controls (RumbleStats.room).
 """
 from pathlib import Path
 import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'shared'))
-from host_java import STUBS, run
+from host_java import PACKAGE, STUBS, run
 
 COUNTERS = ('DecoderCounters {\\n decoderInits=1,\\n decoderReleases=0\\n queuedInputBuffers=%d\\n skippedInputBuffers=0\\n'
             ' renderedOutputBuffers=%d\\n skippedOutputBuffers=0\\n droppedBuffers=%d\\n droppedInputBuffers=0\\n'
@@ -35,6 +36,10 @@ public class RumbleStatsProbe {
   static int[] corner(android.view.View frame)throws Exception{
     return (int[])method("shownCorner",android.view.View.class).invoke(null,frame);}
   static void same(List<String> got,String... want){check(got.equals(List.of(want)),"got "+got+", want "+List.of(want));}
+  static int[] room(android.view.View frame)throws Exception{
+    return (int[])method("room",android.view.View.class,int.class).invoke(null,frame,48);}
+  static void room(android.view.View frame,int start,int end)throws Exception{
+    check(Arrays.equals(room(frame),new int[]{start,end}),"room "+Arrays.toString(room(frame))+", not "+start+" to "+end);}
   static final long UNSET=Long.MIN_VALUE+1;
   public static void main(String[] args)throws Exception{
     String counters=String.format("COUNTERS",510,500,4);
@@ -81,6 +86,22 @@ public class RumbleStatsProbe {
         check(Arrays.equals(corner(frame),new int[]{0,0}),"letterboxed corner "+Arrays.toString(corner(frame)));
         frame.parent=null;
         check(Arrays.equals(corner(frame),new int[]{0,0}),"no parent "+Arrays.toString(corner(frame)));break;
+      case "room":
+        // Rumble's controls are up: Collapse takes 48 at the left, Cast and More 72 at the right.
+        android.view.View page=new android.view.View();page.w=443;page.h=249;
+        android.view.View video=new android.view.View();video.parent=page;video.w=443;video.h=249;
+        room(video,48,371);
+        // An upright video: its frame starts beside Collapse, so the panel stays in its corner.
+        video.w=140;video.l=151;room(video,0,220);
+        video.l=20;room(video,28,351);
+        // A wide one starts under the buttons.
+        video.w=443;video.l=0;video.t=60;check(room(video)==null,"moved under the buttons");
+        // Right to left, the two buttons are on the left.
+        video.t=0;video.direction=android.view.View.LAYOUT_DIRECTION_RTL;room(video,72,395);
+        check(!io.github.jordanwoodson.extension.shared.rumble.Controls.changed(false),"hidden controls that stay hidden are a change");
+        check(io.github.jordanwoodson.extension.shared.rumble.Controls.changed(true),"no word of controls that came");
+        check(!io.github.jordanwoodson.extension.shared.rumble.Controls.changed(true),"controls that stay are a change");
+        check(io.github.jordanwoodson.extension.shared.rumble.Controls.changed(false),"no word of controls that went");break;
       case "hidden":
         // The once-a-second refresh runs while the frame's window is shown, stops behind another app (a stopped
         // activity keeps its views attached) and starts again at that window's next draw. Each refresh of a
@@ -136,6 +157,14 @@ public class RumbleStatsProbe {
 '''.replace('COUNTERS', COUNTERS)
 
 ANDROID = {
+    PACKAGE + 'rumble/RumbleRemote.java': '''package io.github.jordanwoodson.extension.shared.rumble; public class RumbleRemote {
+        static boolean embedded(Object p,Object media){return p==media;} static boolean minimized(Object media){return false;} }''',
+    PACKAGE + 'rumble/Controls.java': '''package io.github.jordanwoodson.extension.shared.rumble; public class Controls {
+        static int changes; static final Object player=new Object(); static {RumbleControls.onChange(()->changes++);}
+        /** Whether drawing the controls tells the listeners; the video page's are over the player's own video only. */
+        public static boolean changed(boolean visible){int before=changes; RumbleControls.onEmbedded(visible,false,player);
+          if(RumbleControls.embeddedOver(player)!=visible||RumbleControls.over(player)!=visible||RumbleControls.embeddedOver("other"))
+            throw new AssertionError("controls "+visible); return changes>before;} }''',
     'android/os/Looper.java': '''package android.os; public class Looper {private static final Looper MAIN=new Looper();
         public static Looper getMainLooper(){return MAIN;} public static Looper myLooper(){return MAIN;} }''',
     'android/graphics/Canvas.java': '''package android.graphics; public class Canvas {
@@ -161,7 +190,7 @@ ANDROID = {
     # A view with a position, size and parent, for the panel's corner.
     'android/view/View.java': STUBS['android/view/View.java'].replace(
         'public int getWidth(){return 0;} public int getHeight(){return 0;}',
-        'public int l,t,w,h; public View parent; public int getLeft(){return l;} public int getTop(){return t;} '
+        'public int l,t,w,h,direction; public static final int LAYOUT_DIRECTION_RTL=1; public int getLayoutDirection(){return direction;} public View parent; public int getLeft(){return l;} public int getTop(){return t;} '
         'public int getWidth(){return w;} public int getHeight(){return h;} '
         'public static final int GONE=8; public boolean attached; public int window=VISIBLE, asked; public ViewTreeObserver observer=new ViewTreeObserver(); '
         'public boolean isAttachedToWindow(){return attached;} public int getWindowVisibility(){return window;} '
@@ -177,4 +206,4 @@ ANDROID = {
 }
 
 if __name__ == '__main__':
-    run('RumbleStatsProbe', ['rumble/RumbleStats.java'], PROBE, ['live', 'vod', 'empty', 'format', 'corner', 'hidden', 'switched'], ANDROID)
+    run('RumbleStatsProbe', ['rumble/RumbleStats.java', 'rumble/RumbleControls.java'], PROBE, ['live', 'vod', 'empty', 'format', 'corner', 'room', 'hidden', 'switched'], ANDROID)

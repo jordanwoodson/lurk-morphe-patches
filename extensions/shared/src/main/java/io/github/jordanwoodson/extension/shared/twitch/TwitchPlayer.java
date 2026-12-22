@@ -10,7 +10,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Handler;
-import android.os.Looper;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -37,6 +36,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.ScreenBrightness;
@@ -50,7 +50,7 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class TwitchPlayer {
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Handler MAIN = Guarded.handler("player");
 
     private TwitchPlayer() {
     }
@@ -72,12 +72,12 @@ public final class TwitchPlayer {
      */
     public static void onPlay(Object player) {
         if (player != null) Logger.d("sleep timer: play on " + player.getClass().getName());
-        SleepTimer.onPlay(player);
+        Guarded.run("sleep timer: play", () -> SleepTimer.onPlay(player));
     }
 
     /** Injection point: the start of IVS CorePlayerImpl.pause() and release(), and of the ExoPlayer player's pause() and stop(). */
     public static void onStop(Object player) {
-        SleepTimer.onStop(player);
+        Guarded.run("sleep timer: stop", () -> SleepTimer.onStop(player));
     }
 
     /** Injection point: Twitch adding a player to its pause-everything registry. */
@@ -162,16 +162,21 @@ public final class TwitchPlayer {
         if (gear == null || !Settings.isEnabled("refresh_stream")) return;
         gear.setOnLongClickListener(view -> {
             if (!Settings.isEnabled("refresh_stream")) return false;
-            int[] location = new int[2];
-            view.getLocationOnScreen(location);
-            Object presenter = presenterAt(view, location[0] + view.getWidth() / 2f,
-                    location[1] + view.getHeight() / 2f, true);
-            if (presenter == null) {
-                Logger.d("refresh: no player for this gear");
+            try {
+                int[] location = new int[2];
+                view.getLocationOnScreen(location);
+                Object presenter = presenterAt(view, location[0] + view.getWidth() / 2f,
+                        location[1] + view.getHeight() / 2f, true);
+                if (presenter == null) {
+                    Logger.d("refresh: no player for this gear");
+                    return false;
+                }
+                refresh(presenter, view);
+                return true;
+            } catch (Throwable t) {
+                Guarded.failed("refresh: gear", t);
                 return false;
             }
-            refresh(presenter, view);
-            return true;
         });
     }
 
@@ -571,12 +576,12 @@ public final class TwitchPlayer {
 
             @Override
             public void onViewDetachedFromWindow(View view) {
-                resetBrightness(view);
+                Guarded.run("swipe: brightness", () -> resetBrightness(view));
             }
         });
         container.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             if (view.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) {
-                resetBrightness(view);
+                Guarded.run("swipe: brightness", () -> resetBrightness(view));
             }
         });
     }

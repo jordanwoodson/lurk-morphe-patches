@@ -22,7 +22,7 @@ private val OKHTTP_API = mapOf(
     "Lokhttp3/Request;" to listOf("url()Lokhttp3/HttpUrl;", "method()Ljava/lang/String;"),
     "Lokhttp3/HttpUrl;" to listOf("host()Ljava/lang/String;", "encodedPath()Ljava/lang/String;",
         "queryParameter(Ljava/lang/String;)Ljava/lang/String;"),
-    "Lokhttp3/Response;" to listOf("isSuccessful()Z", "peekBody(J)Lokhttp3/ResponseBody;", "body()Lokhttp3/ResponseBody;",
+    "Lokhttp3/Response;" to listOf("isSuccessful()Z", "code()I", "peekBody(J)Lokhttp3/ResponseBody;", "body()Lokhttp3/ResponseBody;",
         "newBuilder()Lokhttp3/Response\$Builder;"),
     "Lokhttp3/Response\$Builder;" to listOf("body(Lokhttp3/ResponseBody;)Lokhttp3/Response\$Builder;",
         "build()Lokhttp3/Response;"),

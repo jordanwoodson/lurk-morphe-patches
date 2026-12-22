@@ -739,6 +739,14 @@ public final class TwitchEmotes {
         }
     }
 
+    /** Whether [code] is an emote of a provider that is on, in any channel opened since the start. */
+    static boolean knows(String code) {
+        for (Resolved resolved : RESOLVED.values()) {
+            if (resolved.byCode.containsKey(code)) return true;
+        }
+        return false;
+    }
+
     private static Resolved cached(String channel, int mask) {
         int generation = GENERATION.get();
         Resolved resolved = RESOLVED.get(channel);

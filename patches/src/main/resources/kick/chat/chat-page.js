@@ -491,7 +491,8 @@
                                 while (true) {
                                     const part = await reader.read(); if (part.done) break;
                                     length += part.value.length;
-                                    if (length > 2097152) { await reader.cancel(); throw new Error('body too large'); }
+                                    // 7TV answers with about 2.5 KB per emote, and a channel's set can hold a thousand and more.
+                                    if (length > 8388608) { await reader.cancel(); throw new Error('body too large'); }
                                     chunks.push(part.value);
                                 }
                                 const data = new Uint8Array(length); let offset = 0;

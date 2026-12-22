@@ -232,12 +232,13 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
                     0x1d -> set(ordered(reg(1), reg(2)) { x, y -> x >= y })
                     0x1e, 0x1f -> set(arithmetic(reg(1), reg(2)) { x, y -> x + y })
                     0x21, 0x22 -> set(arithmetic(reg(1), reg(2)) { x, y -> x * y })
+                    0x25 -> set(arithmetic(reg(1), reg(2)) { x, y -> x % y })
                     0x26, 0x27 -> set(arithmetic(reg(1), reg(2)) { x, y -> x - y })
                     0x2e -> set(number(reg(1)) + 1)
                     0x2f -> set(number(reg(1)) - 1)
                     0x34 -> { var e = env; repeat(o[1]) { e = e?.parent }; set(e ?: error("no parent environment ${o[1]} in ${where()}")) }
                     0x37, 0x39 -> environment(0).slots[o[1]] = reg(2)
-                    0x3b -> environment(1).let { e -> set(if (e.slots.containsKey(o[2])) e.slots[o[2]] else e.label?.let { Opaque("$it[${o[2]}]") } ?: Undefined) }
+                    0x3b, 0x3c -> environment(1).let { e -> set(if (e.slots.containsKey(o[2])) e.slots[o[2]] else e.label?.let { Opaque("$it[${o[2]}]") } ?: Undefined) }
                     0x3d -> set(global)
                     0x40, 0x41 -> set(Env(env))
                     0x44, 0x45, 0x46, 0x48, 0x49 -> set(property(reg(1), string(3)))

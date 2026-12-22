@@ -31,6 +31,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.LurkHttp;
@@ -212,7 +213,7 @@ final class TwitchSevenTvBadges {
             selfBadge = null;
         }
         Logger.d("badges: 7TV: looking up your own badge");
-        Thread thread = new Thread(() -> lookupSelf(user), "lurk-7tv-self");
+        Thread thread = new Thread(Guarded.task("badges: 7TV", () -> lookupSelf(user)), "lurk-7tv-self");
         thread.setDaemon(true);
         thread.start();
     }

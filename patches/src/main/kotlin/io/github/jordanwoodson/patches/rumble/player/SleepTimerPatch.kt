@@ -8,6 +8,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -68,7 +69,8 @@ val sleepTimerPatch = bytecodePatch(
             )
         }
 
-        addListenerPause(listener)
+        val pause = addListenerPause(listener)
+        followCast(listener, pause)
 
         // The same choices as Twitch's Sleep timer.
         rumbleSettings.add(
@@ -91,9 +93,9 @@ val sleepTimerPatch = bytecodePatch(
  * Lets the extension pause Rumble's player through the listener SleepTimer was handed: a public static
  * lurkPause(listener) on the listener class reads its service, the service's player, and calls the pause that
  * Rumble's media session uses (its player's override of Media3's Player.pause()). The listener's service field
- * is package-private, so the extension can't read it itself.
+ * is package-private, so the extension can't read it itself. Returns the name of Media3's pause().
  */
-private fun BytecodePatchContext.addListenerPause(listener: ClassDef) {
+private fun BytecodePatchContext.addListenerPause(listener: ClassDef): String {
     // Media3's Player interface and its pause(): BasePlayer's final ()V method that is setPlayWhenReady(false).
     val player = media3Player()
     val pauses = mutableSetOf<String>()
@@ -254,4 +256,113 @@ private fun BytecodePatchContext.addListenerPause(listener: ClassDef) {
             return p0
         """,
     )
+    return pause
 }
+
+/**
+ * Casting: Rumble's player hears whether the TV plays from the listeners it puts on the cast players (Google Cast,
+ * Roku and Fire TV), through one method that takes a boolean; it also gets false when casting ends. The timer
+ * follows that method, and pauses the TV through the cast manager's Media3 player.
+ */
+private fun BytecodePatchContext.followCast(listener: ClassDef, pause: String) {
+    val player = media3Player()
+    val rumblePlayer = QualitySwitchFingerprint.single("player quality switch").classDef.type
+    val listenerInterface = listener.interfaces.single()
+    val playingChanged = listener.methods.single {
+        it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
+    }.name
+
+    // The cast players' listeners: outside Rumble's player and its service, telling Rumble's player.
+    val hears = mutableSetOf<String>()
+    classDefForEach { classDef ->
+        if (listenerInterface !in classDef.interfaces) return@classDefForEach
+        if (classDef.type.startsWith(rumblePlayer.removeSuffix(";")) || classDef.type.startsWith(PLAYER_SERVICE.removeSuffix(";"))) {
+            return@classDefForEach
+        }
+        classDef.methods.filter {
+            it.name == playingChanged && it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
+        }.forEach { method ->
+            method.implementation?.instructions?.forEach { instruction ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
+                if (call.definingClass == rumblePlayer && call.returnType == "V" &&
+                    call.parameterTypes.map(CharSequence::toString) == listOf("Z")
+                ) {
+                    hears += call.name
+                }
+            }
+        }
+    }
+    val castPlaying = hears.singleOrNull()
+        ?: throw PatchException("Rumble: expected the cast listeners to call one method of the player, found $hears")
+    mutableClassDefBy(rumblePlayer).methods.single {
+        it.name == castPlaying && it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
+    }.apply {
+        val playing = argumentRegister(0, "Z")
+        addInstruction(0, "invoke-static/range { v$playing .. v$playing }, $RUMBLE_PLAYBACK->onCastPlaying(Z)V")
+    }
+
+    // The cast manager: a Kotlin object with a method that gives the Media3 player of the device in use, and one
+    // that says whether there is a device, which asks the Google Cast player among others.
+    val managers = mutableListOf<Triple<String, String, String>>()
+    classDefForEach { classDef ->
+        val instance = classDef.fields.singleOrNull { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == classDef.type }
+            ?: return@classDefForEach
+        val current = classDef.methods.singleOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == player
+        } ?: return@classDefForEach
+        val castPlayers = current.calls().map { it.returnType }.toSet()
+        val connected = classDef.methods.filter { method ->
+            method.parameterTypes.isEmpty() && method.returnType == "Z" &&
+                method.calls().any { it.definingClass in castPlayers && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+        }.singleOrNull() ?: return@classDefForEach
+        managers += Triple("${classDef.type}->${instance.name}:${classDef.type}", current.name, connected.name)
+    }
+    val (instance, current, connected) = managers.singleOrNull()
+        ?: throw PatchException("Rumble: expected one cast manager, found $managers")
+    val manager = instance.substringBefore("->")
+    val playWhenReady = playWhenReadyGetter(player)
+    Locators.record("rumble.sleep_timer.cast_playing", "$rumblePlayer->$castPlaying(Z)V")
+    Locators.record("rumble.sleep_timer.cast_player", "$manager->$current()$player")
+    Locators.record("rumble.sleep_timer.cast_connected", "$manager->$connected()Z")
+
+    bridge(
+        RUMBLE_PLAYBACK,
+        "castSetToPlay",
+        """
+            sget-object v0, $instance
+            invoke-virtual { v0 }, $manager->$connected()Z
+            move-result v1
+            if-eqz v1, :none
+            invoke-virtual { v0 }, $manager->$current()$player
+            move-result-object v0
+            if-eqz v0, :none
+            invoke-interface { v0 }, $player->$playWhenReady()Z
+            move-result v0
+            return v0
+            :none
+            const/4 v0, 0x0
+            return v0
+        """,
+        2,
+    )
+    bridge(
+        RUMBLE_PLAYBACK,
+        "pauseCast",
+        """
+            sget-object v0, $instance
+            invoke-virtual { v0 }, $manager->$current()$player
+            move-result-object v0
+            if-eqz v0, :none
+            invoke-interface { v0 }, $player->$pause()V
+            const/4 v0, 0x1
+            return v0
+            :none
+            const/4 v0, 0x0
+            return v0
+        """,
+        1,
+    )
+}
+
+private fun Method.calls(): List<MethodReference> =
+    implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()

@@ -2,7 +2,6 @@ package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
@@ -12,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -209,32 +209,14 @@ public final class TwitchEmoteFavorites {
         if (id == null || id.isEmpty() || code == null || code.isEmpty() || !(asset instanceof Enum) || !(kind instanceof Enum)) {
             return false;
         }
-        boolean added;
-        synchronized (TwitchEmoteFavorites.class) {
-            List<Favorite> favorites = new ArrayList<>(favorites());
-            int at = indexOf(favorites, id);
-            added = at < 0;
-            if (added) {
-                if (favorites.size() >= MAX) {
-                    tell(context, Strings.format("Favorites are full (%d): long-press one to remove it", MAX));
-                    return true;
-                }
-                favorites.add(new Favorite(clean(id), clean(code), ((Enum) asset).name(), ((Enum) kind).name()));
-            } else {
-                favorites.remove(at);
-            }
-            save(favorites);
-        }
-        tell(context, added ? Strings.format("Added %s to Favorites", code)
-                : Strings.format("Removed %s from Favorites", code));
-        reload();
+        change(context, id, code, ((Enum) asset).name(), ((Enum) kind).name());
         return true;
     }
 
     /**
      * Emote and badge info's sheet (issue 112): whether it offers the favorites for the chat image at {@code url}.
      * Only for a third-party emote a loaded list holds, whose ID is then the one the picker's copy has. Twitch's
-     * own emotes open Twitch's emote card for a signed-in viewer, and nobody else has a picker.
+     * own emotes open Twitch's emote card for a signed-in viewer, which has a row of its own ({@link TwitchEmoteCard}).
      */
     static boolean offered(String url) {
         return Settings.isEnabled(KEY) && TwitchEmotes.idOf(url) != null;
@@ -243,7 +225,7 @@ public final class TwitchEmoteFavorites {
     /** Whether the third-party emote at {@code url} is a favorite. */
     static boolean isFavorite(String url) {
         String id = TwitchEmotes.idOf(url);
-        return id != null && indexOf(favorites(), id) >= 0;
+        return id != null && contains(id);
     }
 
     /**
@@ -254,6 +236,16 @@ public final class TwitchEmoteFavorites {
     static boolean toggleUrl(Context context, String code, String url) {
         String id = Settings.isEnabled(KEY) ? TwitchEmotes.idOf(url) : null;
         if (id == null || code == null || code.isEmpty()) return false;
+        return change(context, id, code, id.charAt(5) == 'a' ? "ANIMATED" : "STATIC", "OTHER");
+    }
+
+    /** Whether the emote with this ID is a favorite. */
+    static boolean contains(String id) {
+        return indexOf(favorites(), id) >= 0;
+    }
+
+    /** Adds the emote, or removes it if it is a favorite. False when the list is full and stayed as it was. */
+    static boolean change(Context context, String id, String code, String asset, String type) {
         boolean added;
         synchronized (TwitchEmoteFavorites.class) {
             List<Favorite> favorites = new ArrayList<>(favorites());
@@ -264,7 +256,7 @@ public final class TwitchEmoteFavorites {
                     tell(context, Strings.format("Favorites are full (%d): long-press one to remove it", MAX));
                     return false;
                 }
-                favorites.add(new Favorite(clean(id), clean(code), id.charAt(5) == 'a' ? "ANIMATED" : "STATIC", "OTHER"));
+                favorites.add(new Favorite(clean(id), clean(code), asset, type));
             } else {
                 favorites.remove(at);
             }
@@ -367,9 +359,8 @@ public final class TwitchEmoteFavorites {
         Object channel = openChannel;
         Object surface = openSurface;
         if (presenter == null || channel == null || surface == null) return;
-        Looper main = Looper.getMainLooper();
-        if (main == null) return;
-        new Handler(main).post(() -> {
+        if (Looper.getMainLooper() == null) return;
+        Guarded.handler("emote favorites").post(() -> {
             try {
                 reloadPicker(presenter, channel, surface);
             } catch (RuntimeException e) {

@@ -70,6 +70,7 @@ DEFAULTS = {
     "sleep_timer": "0",
     "startup_tab": "-1",
     "hide_create_tab": "false",
+    "my_feed_list": "false",
     "home_hide_categories": "false",
     "home_hide_creators": "false",
     "home_hide_playlists": "false",
