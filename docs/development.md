@@ -102,5 +102,9 @@ Write `feat` and `fix` subjects for the people who will read them there. Preview
 ## Dependencies
 
 `bin/morphe-versions` compares the pinned Morphe tools with published versions. Gradle dependencies are in `gradle/libs.versions.toml`.
+The `morphe-patcher` pin sets the oldest Morphe Manager that can use the bundle: a Manager with an older patcher asks for an update instead.
+Patcher 2.9.0 needs Manager 2.11.0. Before raising the pin, check which patcher the stable Manager has (`gradle/libs.versions.toml` in [morphe-manager](https://github.com/MorpheApp/morphe-manager)), leave people time to update, and change the Manager version in the README.
+Raise `morphe-patcher`, `smali` and `morphe-patches-library` together, with the patcher and smali versions of the library’s own catalog. Another smali version fails the build with “Classpath type already present”.
+After an update, patch each app with every patch before and after it and compare the APKs.
 The Hermes compiler versions are pinned in `mise.toml` and both build workflows. Their checksums are in `bin/lib/compile-hermes.py`.
 Kick’s compile-only OkHttp dependency follows the version shipped by Kick.

@@ -13,7 +13,7 @@ Lurk adds privacy, chat and playback controls to Twitch, Kick and Rumble on Andr
 
 ## Install
 
-1. Install [Morphe Manager](https://morphe.software) and tap **Add to Morphe** above.
+1. Install [Morphe Manager](https://morphe.software) 2.11.0 or later and tap **Add to Morphe** above.
 2. Download the bundle for your app from APKMirror.
 
    | App | Tested variant |
