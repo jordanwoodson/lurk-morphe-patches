@@ -17,6 +17,9 @@ as the patch swaps them for calls into Kick's player view. A touch held still on
 timeout reloads once, in either orientation, and the app gets one cancel; moving past the touch slop, lifting
 early, a second finger, the switch off or no stream to reload leave the touch to Kick; a video seeks back to where
 it was, a live stream doesn't; swipes still work with both switches on.
+
+Kick's mini player is the same view under a parent that is scaled down: a touch beside what is drawn, or on it, is
+Kick's, and it doesn't keep a brightness set by a swipe. A parent that is scaled up (pinch to zoom) changes nothing.
 """
 import re
 import sys
@@ -85,7 +88,8 @@ DOUBLES = {
         public boolean superDispatchTouchEvent(MotionEvent e){if(e.action==MotionEvent.ACTION_CANCEL)cancels++;return true;} }''',
     'android/view/View.java': '''package android.view; public class View implements ViewParent {
         public static final int VISIBLE=0,GONE=8,IMPORTANT_FOR_ACCESSIBILITY_NO=2;
-        public int left,top,width,height,visibility; public ViewGroup parent; public int haptics;
+        public int left,top,width,height,visibility; public ViewGroup parent; public int haptics; public float scaleX=1,scaleY=1;
+        public float getScaleX(){return scaleX;} public float getScaleY(){return scaleY;}
         public View at(int l,int t,int w,int h){left=l;top=t;width=w;height=h;return this;}
         public int getWidth(){return width;} public int getHeight(){return height;}
         public int getVisibility(){return visibility;} public void setVisibility(int i){visibility=i;}
@@ -165,6 +169,7 @@ public class KickTouchProbe {
   public static void main(String[] a){
     gestures();
     refresh();
+    miniPlayer();
     if(failures>0){System.out.println("FAIL: "+failures+" check(s)");System.exit(1);}
     System.out.println("PASS: Kick player touch");
   }
@@ -253,6 +258,33 @@ public class KickTouchProbe {
     check(!KickTouch.dispatch(null,new MotionEvent(0,0,0),PlayerView.class)&&!KickTouch.dispatch(activity,null,PlayerView.class)
         &&!KickTouch.dispatch(activity,new MotionEvent(0,900,400),null),"missing arguments take nothing");
   }
+  /** Kick's mini player: a parent scales the player to 65% and moves it, without a new size for the view itself. */
+  static void shrink(int left,int top,float scale){
+    player.at(left,top,player.width,player.height); player.parent.scaleX=player.parent.scaleY=scale;
+  }
+  static void hold(float x,float y){
+    send(MotionEvent.ACTION_DOWN,x,y); android.os.Handler.advance(500); send(MotionEvent.ACTION_UP,x,y);
+  }
+  static void miniPlayer(){
+    Settings.values.clear(); Settings.values.put("refresh_stream","true"); bridge.Bridge.reset(); window();
+    // Portrait, a 1000x562 player drawn at 650x365 in the top left corner.
+    activity.resources.configuration.orientation=Configuration.ORIENTATION_PORTRAIT;
+    activity.window.decor.at(0,0,1000,2000); player.at(0,0,1000,562); shrink(16,900,0.65f);
+    hold(800,1100);
+    check(bridge.Bridge.reloads==0&&activity.window.cancels==0,"a hold beside the mini player is Kick's");
+    hold(300,1080);
+    check(bridge.Bridge.reloads==0&&activity.window.cancels==0,"and so is a hold on it");
+    shrink(0,0,1); hold(800,300);
+    check(bridge.Bridge.reloads==1,"back at full size a hold refreshes");
+    shrink(-250,0,1.5f); hold(800,300);
+    check(bridge.Bridge.reloads==2,"and so does one on a video zoomed in with two fingers");
+
+    Settings.values.put("player_gestures","true"); window(); bridge.Bridge.reset();
+    check(drag(100,500,0,-360)==5&&activity.window.attributes.screenBrightness>0,"a brightness swipe before shrinking the player");
+    player.at(0,0,1600,720); shrink(540,300,0.65f);
+    check(drag(650,600,0,-200)==0&&activity.window.attributes.screenBrightness<0,"on the mini player: no swipe, and the brightness goes back");
+  }
+
   static String indicator(){
     for(View v:activity.window.decor.children)if(v instanceof android.widget.TextView)return ((android.widget.TextView)v).text;
     return null;

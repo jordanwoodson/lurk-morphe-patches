@@ -41,7 +41,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * gets a cancel.
  *
  * Refresh stream: a long press on the video (any orientation, the same area) loads the stream again; Kick gets a
- * cancel, so the press doesn't end as a tap on its controls.
+ * cancel, so the press doesn't end as a tap on its controls. Kick's mini player, which is the same view scaled down
+ * by a parent, keeps its own touches.
  */
 @SuppressWarnings("unused")
 public final class KickTouch {
@@ -53,6 +54,9 @@ public final class KickTouch {
     private static final int SWIPE = 2;
     /** A long press reloaded the stream; the rest of the touch is Lurk's. */
     private static final int PRESSED = 3;
+
+    /** Under this scale the player is Kick's mini player (0.49 to 0.65 of its size), not a video being watched. */
+    private static final float SHRUNK = 0.95f;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static int state = IDLE;
@@ -145,7 +149,8 @@ public final class KickTouch {
         float y = event.getRawY();
         View[] found = new View[1];
         Rect rect = playerAt(decor, type, (int) x, (int) y, found);
-        if (rect == null) return false;
+        // The mini player's touches are Kick's: it is moved, resized and opened with the same finger.
+        if (rect == null || shrunk(found[0])) return false;
         // Leave the top edge (system bars, the minimize and settings buttons) and the seek bar at the bottom alone.
         if (y < rect.top + rect.height() * 0.15f || y > rect.bottom - rect.height() * 0.2f) return false;
         float relative = (x - rect.left) / rect.width();
@@ -384,7 +389,7 @@ public final class KickTouch {
     /** Whether a shown player view (an instance of {@code type}) at least {@code width} wide is under {@code view}. */
     private static boolean widePlayer(View view, Class<?> type, int width) {
         if (view.getVisibility() != View.VISIBLE) return false;
-        if (type.isInstance(view)) return view.getWidth() >= width && view.getHeight() > 0 && view.isShown();
+        if (type.isInstance(view)) return view.getWidth() * scale(view, false) >= width && view.getHeight() > 0 && view.isShown() && !shrunk(view);
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -394,13 +399,30 @@ public final class KickTouch {
         return false;
     }
 
+    /**
+     * How large the view is drawn, against its own width or height: its scale times that of every parent.
+     * getLocationOnScreen counts those in, the view's width and height don't.
+     */
+    private static float scale(View view, boolean vertical) {
+        float scale = 1;
+        for (Object at = view; at instanceof View; at = ((View) at).getParent()) {
+            scale *= Math.abs(vertical ? ((View) at).getScaleY() : ((View) at).getScaleX());
+        }
+        return scale;
+    }
+
+    private static boolean shrunk(View view) {
+        return scale(view, false) < SHRUNK || scale(view, true) < SHRUNK;
+    }
+
     private static void search(View view, Class<?> type, int x, int y, View[] best, Rect[] bounds) {
         if (view.getVisibility() != View.VISIBLE) return;
         if (type.isInstance(view)) {
             if (view.getWidth() <= 0 || view.getHeight() <= 0 || !view.isShown()) return;
             int[] location = new int[2];
             view.getLocationOnScreen(location);
-            Rect rect = new Rect(location[0], location[1], location[0] + view.getWidth(), location[1] + view.getHeight());
+            Rect rect = new Rect(location[0], location[1], location[0] + Math.round(view.getWidth() * scale(view, false)),
+                    location[1] + Math.round(view.getHeight() * scale(view, true)));
             if (rect.contains(x, y) && (bounds[0] == null
                     || (long) rect.width() * rect.height() > (long) bounds[0].width() * bounds[0].height())) {
                 best[0] = view;
