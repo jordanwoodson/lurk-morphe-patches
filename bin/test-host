@@ -34,8 +34,14 @@ checks=(
     tests/shared/test_settings.py
     tests/shared/test_strings.py
     tests/shared/test_register_flow.py
+    tests/rumble/test_gestures.py
+    tests/rumble/test_hold_speed.py
+    tests/rumble/test_force_landscape.py
+    tests/rumble/test_paused_info.py
+    tests/rumble/test_remote.py
     tests/rumble/test_state_transitions.py
     tests/rumble/test_video_stats.py
+    tests/rumble/verify_settings.py
     tests/kick/verify_player.py
     tests/kick/verify_privacy.py
     tests/kick/verify_sources.py

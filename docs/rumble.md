@@ -16,10 +16,33 @@ Rumble still checks your subscription for Premium-only videos, streams and downl
 **Remote control** lets you pause with OK, Enter or Space, skip with the arrow keys and leave with Back.
 While one of Rumble's menus is open over the video (the player's menu, a video's More), those keys work the
 menu's focused switch or slider as in the unpatched app, and the media keys still control the video.
-**Video info while paused** steps aside while such a menu is open.
+On a display that stays in landscape, such as a TV box, Back closes the video to the mini player: Rumble only
+asks for portrait there, which never comes. The first Back waits a second and a half to see whether the display turns.
+A keyboard's Escape is Back too, and a text field that the video covers (search, after opening a result) doesn't
+keep the keys of a remote that calls itself a keyboard.
+**Video info while paused** shows after a pause with the remote's keys or a mouse pointer, and after any pause on a
+device without a touchscreen. It steps aside while such a menu or Rumble's own controls are up. Rumble's controls
+stay up while a video is paused, so after a pause with a mouse the bar comes when a click hides them.
+
+**Default playback speed** and **Remember playback speed** apply to the video page. Feed previews and Shorts, where no
+speed can be picked, play at 1x.
+
+**Hold for 2x speed** uses the player setting behind the hold in Rumble's own Shorts player. It isn't stored as your
+picked speed. It covers recordings on the video page, not live streams (also when you have gone back in one) or ads.
+
+**Force landscape** presses the player's full screen button when a video is tapped or the mini player opens, so Back and
+turning the phone leave full screen as usual. After that the page keeps the orientation you gave it, also when autoplay
+goes on to the next video.
+
+**Black video bars** changes the color only where Rumble lays out a video. The same dark blue is part of its palette, so
+buttons and badges keep it.
 
 **Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
 sent at, so the player reports an offset for it too, which is not a latency.
+
+**Hide streams** takes a channel's name as Rumble shows it, not the one in its address, which the lists don't contain.
+A channel's own page, playlists and purchases show everything. When every video of a loaded page is hidden, Rumble takes
+that for the end of the list; a search that finds only hidden videos has no results.
 
 **Hide related videos** empties the list and leaves out the card Rumble shows for an empty one ("Our algorithms
 probably still looking for related videos"), in the list under the video and in the side panel that wide screens

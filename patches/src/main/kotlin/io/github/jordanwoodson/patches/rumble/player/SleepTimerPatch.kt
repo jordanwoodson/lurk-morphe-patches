@@ -18,7 +18,11 @@ import io.github.jordanwoodson.patches.rumble.playback.QualitySwitchFingerprint
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
+import io.github.jordanwoodson.patches.rumble.shared.EXO_PLAYER
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_PLAYBACK
+import io.github.jordanwoodson.patches.rumble.shared.media3Player
+import io.github.jordanwoodson.patches.rumble.shared.playWhenReadyGetter
+import io.github.jordanwoodson.patches.rumble.shared.playerServiceListener
 import io.github.jordanwoodson.patches.rumble.shared.single
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstruction
@@ -29,7 +33,6 @@ import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.thisRegister
 
-private const val EXO_PLAYER = "Landroidx/media3/exoplayer/ExoPlayer;"
 private const val PAUSE = "lurkPause"
 private const val PLAY_WHEN_READY = "lurkPlayWhenReady"
 
@@ -42,27 +45,9 @@ val sleepTimerPatch = bytecodePatch(
     dependsOn(settingsPatch)
 
     execute {
-        // The player service's Player.Listener: onPlaybackStateChanged(int) checks IDLE (1) and ENDED (4),
-        // and onIsPlayingChanged(boolean) is the other method taking one boolean. "Not playing" is also what a
-        // stream that buffers reports, so the extension asks the player's playWhenReady (addListenerPause) to
-        // tell a stall from a pause: a stall must not restart the timer.
-        val listeners = mutableListOf<ClassDef>()
-        classDefForEach { classDef ->
-            if (!classDef.type.startsWith(PLAYER_SERVICE.removeSuffix(";") + "$")) return@classDefForEach
-            val checksStates = classDef.methods.any { method ->
-                val literals = method.implementation?.instructions?.mapNotNull {
-                    (it as? NarrowLiteralInstruction)?.narrowLiteral
-                }.orEmpty()
-                method.parameterTypes.map(CharSequence::toString) == listOf("I") && method.returnType == "V" &&
-                    1 in literals && 4 in literals
-            }
-            val playing = classDef.methods.count {
-                it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
-            }
-            if (checksStates && playing == 1) listeners += classDef
-        }
-        val listener = listeners.singleOrNull()
-            ?: throw PatchException("Rumble: expected one player service listener, found ${listeners.size}")
+        // "Not playing" is also what a stream that buffers reports, so the extension asks the player's
+        // playWhenReady (addListenerPause) to tell a stall from a pause: a stall must not restart the timer.
+        val listener = playerServiceListener()
         mutableClassDefBy(listener).methods.single {
             it.parameterTypes.map(CharSequence::toString) == listOf("Z") && it.returnType == "V"
         }.apply {
@@ -71,6 +56,15 @@ val sleepTimerPatch = bytecodePatch(
                 0,
                 "invoke-static/range { v${thisRegister()} .. v${argumentRegister(0, "Z")} }, " +
                     "$RUMBLE_PLAYBACK->onPlayingChanged(Ljava/lang/Object;Z)V",
+            )
+        }
+        mutableClassDefBy(listener).methods.single {
+            it.parameterTypes.map(CharSequence::toString) == listOf("I") && it.returnType == "V"
+        }.apply {
+            addInstruction(
+                0,
+                "invoke-static/range { v${thisRegister()} .. v${argumentRegister(0, "I")} }, " +
+                    "$RUMBLE_PLAYBACK->onPlaybackState(Ljava/lang/Object;I)V",
             )
         }
 
@@ -100,10 +94,8 @@ val sleepTimerPatch = bytecodePatch(
  * is package-private, so the extension can't read it itself.
  */
 private fun BytecodePatchContext.addListenerPause(listener: ClassDef) {
-    // Media3's Player interface (which ExoPlayer extends) and its pause(): BasePlayer's final ()V method that
-    // is setPlayWhenReady(false).
-    val player = classDefBy(EXO_PLAYER).interfaces.singleOrNull()
-        ?: throw PatchException("Rumble: ExoPlayer doesn't extend exactly one interface")
+    // Media3's Player interface and its pause(): BasePlayer's final ()V method that is setPlayWhenReady(false).
+    val player = media3Player()
     val pauses = mutableSetOf<String>()
     classDefForEach { classDef ->
         if (player !in classDef.interfaces) return@classDefForEach
@@ -192,25 +184,7 @@ private fun BytecodePatchContext.addListenerPause(listener: ClassDef) {
         """,
     )
 
-    // Media3's Player.getPlayWhenReady(): the one ()Z call in BasePlayer.isPlaying(), which is
-    // getPlaybackState() == STATE_READY (3) && getPlayWhenReady() && getPlaybackSuppressionReason() == NONE.
-    val playWhenReadies = mutableSetOf<String>()
-    classDefForEach { classDef ->
-        if (player !in classDef.interfaces) return@classDefForEach
-        classDef.methods.forEach { method ->
-            if (method.parameterTypes.isNotEmpty() || method.returnType != "Z") return@forEach
-            val code = method.implementation?.instructions?.toList() ?: return@forEach
-            val calls = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            if (calls.size == 3 && calls.all { it.definingClass == player && it.parameterTypes.isEmpty() } &&
-                calls.map { it.returnType }.sorted() == listOf("I", "I", "Z") &&
-                code.any { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 3 }
-            ) {
-                playWhenReadies += calls.single { it.returnType == "Z" }.name
-            }
-        }
-    }
-    val playWhenReady = playWhenReadies.singleOrNull()
-        ?: throw PatchException("Rumble: expected one Media3 getPlayWhenReady(), found $playWhenReadies")
+    val playWhenReady = playWhenReadyGetter(player)
 
     // The ExoPlayer the service puts this listener on: in the service method that makes the listener, the one
     // call of a no-argument method of Rumble's player that returns an ExoPlayer. (Rumble's player has a second

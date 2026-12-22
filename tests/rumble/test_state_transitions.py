@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run production Rumble identity/keyword, Guest chat, saved-speed and sleep-timer helpers without an APK or SDK.
 
-sleep: the sleep timer with a stream that buffers. Media3 reports "not playing" for a stall as for a pause; the
+speed, default-speed: on the video page only, not in feed previews and Shorts.
+sleep: the sleep timer with a stream that buffers and a video that ends. Media3 reports "not playing" for a stall as for a pause; the
 timer must tell them apart by the player's play-when-ready (a bridge the patch fills in, filled in here too).
 """
 from pathlib import Path
@@ -34,12 +35,18 @@ public class RumbleStateProbe {
   public static class Dto {List<User> users;Dto(User... u){users=List.of(u);}}
   public static class Message {long userId=7,id=1;String text="hi";}
   enum Speed {NORMAL,FAST,SLOW,SPEED_1_5}
+  enum Scope {VideoDetails,Other}
   /** The player service's listener, with the player's play-when-ready as the patched bridge reads it. */
   public static class Listener {public boolean playWhenReady;public int pauses;}
   static Listener listener=new Listener();
   static void play(){listener.playWhenReady=true;RumblePlayback.onPlayingChanged(listener,true);android.os.Handler.advance(0);}
   static void pause(){listener.playWhenReady=false;RumblePlayback.onPlayingChanged(listener,false);}
   static void stall(long millis){RumblePlayback.onPlayingChanged(listener,false);android.os.Handler.advance(millis);RumblePlayback.onPlayingChanged(listener,true);android.os.Handler.advance(0);}
+  /** The end as Media3 reports it: the state (4), then "not playing", with the player still set to play. */
+  static void end(){RumblePlayback.onPlaybackState(listener,4);RumblePlayback.onPlayingChanged(listener,false);}
+  /** Another video in the same player, or the same one again: buffering (2), ready (3), playing. */
+  static void begin(){listener.playWhenReady=true;RumblePlayback.onPlaybackState(listener,2);RumblePlayback.onPlaybackState(listener,3);
+    RumblePlayback.onPlayingChanged(listener,true);android.os.Handler.advance(0);}
   /** The timer's pause as Rumble carries it out: play-when-ready cleared, and "not playing" reported if it was playing. */
   static void install(boolean[] playing)throws Exception{
     RumblePlayback.onPlayingChanged(null,false);
@@ -99,32 +106,35 @@ public class RumbleStateProbe {
         check(RumbleChat.sendBlocked(),"switch on let a message out");
         RumbleChat.streamCookie(null,"Cookie","u_s=session");break;
       case "speed":
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==null,"speed enabled by default");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==null,"speed enabled by default");
         Settings.values.put("remember_speed","true");
         RumblePlayback.onSpeedPicked(Speed.FAST);
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==Speed.FAST,"enabled speed not remembered");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==Speed.FAST,"enabled speed not remembered");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.Other)==null,"a feed preview or Short plays at the remembered speed");
         Settings.values.put("remember_speed","false");
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==null,"off still overrides speed");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==null,"off still overrides speed");
         RumblePlayback.onSpeedPicked(Speed.SLOW);
         Settings.values.put("remember_speed","true");
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==Speed.FAST,"off/on lost previously saved speed");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==Speed.FAST,"off/on lost previously saved speed");
         RumblePlayback.onSpeedPicked(Speed.SLOW);
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==Speed.SLOW,"new enabled pick did not replace speed");break;
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==Speed.SLOW,"new enabled pick did not replace speed");break;
       case "default-speed":
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==null,"default speed unregistered still applies");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==null,"default speed unregistered still applies");
         Settings.values.put("default_speed","150");
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==Speed.SPEED_1_5,"default speed not applied");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==Speed.SPEED_1_5,"default speed not applied");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.Other)==null&&RumblePlayback.rememberedSpeed(Speed.NORMAL,null)==null,
+          "a feed preview or Short plays at the default speed");
         RumblePlayback.onSpeedPicked(Speed.FAST);
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==null,"default speed overrode a pick");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==null,"default speed overrode a pick");
         RumblePlayback.onSpeedReset();
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==Speed.SPEED_1_5,"default speed not back after a reset");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==Speed.SPEED_1_5,"default speed not back after a reset");
         Settings.values.put("remember_speed","true");
         RumblePlayback.onSpeedPicked(Speed.SLOW);
         RumblePlayback.onSpeedReset();
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==Speed.SLOW,"remembered pick lost to the default");
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==Speed.SLOW,"remembered pick lost to the default");
         Settings.values.put("default_speed","0");
         Settings.values.put("remember_speed","false");
-        check(RumblePlayback.rememberedSpeed(Speed.NORMAL)==null,"1x default changed the speed");break;
+        check(RumblePlayback.rememberedSpeed(Speed.NORMAL,Scope.VideoDetails)==null,"1x default changed the speed");break;
       case "sleep":{
         // The sleep timer and a stream that buffers: Media3 reports "not playing" for a stall too.
         Settings.values.put("sleep_timer","30");long minute=60_000;boolean[] playing={true};
@@ -150,6 +160,24 @@ public class RumbleStateProbe {
         for(int i=0;i<5;i++){android.os.Handler.advance(5*minute);stall(2_000);}
         android.os.Handler.advance(5*minute);
         check(listener.pauses==5,"five stalls in 30 minutes kept it playing: "+listener.pauses);
+        // A video ends (still set to play). The next one autoplay starts goes on with the same 30 minutes.
+        pause();playing[0]=true;play();android.os.Handler.advance(20*minute);
+        end();android.os.Handler.advance(10_000);begin();
+        android.os.Handler.advance(10*minute-10_000);
+        check(listener.pauses==6,"the next video started the 30 minutes over: "+listener.pauses);
+        // It was the last one: nothing plays any more, so nothing is paused and no message says so.
+        playing[0]=true;play();android.os.Handler.advance(20*minute);
+        end();android.os.Handler.advance(60*minute);
+        check(listener.pauses==6,"paused a video that had ended");
+        check(io.github.jordanwoodson.extension.shared.SleepTimer.started().isEmpty(),"an ended video still counts as playing");
+        // Played again after that: a new 30 minutes.
+        begin();android.os.Handler.advance(29*minute);check(listener.pauses==6,"the replay kept the old timer");
+        android.os.Handler.advance(minute);check(listener.pauses==7,"no timer for the replay: "+listener.pauses);
+        // Ended, played again at once and ended once more: the first end's minute doesn't count for the second.
+        playing[0]=true;play();end();android.os.Handler.advance(30_000);begin();end();android.os.Handler.advance(40_000);
+        check(!io.github.jordanwoodson.extension.shared.SleepTimer.started().isEmpty(),"the second end was cut short by the first");
+        android.os.Handler.advance(minute);
+        check(io.github.jordanwoodson.extension.shared.SleepTimer.started().isEmpty(),"the second end never counted");
         break;}
       default:throw new AssertionError(args[0]);
     }
