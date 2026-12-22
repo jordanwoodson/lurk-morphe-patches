@@ -527,6 +527,8 @@
     "Bottom, icons only": "Abajo, solo íconos",
     "Top": "Arriba",
     "Top, icons only": "Arriba, solo íconos",
+    "No automatic feed refresh": "Sin actualización automática de las listas",
+    "Twitch reloads Home when you return after 15 minutes, and Browse after 5. This keeps them as you left them until you pull down to refresh. Following still updates.": "Twitch vuelve a cargar Inicio si regresas después de 15 minutos, y Explorar después de 5. Así se quedan como las dejaste hasta que deslices hacia abajo para actualizar. Siguiendo se sigue actualizando.",
     "Viewers and followers in full, such as 24,213 instead of 24.2K.": "Espectadores y seguidores completos, por ejemplo 24213 en lugar de 24 mil.",
     "The screen Twitch opens on. Following needs an account.": "La pantalla en la que se abre Twitch. Siguiendo requiere una cuenta.",
     "Activity": "Actividad",

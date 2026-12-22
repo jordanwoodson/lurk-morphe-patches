@@ -369,3 +369,7 @@ TwitchChannelButtons.visible
 # if stream_filter
 # Hide streams: every finished response of Twitch's HTTP client.
 TwitchLists.filter
+
+# if no_feed_refresh
+# No automatic feed refresh: instead of the timer of native Home, Browse's two lists and a category's videos.
+TwitchFeedRefresh.due

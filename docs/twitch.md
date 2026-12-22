@@ -105,6 +105,15 @@ Channels, a category page and the native Home on the inner display. React Native
 refuses searches from an emulator, so for those `tests/twitch/test_lists.py` checks answers in the shape the app
 asks for, and `bin/test-twitch-lists` runs the hook with the app's own HTTP classes.
 
+**No automatic feed refresh** keeps Home and Browse as they are when you come back to the app. Twitch empties and loads
+Home again after 15 minutes away, Browse and a category's page after 5, and a category's Clips every time, so the list
+jumps to a new top. The native lists each ask a timer (`TwitchFeedRefresh` answers for it), the Clips page starts
+listening to its list again when it comes back (it now keeps listening), and React Native Home has one hook for it,
+which the switch leaves out. Pulling down still loads a list, and Following and the notifications keep updating. A
+channel's list of videos shares its code with a category's and stays too. Browse is made anew when you switch to it
+from another tab, so it loads then as before. Checked signed out: Browse, a category's three lists and the native Home
+on the inner display. React Native Home needs an account, so its hook is run by `tests/twitch/FeedRefreshProbe.kt`.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.

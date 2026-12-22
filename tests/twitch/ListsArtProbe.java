@@ -21,7 +21,7 @@ import java.util.zip.ZipFile;
 /**
  * Hide streams on ART with Twitch's own HTTP client classes: a response made of them goes through the hook, and the one
  * that comes back is read with the client's own methods. Covers the patch's access to those renamed classes, on which
- * every answer to Twitch's server depends while the switch is on.
+ * every answer to Twitch's server depends while the switch is on. Then No automatic feed refresh with Twitch's own list timer.
  * Usage: ProbeRunner ListsArtProbe &lt;patched.apk&gt;; bin/test-twitch-lists runs it.
  */
 public final class ListsArtProbe {
@@ -158,14 +158,33 @@ public final class ListsArtProbe {
         check(queries.size() == 12, "Twitch's native list queries changed, only found " + queries);
     }
 
+    /** A list that was filled an hour ago is due for Twitch, and with the switch on only one that was never filled is. */
+    private static void refresh() throws Exception {
+        Field loaded = ProbeLocators.fieldOf("twitch.refresh.loaded");
+        Object timer = loaded.getDeclaringClass().getConstructor(long.class).newInstance(300_000L);
+        Method due = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchFeedRefresh").getMethod("due", Object.class);
+        for (boolean on : new boolean[]{false, true}) {
+            stored.put("no_feed_refresh", on);
+            loaded.set(timer, null);
+            check((boolean) due.invoke(null, timer), "a list that was never filled doesn't load, switch " + on);
+            loaded.set(timer, System.currentTimeMillis());
+            check(!(boolean) due.invoke(null, timer), "a new list loads again, switch " + on);
+            loaded.set(timer, System.currentTimeMillis() - 3_600_000L);
+            check((boolean) due.invoke(null, timer) != on, "an old list " + (on ? "loads again" : "stays") + ", switch " + on);
+        }
+        System.out.println("PASS: No automatic feed refresh keeps a filled list however old it is, and only with the switch on");
+    }
+
     public static void main(String[] args) throws Exception {
         ProbeLocators.load(args[0]);
+        settings();
+        if (ProbeLocators.has("twitch.refresh.loaded")) refresh();
+        else System.out.println("SKIP: No automatic feed refresh (not in this APK)");
         if (!ProbeLocators.has("twitch.lists.body")) {
             System.out.println("SKIP: Hide streams (not in this APK)");
             return;
         }
         names(args[0]);
-        settings();
         Method filter = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchLists").getMethod("filter", Object.class);
         String gql = "https://gql.twitch.tv/gql";
         String json = "application/json; charset=utf-8";
