@@ -1,8 +1,13 @@
 package io.github.jordanwoodson.extension.shared.rumble;
 
 import android.app.Activity;
+import android.content.ComponentCallbacks;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
@@ -10,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 
+import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
@@ -29,7 +35,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  *   <li>OK, Enter, Space and A play and pause; the media play, pause and play/pause keys do what they say.</li>
  *   <li>Left and right, rewind and fast forward skip 10 s (or the Skip interval), where the video can seek.</li>
  *   <li>Back leaves the player as Rumble's Back does (out of full screen, or the page into the mini player),
- *       taken before the views, where Compose could spend it on moving a D-pad focus.</li>
+ *       taken before the views, where Compose could spend it on moving a D-pad focus. On a display that stays in
+ *       landscape it closes the page to the mini player (see {@link #onFullScreenBack}).</li>
  *   <li>Up, down and every other key go to Rumble as before. The page keeps no D-pad focus of its own: Compose
  *       moves it through the screen behind the page (a search's results, say), so OK, left and right are the
  *       player's there too.</li>
@@ -284,7 +291,116 @@ public final class RumbleRemote {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Back on a display that can't turn
+
+    /** How long the display has to turn after Rumble asked for portrait. A phone takes a few tenths of a second. */
+    private static final long TURN_MILLIS = 1500;
+    /** The main thread's handler, made when Back first leaves full screen. */
+    private static Handler main;
+    /** A Back is waiting to see whether the display turns. Main thread. */
+    private static boolean turning;
+    /** The window's size (in dp) in which a request for portrait changed nothing, or null. Main thread. */
+    private static String fixedLandscape;
+
+    /** Forgets that the display stays in landscape once it is in portrait after all. */
+    private static final ComponentCallbacks TURNED = new ComponentCallbacks() {
+        @Override
+        public void onConfigurationChanged(Configuration configuration) {
+            if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT) fixedLandscape = null;
+        }
+
+        @Override
+        public void onLowMemory() {
+        }
+    };
+
+    /**
+     * Injection point: Back on the video page in full screen, before Rumble leaves full screen. On a phone-class
+     * device Rumble only asks for portrait there and leaves full screen when the display has turned. A TV box's
+     * display never turns, so every Back did nothing (issue #145). When the display is still in landscape a moment
+     * after the request, Lurk closes the page to the mini player, and from then on Back does so at once in a window
+     * of this size. True when the page was closed here; false lets Rumble go on.
+     */
+    public static boolean onFullScreenBack(Object page) {
+        try {
+            if (page == null || !on()) return false;
+            String size = landscapeSize();
+            if (size == null) return false;
+            if (size.equals(fixedLandscape)) {
+                Logger.d("remote: back, the display stays in landscape");
+                collapse(page);
+                return true;
+            }
+            if (!turning) {
+                turning = true;
+                WeakReference<Object> waiting = new WeakReference<>(page);
+                if (main == null) main = new Handler(Looper.getMainLooper());
+                main.postDelayed(() -> askedForPortrait(waiting.get(), size), TURN_MILLIS);
+            }
+        } catch (Throwable t) {
+            Logger.d("remote: back " + t);
+        }
+        return false;
+    }
+
+    /** A moment after Rumble asked for portrait: closes the page if nothing changed. */
+    private static void askedForPortrait(Object page, String size) {
+        turning = false;
+        try {
+            // A tablet, or a phone that turned, has left full screen by now.
+            if (page == null || !on() || !size.equals(landscapeSize()) || !fullScreen(page) || collapsed(page)) return;
+            Logger.d("remote: back, the display didn't turn to portrait");
+            if (fixedLandscape == null) {
+                Context context = Settings.appContext();
+                context.unregisterComponentCallbacks(TURNED);
+                context.registerComponentCallbacks(TURNED);
+            }
+            fixedLandscape = size;
+            collapse(page);
+        } catch (Throwable t) {
+            Logger.d("remote: back " + t);
+        }
+    }
+
+    /**
+     * Injection point: whether the display is in landscape, where the page picks the player's screen type. The page
+     * that Lurk closed on a display that stays in landscape shows the mini player, not a full screen.
+     */
+    public static boolean landscape(Object page, boolean landscape) {
+        try {
+            return landscape && !(fixedLandscape != null && page != null && on() && collapsed(page)
+                    && fixedLandscape.equals(landscapeSize()));
+        } catch (Throwable t) {
+            Logger.d("remote: landscape " + t);
+            return landscape;
+        }
+    }
+
+    /** The app's size in dp while it is in landscape, as Rumble reads it, or null. */
+    private static String landscapeSize() {
+        Context context = Settings.appContext();
+        if (context == null) return null;
+        Configuration configuration = context.getResources().getConfiguration();
+        if (configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return null;
+        return configuration.screenWidthDp + "x" + configuration.screenHeightDp;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Replaced at patch time with calls to the player's and Media3's renamed methods.
+
+    /** Whether the video page is in full screen. */
+    private static boolean fullScreen(Object page) {
+        return false;
+    }
+
+    /** Whether the video page is closed to the mini player. */
+    private static boolean collapsed(Object page) {
+        return false;
+    }
+
+    /** Closes the video page to the mini player, as Rumble's Back does outside full screen. */
+    private static void collapse(Object page) {
+    }
 
     /** The Media3 player a PlayerView shows, or null for any other view. */
     private static Object viewPlayer(View view) {

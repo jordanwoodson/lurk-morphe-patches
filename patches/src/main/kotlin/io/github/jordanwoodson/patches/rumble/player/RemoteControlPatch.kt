@@ -239,6 +239,8 @@ val remoteControlPatch = bytecodePatch(
             },
         )
 
+        leaveFixedLandscape()
+
         Locators.record("rumble.remote_keys.tv_key_handler", handler)
         Locators.record("rumble.remote_keys.play", play)
         Locators.record("rumble.remote_keys.pause", pause)

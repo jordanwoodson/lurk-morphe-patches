@@ -47,6 +47,8 @@ player_gestures  RumbleGestures.dispatch
 remote_keys  RumbleRemote.dispatch
 remote_keys  RumbleRemote.onPlayerType
 remote_keys  RumbleRemote.onSheet
+remote_keys  RumbleRemote.onFullScreenBack
+remote_keys  RumbleRemote.landscape
 keep_screen_on_paused  RumblePlayer.keepScreenOn
 refresh_stream  RumblePlayer.onVideoLoaded
 refresh_stream  RumblePlayer.refreshable

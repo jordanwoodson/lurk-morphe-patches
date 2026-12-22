@@ -16,6 +16,8 @@ Rumble still checks your subscription for Premium-only videos, streams and downl
 **Remote control** lets you pause with OK, Enter or Space, skip with the arrow keys and leave with Back.
 While one of Rumble's menus is open over the video (the player's menu, a video's More), those keys work the
 menu's focused switch or slider as in the unpatched app, and the media keys still control the video.
+On a display that stays in landscape, such as a TV box, Back closes the video to the mini player: Rumble only
+asks for portrait there, which never comes. The first Back waits a second and a half to see whether the display turns.
 **Video info while paused** steps aside while such a menu is open.
 
 **Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
