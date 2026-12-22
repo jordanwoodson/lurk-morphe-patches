@@ -28,7 +28,6 @@ import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 
 private const val KEY = "remote_paused_info"
 private const val PAUSED_INFO = "Lio/github/jordanwoodson/extension/shared/rumble/RumblePausedInfo;"
-private const val CONTROL_VIEWS = "com.rumble.videoplayer.presentation.internal.controlViews"
 
 /**
  * Video info while paused (issue #113): gives RumblePausedInfo's stubs their bodies and registers the switch under
@@ -169,8 +168,16 @@ val pausedInfoPatch = bytecodePatch(
             val playing = argumentRegister(0, "Z")
             addInstruction(0, "invoke-static/range { v$playing .. v$playing }, $PAUSED_INFO->onPlayingChanged(Z)V")
         }
-        listOf("EmbeddedControlsView", "FullScreenLandscapeControlsView", "FullScreenPortraitControlsView").forEach { name ->
-            val controls = composableFingerprint("$CONTROL_VIEWS.$name").single(name).method
+        // Whole labels, so that tests/rumble/verify_compose.py finds them here.
+        mapOf(
+            "EmbeddedControlsView" to
+                composableFingerprint("com.rumble.videoplayer.presentation.internal.controlViews.EmbeddedControlsView"),
+            "FullScreenLandscapeControlsView" to
+                composableFingerprint("com.rumble.videoplayer.presentation.internal.controlViews.FullScreenLandscapeControlsView"),
+            "FullScreenPortraitControlsView" to
+                composableFingerprint("com.rumble.videoplayer.presentation.internal.controlViews.FullScreenPortraitControlsView"),
+        ).forEach { (name, fingerprint) ->
+            val controls = fingerprint.single(name).method
             if (controls.parameters().take(3) != listOf("Z", "Z", player.type)) {
                 fail("$name no longer starts with whether it is visible, a flag and the player")
             }
