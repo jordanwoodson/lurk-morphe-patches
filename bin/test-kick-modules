@@ -13,5 +13,5 @@ from kotlin_probe import compile_kotlin  # noqa: E402
 
 work = Path(os.environ.get('MORPHE_WORK', Path.home() / 'build/lurk-morphe-patches')) / 'tests/kick-modules'
 classpath = compile_kotlin(work, [root / 'tests/kick/ModuleProbe.kt'])
-subprocess.run(['java', '-cp', classpath, 'io.github.jordanwoodson.patches.kick.shared.ModuleProbeKt', *sys.argv[1:]],
-               check=True)
+raise SystemExit(subprocess.run(['java', '-cp', classpath, 'io.github.jordanwoodson.patches.kick.shared.ModuleProbeKt',
+                                 *sys.argv[1:]]).returncode)
