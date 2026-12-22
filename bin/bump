@@ -116,7 +116,7 @@ else
     stage hooks skipped "the patches stage didn't pass"
 fi
 
-# Morphe Patcher 2.0 compares fingerprint strings exactly; Morphe Desktop here still matches a part.
+# Morphe compares fingerprint strings exactly, so one that is no longer whole fails its patch above: this names it.
 if python3 -I "$ROOT/tests/verify_fingerprint_strings.py" --version "$version" "$slug" >"$out/fingerprints.log" 2>&1; then
     stage fingerprints ok "every fingerprint string is a whole dex string of $version"
 else
