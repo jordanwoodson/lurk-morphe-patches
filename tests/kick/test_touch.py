@@ -18,6 +18,10 @@ timeout reloads once, in either orientation, and the app gets one cancel; moving
 early, a second finger, the switch off or no stream to reload leave the touch to Kick; a video seeks back to where
 it was, a live stream doesn't; swipes still work with both switches on.
 
+Hold for 2x speed: the same long press while a recording plays sets 2x, with one cancel for Kick and a label for as
+long as the finger is down; lifting it, a cancel or a new touch puts the speed back. It goes before Refresh stream,
+which keeps the long press on live streams and paused videos; either works without the other.
+
 Kick's mini player is the same view under a parent that is scaled down: a touch beside what is drawn, or on it, is
 Kick's, and it doesn't keep a brightness set by a swipe. A parent that is scaled up (pinch to zoom) changes nothing.
 """
@@ -27,7 +31,9 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'shared'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from host_java import run  # noqa: E402
+import test_speed  # noqa: E402
 
 KICK_TOUCH = (Path(__file__).resolve().parents[2] /
               'extensions/shared/src/main/java/io/github/jordanwoodson/extension/shared/kick/KickTouch.java').read_text()
@@ -36,6 +42,16 @@ BRIDGES = {
     'duration': 'return bridge.Bridge.duration;',
     'position': 'return bridge.Bridge.position;',
     'seek': 'bridge.Bridge.seek(view, seconds);',
+}
+
+# KickSpeed's bridges, over one recording or live stream.
+SPEED_BRIDGES = {
+    'videoPlayer': 'return view;',
+    'id': 'return null;',
+    'live': 'return bridge.Bridge.live;',
+    'playing': 'return bridge.Bridge.playing;',
+    'speed': 'return bridge.Bridge.speed;',
+    'setSpeed': 'bridge.Bridge.speed = speed;',
 }
 
 
@@ -52,10 +68,10 @@ def bridged():
 DOUBLES = {
     'bridge/Bridge.java': '''package bridge; public class Bridge {
         public static boolean stream=true; public static int reloads; public static Object duration; public static int position;
-        public static double seeked=-1;
+        public static double seeked=-1; public static boolean live,playing; public static float speed;
         public static boolean reload(Object view){if(stream)reloads++;return stream;}
         public static void seek(Object view,double s){seeked=s;}
-        public static void reset(){stream=true;reloads=0;duration=null;position=0;seeked=-1;} }''',
+        public static void reset(){stream=true;reloads=0;duration=null;position=0;seeked=-1;live=false;playing=true;speed=1;} }''',
     'android/view/ViewConfiguration.java': '''package android.view; public class ViewConfiguration {
         public static ViewConfiguration get(android.content.Context c){return new ViewConfiguration();}
         public static int getLongPressTimeout(){return 400;}
@@ -88,7 +104,8 @@ DOUBLES = {
         public boolean superDispatchTouchEvent(MotionEvent e){if(e.action==MotionEvent.ACTION_CANCEL)cancels++;return true;} }''',
     'android/view/View.java': '''package android.view; public class View implements ViewParent {
         public static final int VISIBLE=0,GONE=8,IMPORTANT_FOR_ACCESSIBILITY_NO=2;
-        public int left,top,width,height,visibility; public ViewGroup parent; public int haptics; public float scaleX=1,scaleY=1;
+        public int left,top,width,height,visibility; public ViewGroup parent; public int haptics; public float scaleX=1,scaleY=1,translationY;
+        public void setTranslationY(float y){translationY=y;}
         public float getScaleX(){return scaleX;} public float getScaleY(){return scaleY;}
         public View at(int l,int t,int w,int h){left=l;top=t;width=w;height=h;return this;}
         public int getWidth(){return width;} public int getHeight(){return height;}
@@ -170,6 +187,7 @@ public class KickTouchProbe {
     gestures();
     refresh();
     miniPlayer();
+    holdSpeed();
     if(failures>0){System.out.println("FAIL: "+failures+" check(s)");System.exit(1);}
     System.out.println("PASS: Kick player touch");
   }
@@ -285,6 +303,46 @@ public class KickTouchProbe {
     check(drag(650,600,0,-200)==0&&activity.window.attributes.screenBrightness<0,"on the mini player: no swipe, and the brightness goes back");
   }
 
+  static void holdSpeed(){
+    Settings.values.clear(); Settings.values.put("hold_speed","true"); Settings.values.put("refresh_stream","true");
+    bridge.Bridge.reset(); window(); activity.resources.configuration.orientation=Configuration.ORIENTATION_PORTRAIT;
+    check(!send(MotionEvent.ACTION_DOWN,500,400),"hold: the touch down still reaches Kick");
+    android.os.Handler.advance(500);
+    check(bridge.Bridge.speed==2&&bridge.Bridge.reloads==0,"held on a playing video: 2x, no refresh");
+    check(activity.window.cancels==1&&player.haptics==1&&"2x speed".equals(indicator()),"one cancel for Kick, a haptic tick and a label");
+    android.os.Handler.advance(5000);
+    check(bridge.Bridge.speed==2&&indicator()!=null,"it lasts as long as the finger is down");
+    check(send(MotionEvent.ACTION_MOVE,600,500)&&bridge.Bridge.speed==2,"also when the finger moves");
+    MotionEvent second=new MotionEvent(MotionEvent.ACTION_POINTER_DOWN,500,400);
+    check(KickTouch.dispatch(activity,second,PlayerView.class)&&bridge.Bridge.speed==2,"or a second one comes");
+    check(send(MotionEvent.ACTION_UP,600,500),"the finger's end is Lurk's"); android.os.Handler.advance(0);
+    check(bridge.Bridge.speed==1&&indicator()==null,"lifting it: the earlier speed, no label");
+    bridge.Bridge.speed=1.25f;
+    send(MotionEvent.ACTION_DOWN,500,400); android.os.Handler.advance(500);
+    check(bridge.Bridge.speed==2,"from 1.25x too"); send(MotionEvent.ACTION_CANCEL,500,400); android.os.Handler.advance(0);
+    check(bridge.Bridge.speed==1.25f,"a cancel ends it as well: "+bridge.Bridge.speed);
+    send(MotionEvent.ACTION_DOWN,500,400); android.os.Handler.advance(500);
+    send(MotionEvent.ACTION_DOWN,1300,400); android.os.Handler.advance(0);
+    check(bridge.Bridge.speed==1.25f&&indicator()==null,"and so does a new touch after an end that never came");
+    send(MotionEvent.ACTION_UP,1300,400);
+
+    bridge.Bridge.reset(); bridge.Bridge.live=true; hold(500,400);
+    check(bridge.Bridge.speed==1&&bridge.Bridge.reloads==1,"a live stream refreshes instead");
+    bridge.Bridge.reset(); bridge.Bridge.playing=false; hold(500,400);
+    check(bridge.Bridge.speed==1&&bridge.Bridge.reloads==1,"and so does a paused video");
+    window(); bridge.Bridge.reset(); bridge.Bridge.speed=2; hold(500,400);
+    check(bridge.Bridge.speed==2&&bridge.Bridge.reloads==0&&activity.window.cancels==0,"a video at 2x already: the touch stays Kick's");
+
+    Settings.values.put("refresh_stream","false"); window(); bridge.Bridge.reset();
+    send(MotionEvent.ACTION_DOWN,500,400); android.os.Handler.advance(500);
+    check(bridge.Bridge.speed==2,"without Refresh stream the hold works too");
+    send(MotionEvent.ACTION_UP,500,400); android.os.Handler.advance(0);
+    window(); bridge.Bridge.reset(); bridge.Bridge.live=true; hold(500,400);
+    check(bridge.Bridge.speed==1&&bridge.Bridge.reloads==0&&activity.window.cancels==0,"and a live stream's touch is Kick's");
+    Settings.values.put("hold_speed","false"); window(); bridge.Bridge.reset(); hold(500,400);
+    check(bridge.Bridge.speed==1&&activity.window.cancels==0,"off: nothing");
+  }
+
   static String indicator(){
     for(View v:activity.window.decor.children)if(v instanceof android.widget.TextView)return ((android.widget.TextView)v).text;
     return null;
@@ -299,6 +357,8 @@ public class KickTouchProbe {
     android.os.Handler.advance(2);
     check(bridge.Bridge.reloads==1&&activity.window.cancels==1&&player.haptics==1,"held still past it: one reload, one cancel for Kick, a haptic tick");
     check("Refreshing stream".equals(indicator()),"and a label says so: "+indicator());
+    // The player is the window's height here: a fifth from its top is 144 of 720, against the window's middle.
+    check(activity.window.decor.children.get(1).translationY==144-360,"on the video's upper part: "+activity.window.decor.children.get(1).translationY);
     check(send(MotionEvent.ACTION_MOVE,520,420)&&send(MotionEvent.ACTION_UP,520,420),"the rest of that touch is Lurk's");
     check(bridge.Bridge.seeked<0,"a stream without a duration (live) isn't seeked");
     android.os.Handler.advance(1300);
@@ -352,7 +412,9 @@ public class KickTouchProbe {
 
 def main():
     run('KickTouchProbe', ['ScreenBrightness.java'], PROBE, extra=DOUBLES | {
-        'io/github/jordanwoodson/extension/shared/kick/KickTouch.java': bridged()})
+        'io/github/jordanwoodson/extension/shared/kick/KickTouch.java': bridged(),
+        test_speed.PATH: test_speed.bridged(SPEED_BRIDGES),
+        'android/content/SharedPreferences.java': test_speed.DOUBLES['android/content/SharedPreferences.java']})
 
 
 if __name__ == '__main__':

@@ -43,6 +43,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * Refresh stream: a long press on the video (any orientation, the same area) loads the stream again; Kick gets a
  * cancel, so the press doesn't end as a tap on its controls. Kick's mini player, which is the same view scaled down
  * by a parent, keeps its own touches.
+ *
+ * Hold for 2x speed: the same long press while a recording plays; the video is fast until the finger lifts (KickSpeed).
  */
 @SuppressWarnings("unused")
 public final class KickTouch {
@@ -54,6 +56,8 @@ public final class KickTouch {
     private static final int SWIPE = 2;
     /** A long press reloaded the stream; the rest of the touch is Lurk's. */
     private static final int PRESSED = 3;
+    /** A long press plays the video at 2x until the finger lifts; the touch is Lurk's. */
+    private static final int HOLDING = 4;
 
     /** Under this scale the player is Kick's mini player (0.49 to 0.65 of its size), not a video being watched. */
     private static final float SHRUNK = 0.95f;
@@ -90,6 +94,8 @@ public final class KickTouch {
         try {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    // A hold whose end never came (the window lost the touch).
+                    if (state == HOLDING) release();
                     state = IDLE;
                     MAIN.removeCallbacks(LONG_PRESS);
                     resetBrightness(activity, playerView);
@@ -102,11 +108,12 @@ public final class KickTouch {
                         if (index >= 0) apply(activity, (downY - event.getY(index)) / height);
                         return true;
                     }
-                    return state == PRESSED;
+                    return state == PRESSED || state == HOLDING;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     MAIN.removeCallbacks(LONG_PRESS);
-                    boolean claimed = state == SWIPE || state == PRESSED;
+                    boolean claimed = state == SWIPE || state == PRESSED || state == HOLDING;
+                    if (state == HOLDING) release();
                     if (state == SWIPE) {
                         MAIN.removeCallbacks(HIDE);
                         MAIN.postDelayed(HIDE, 700);
@@ -116,6 +123,8 @@ public final class KickTouch {
                 default:
                     // A second finger: leave pinch to zoom and the rest to Kick.
                     MAIN.removeCallbacks(LONG_PRESS);
+                    // Kick had its cancel for the finger that holds: what more comes of that touch stays Lurk's.
+                    if (state == HOLDING) return true;
                     if (state == SWIPE || state == PRESSED) {
                         if (state == SWIPE) hideIndicator();
                         state = IDLE;
@@ -125,6 +134,7 @@ public final class KickTouch {
                     return false;
             }
         } catch (Throwable t) {
+            if (state == HOLDING) release();
             state = IDLE;
             MAIN.removeCallbacks(LONG_PRESS);
             Logger.d("player touch: " + t);
@@ -140,7 +150,7 @@ public final class KickTouch {
     private static boolean begin(Activity activity, MotionEvent event, Class<?> type) {
         boolean gestures = on(GESTURES);
         boolean refresh = on(REFRESH);
-        if (!gestures && !refresh) return false;
+        if (!gestures && !refresh && !on(KickSpeed.HOLD)) return false;
         if (event.getPointerCount() != 1 || activity.isInPictureInPictureMode()) return false;
         AccessibilityManager accessibility = (AccessibilityManager) activity.getSystemService(Context.ACCESSIBILITY_SERVICE);
         if (accessibility != null && accessibility.isTouchExplorationEnabled()) return false;
@@ -157,8 +167,8 @@ public final class KickTouch {
         // Swipes: landscape, a player at least half the window wide, its left or right side.
         swipe = gestures && rect.width() >= decor.getWidth() / 2 && (relative <= 0.35f || relative >= 0.65f)
                 && activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        // Refresh stream: a long press anywhere on the video, in either orientation.
-        press = refresh;
+        // Refresh stream and Hold for 2x speed: a long press anywhere on the video, in either orientation.
+        press = refresh || KickSpeed.takes(found[0]);
         if (!swipe && !press) return false;
         pointer = event.getPointerId(0);
         downX = event.getX();
@@ -208,15 +218,16 @@ public final class KickTouch {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Refresh stream: a long press on the video loads its stream again
+    // A long press on the video: Hold for 2x speed while a recording plays, else Refresh stream loads it again
 
     /** The touch stayed down on the video, within the touch slop, for the long-press timeout. */
     private static void longPress() {
         try {
             pressed();
         } catch (Throwable t) {
+            if (state == HOLDING) release();
             state = IDLE;
-            Logger.d("refresh stream: " + t);
+            Logger.d("long press: " + t);
         }
     }
 
@@ -224,22 +235,32 @@ public final class KickTouch {
         if (state != CANDIDATE || !press) return;
         View view = pressedView.get();
         Activity activity = pressedActivity.get();
-        if (view == null || activity == null || !on(REFRESH)) {
+        boolean hold = view != null && KickSpeed.takes(view);
+        if (view == null || activity == null || !(hold ? KickSpeed.hold(view) : on(REFRESH) && refresh(view))) {
             state = IDLE;
             return;
         }
-        if (!refresh(view)) {
-            state = IDLE;
-            return;
-        }
-        state = PRESSED;
+        state = hold ? HOLDING : PRESSED;
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         // Kick saw the touch go down; it gets a cancel, so the long press doesn't end as its tap.
         MotionEvent cancel = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, rawX, rawY, 0);
         activity.getWindow().superDispatchTouchEvent(cancel);
         cancel.recycle();
-        showIndicator(activity, Strings.t("Refreshing stream"));
-        MAIN.postDelayed(HIDE, 1200);
+        // In portrait the middle of the window is under the video: the label goes on the video's upper part.
+        Rect video = bounds(view);
+        showIndicator(activity, hold ? Strings.t("2x speed") : Strings.t("Refreshing stream"), video.top + video.height() / 5);
+        // A hold's stays until the finger lifts.
+        if (!hold) MAIN.postDelayed(HIDE, 1200);
+    }
+
+    /** The end of a hold: the speed the video had, and no label. */
+    private static void release() {
+        try {
+            KickSpeed.release();
+        } catch (RuntimeException e) {
+            Logger.d("hold speed: " + e);
+        }
+        hideIndicator();
     }
 
     /**
@@ -318,7 +339,7 @@ public final class KickTouch {
             }
             text = Strings.format("Volume %d%%", Math.round(value * 100f / Math.max(1, max)));
         }
-        showIndicator(activity, text);
+        showIndicator(activity, text, 0);
     }
 
     /**
@@ -340,7 +361,8 @@ public final class KickTouch {
         window.setAttributes(attributes);
     }
 
-    private static void showIndicator(Activity activity, String text) {
+    /** Shows the label in the middle of the window, or with its middle at {@code y} on the screen unless that is 0. */
+    private static void showIndicator(Activity activity, String text, int y) {
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         TextView view = indicator.get();
         if (view == null || view.getParent() != decor) {
@@ -360,6 +382,9 @@ public final class KickTouch {
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             indicator = new WeakReference<>(view);
         }
+        int[] window = new int[2];
+        if (y != 0) decor.getLocationOnScreen(window);
+        view.setTranslationY(y == 0 ? 0 : y - window[1] - decor.getHeight() / 2f);
         view.setText(text);
         view.setVisibility(View.VISIBLE);
         MAIN.removeCallbacks(HIDE);
@@ -415,14 +440,19 @@ public final class KickTouch {
         return scale(view, false) < SHRUNK || scale(view, true) < SHRUNK;
     }
 
+    /** Where the view is drawn on the screen. */
+    private static Rect bounds(View view) {
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        return new Rect(location[0], location[1], location[0] + Math.round(view.getWidth() * scale(view, false)),
+                location[1] + Math.round(view.getHeight() * scale(view, true)));
+    }
+
     private static void search(View view, Class<?> type, int x, int y, View[] best, Rect[] bounds) {
         if (view.getVisibility() != View.VISIBLE) return;
         if (type.isInstance(view)) {
             if (view.getWidth() <= 0 || view.getHeight() <= 0 || !view.isShown()) return;
-            int[] location = new int[2];
-            view.getLocationOnScreen(location);
-            Rect rect = new Rect(location[0], location[1], location[0] + Math.round(view.getWidth() * scale(view, false)),
-                    location[1] + Math.round(view.getHeight() * scale(view, true)));
+            Rect rect = bounds(view);
             if (rect.contains(x, y) && (bounds[0] == null
                     || (long) rect.width() * rect.height() > (long) bounds[0].width() * bounds[0].height())) {
                 best[0] = view;

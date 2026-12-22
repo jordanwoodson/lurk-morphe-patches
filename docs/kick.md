@@ -38,6 +38,9 @@ kept as picked, until Auto is chosen again or another stream starts.
 play, and Kick's speed menu shows it. A speed picked in the menu stands until the app closes its player. Live
 streams play at 1x, also while rewound: any faster and they run into the live edge.
 
+**Hold for 2x speed** and **Refresh stream** are the same long press on the video. While a video or clip plays the hold
+speeds it up; on a live stream, or while a video is paused, it refreshes.
+
 ## Navigation
 
 **Fix Back on Home** lets Android leave Kick when you press Back on Home. If you open Search from Home,
