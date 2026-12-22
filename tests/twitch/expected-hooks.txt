@@ -348,6 +348,11 @@ TwitchDoubleTap.ask
 TwitchDoubleTap.gestures
 TwitchDoubleTap.total
 
+# if default_speed remember_speed
+# Default and Remember playback speed: the speed in the theatre's player configuration, and the video player following it.
+TwitchSpeed.onSpeed
+TwitchSpeed.startSpeed
+
 # if hide_home_tabs
 # Hide Home's tab row: native Home showing its tabs. React Native Home's row is an edit of the bundle.
 TwitchHome.showTabs

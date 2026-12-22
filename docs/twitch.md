@@ -42,6 +42,13 @@ accounts in an experiment that also adds swipes and a new layout; the patch open
 signed out on a past broadcast in the native player, upright and in landscape. Not checked in the React Native
 theatre, which needs an account.
 
+**Default playback speed** and **Remember playback speed** set the speed past broadcasts start at: a fixed one, or the
+one you last picked in the player's options. They change the speed the theatre's player settings start with, so the
+options show it too, and it holds when the player goes to audio only (Twitch goes back to 1x there). A hold for 2x is
+not a pick. Live streams and clips stay at 1x. Checked signed out in the native player by timing the video at 1x,
+1.25x, 1.5x and 1.75x, also after a restart. The React Native theatre has its own speed for rewound live streams, which
+they leave alone.
+
 **Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
 on channels you already follow) and the notification bell out of the stream info under the player and out of
 chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell
