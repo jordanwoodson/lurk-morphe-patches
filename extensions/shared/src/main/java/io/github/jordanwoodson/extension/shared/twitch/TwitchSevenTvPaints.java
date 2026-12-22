@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 
+import io.github.jordanwoodson.extension.shared.Guarded;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.LurkHttp;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -230,7 +231,7 @@ public final class TwitchSevenTvPaints {
             selfUser = user;
             selfDueAt = now + SELF_MS;
         }
-        Thread thread = new Thread(() -> lookupSelf(user), "lurk-7tv-paint");
+        Thread thread = new Thread(Guarded.task("7TV name paint", () -> lookupSelf(user)), "lurk-7tv-paint");
         thread.setDaemon(true);
         thread.start();
     }
