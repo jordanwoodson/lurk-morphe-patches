@@ -46,6 +46,11 @@ and doesn't resume by itself. After an ignored loss Android reports no further o
 call, so Lurk looks for a call once a second until then. It was checked on the emulator with another program taking the
 focus, for a moment and for good, and with a simulated incoming call.
 
+**Force landscape** presses Kick's own rotate button when a player screen opens, so the button and the sensor go on
+working, and releases that lock when the screen closes. Chat-only mode stays upright. Kick doesn't manage the
+orientation on tablets, so nothing changes there. `tests/kick/verify_orientation.py` runs the edited functions with
+Kick's orientation store.
+
 ## Navigation
 
 **Fix Back on Home** lets Android leave Kick when you press Back on Home. If you open Search from Home,

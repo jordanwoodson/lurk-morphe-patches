@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Kick's structural checks, no device needed: the Hermes edits of a patched APK decoded independently (hermes-dec),
-# executed where they matter (Interface patches, Stay on channel, Guest chat, Default video quality, Fix chat
+# executed where they matter (Interface patches, Stay on channel, Force landscape, Guest chat, Default video quality, Fix chat
 # replay), the literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the emitted smali hooks, the
 # player and privacy helpers, Chat filters and timestamps against Twitch's, and the sources.
 # Usage: bin/test-kick-hermes <patched.apk> [stock index.android.bundle]
@@ -46,6 +46,11 @@ if [[ "$keys" == *" stay_on_host "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_hosting.py" "$stock" "$apk"
 else
     note "skipped verify_hosting.py: the APK has no Stop host redirects"
+fi
+if [[ "$keys" == *" force_landscape "* ]]; then
+    run "$hermes_python" -I "$ROOT/tests/kick/verify_orientation.py" "$stock" "$apk"
+else
+    note "skipped verify_orientation.py: the APK has no Force landscape"
 fi
 if [[ "$keys" == *" chat_anonymous "* ]]; then
     run "$hermes_python" -I "$ROOT/tests/kick/verify_chat_config.py" "$stock" "$apk"

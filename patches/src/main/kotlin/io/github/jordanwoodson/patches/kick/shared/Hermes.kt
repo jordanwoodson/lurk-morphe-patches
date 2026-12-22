@@ -60,10 +60,12 @@ internal object HermesOp {
     const val LOAD_FROM_ENVIRONMENT = Op.LOAD_FROM_ENVIRONMENT
     const val GET_BY_ID_SHORT = Op.GET_BY_ID_SHORT
     const val GET_BY_ID = Op.GET_BY_ID
+    const val PUT_BY_ID_STRICT = Op.PUT_BY_ID_STRICT
     const val PUT_OWN_BY_SLOT_IDX = Op.PUT_OWN_BY_SLOT_IDX
     const val DEFINE_OWN_IN_DENSE_ARRAY = Op.DEFINE_OWN_IN_DENSE_ARRAY
     const val GET_BY_INDEX = Op.GET_BY_INDEX
     const val PUT_BY_VAL_STRICT = Op.PUT_BY_VAL_STRICT
+    const val CALL1 = Op.CALL1
     const val CALL2 = Op.CALL2
     const val CALL3 = Op.CALL3
     const val CREATE_CLOSURE = Op.CREATE_CLOSURE
