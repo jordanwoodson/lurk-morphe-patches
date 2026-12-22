@@ -124,15 +124,36 @@ public final class TwitchLists {
             }
             kept.put(edges.opt(i));
         }
+        JSONObject page = list.optJSONObject("pageInfo");
+        if (kept.length() == 0 && page != null && page.optBoolean("hasNextPage")) {
+            JSONObject stays = stays(edges);
+            if (stays != null) {
+                kept.put(stays);
+                hidden--;
+            }
+        }
         if (hidden == 0) return 0;
         JSONObject last = edges.optJSONObject(edges.length() - 1);
         JSONObject end = kept.optJSONObject(kept.length() - 1);
         if (end != null && last != null && last.has("cursor") && end.has("cursor")) end.put("cursor", last.get("cursor"));
-        JSONObject page = list.optJSONObject("pageInfo");
         // Without a cursor to go on from, the app would ask for the first page again. The feeds have a cursor of their own.
         if (kept.length() == 0 && page != null && !list.has("fallbackCursor")) page.put("hasNextPage", false);
         list.put("edges", kept);
         return hidden;
+    }
+
+    /**
+     * The item that stays when all of a page would go although there are more pages. Without one a list ends there, and
+     * native Home, whose pages have seven items, shows its loading picture for ever. It is one that would go for its
+     * category or a word; a hidden channel never stays.
+     */
+    private static JSONObject stays(JSONArray edges) {
+        for (int i = edges.length() - 1; i >= 0; i--) {
+            JSONObject edge = edges.optJSONObject(i);
+            JSONObject node = edge == null ? null : edge.optJSONObject("node");
+            if (node != null && node.optJSONArray("items") == null && !hides(node, false, false)) return edge;
+        }
+        return null;
     }
 
     /** Recommended channels in titled groups. The groups of followed channels stay as they are. */

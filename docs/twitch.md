@@ -115,8 +115,9 @@ channel pages stay whole, the categories themselves stay in Browse, and a hidden
 you open its page. A channel you search for by name is left out only when the channel itself is hidden. A change
 applies when a list loads again.
 
-Limits: the recaps on a category page stay, and a list ends early when a whole page of it is hidden, so a very common
-word (such as "English", which matches the language tag) can leave Home or a list empty. Checked signed out: Live
+Limits: the recaps on a category page stay. When a word (such as "English", which matches the language tag) or a category
+would hide a whole page of a list that has more, one item stays: without it the list would end there, and native Home,
+whose pages have seven items, would stay on its loading picture. A channel hidden by name never stays. Checked signed out: Live
 Channels, a category page and the native Home on the inner display. React Native Home needs an account, and Twitch
 refuses searches from an emulator, so for those `tests/twitch/test_lists.py` checks answers in the shape the app
 asks for, and `bin/test-twitch-lists` runs the hook with the app's own HTTP classes.

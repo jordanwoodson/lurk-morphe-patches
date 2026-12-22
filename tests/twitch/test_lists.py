@@ -120,6 +120,11 @@ public class TwitchListsProbe {
         String only = "{'fallbackCursor':'f','pageInfo':{'hasNextPage':true},'edges':[" + edge("1", "{'content':" + b + "}") + "]}";
         check(new String(prune(bytes(data("feedItems", only))), StandardCharsets.UTF_8).contains("\"hasNextPage\":true"),
             "the feed goes on after an empty page");
+        hide("", "", "x");
+        String titled = "{'pageInfo':{'hasNextPage':true},'edges':[" + edge("1", "{'content':" + clip + "}") + "," + edge("2", "{'video':" + video + "}") + "]}";
+        check(left(data("feedItems", titled)).equals("2 vod"), "one item of a page stays when there are more pages: " + left(data("feedItems", titled)));
+        hide("bert", "", "x");
+        check(left(data("feedItems", titled)).isEmpty(), "but never a hidden channel's: " + left(data("feedItems", titled)));
 
         // Groups of channels: the name is beside the stream.
         String item = "{'user':{'login':'bert'},'content':{'id':'b','broadcaster':{'broadcastSettings':{'title':'Hi'}}}}";
