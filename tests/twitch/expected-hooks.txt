@@ -13,10 +13,12 @@
 # always
 # Settings patch: settings and the React Native bundle loader at Application.onCreate.
 TwitchPrivacy.initSettingsOnce
-TwitchPrivacy.opensMainScreen
 TwitchBundle.init
 # Settings patch: the Lurk row in Twitch's Settings (Compose MainSettingsFragmentV2 onClick).
 Settings.openAction
+
+# if watch_without_login
+TwitchPrivacy.opensMainScreen
 
 # if optional:shared-helper
 # The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt, always a /range

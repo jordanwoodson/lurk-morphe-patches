@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
@@ -243,10 +244,7 @@ public final class RumblePlayback {
      * player's play-when-ready, stops the timer, and the play after it starts it again.
      */
     public static void onPlayingChanged(Object listener, boolean playing) {
-        if (!pauseActionSet) {
-            pauseActionSet = true;
-            SleepTimer.setPauseAction(RumblePlayback::pauseStarted);
-        }
+        setPauseAction();
         if (listener == null) return;
         if (playing) {
             if (!WAITING.remove(listener)) SleepTimer.onPlay(listener);
@@ -255,6 +253,73 @@ public final class RumblePlayback {
         } else {
             WAITING.remove(listener);
             SleepTimer.onStop(listener);
+        }
+    }
+
+    private static void setPauseAction() {
+        if (pauseActionSet) return;
+        pauseActionSet = true;
+        SleepTimer.setPauseAction(RumblePlayback::pauseStarted);
+    }
+
+    /** The TV that Rumble casts to, as the timer's player: there is one cast at a time, whatever page is open. */
+    private static final Object CAST = new Object();
+    private static boolean castPlaying;
+
+    /**
+     * Injection point: Rumble's player hearing whether the TV (Roku, Fire TV or Google Cast) plays, and false when
+     * casting ends. Rumble pauses the player on the phone when casting starts, which stops the timer for it, and the
+     * TV would play on all night. A page that is opened again while the TV plays reports the same playback once more,
+     * which isn't a new start.
+     */
+    public static void onCastPlaying(boolean playing) {
+        setPauseAction();
+        if (playing) {
+            ENDS.remove(CAST);
+            if (!WAITING.remove(CAST) && !castPlaying) SleepTimer.onPlay(CAST);
+            castPlaying = true;
+            stayAwake(true);
+        } else if (castPlaying && castSetToPlay()) {
+            // It loads, or its video ended: the same two cases as on the phone.
+            WAITING.add(CAST);
+            stopUnlessNext(CAST);
+        } else {
+            castStopped();
+        }
+    }
+
+    private static void castStopped() {
+        castPlaying = false;
+        WAITING.remove(CAST);
+        ENDS.remove(CAST);
+        SleepTimer.onStop(CAST);
+        stayAwake(false);
+    }
+
+    private static PowerManager.WakeLock awake;
+
+    /**
+     * Nothing plays on the phone while it casts, so with its screen off it may sleep, and the timer with it. Keeps
+     * the processor awake until the timer has run out; does nothing with the timer off.
+     */
+    private static void stayAwake(boolean casting) {
+        try {
+            if (!casting) {
+                if (awake != null && awake.isHeld()) awake.release();
+                return;
+            }
+            int minutes = Settings.getInt(SleepTimer.KEY);
+            if (minutes <= 0 || (awake != null && awake.isHeld())) return;
+            if (awake == null) {
+                Context context = Settings.appContext();
+                PowerManager power = context == null ? null : context.getSystemService(PowerManager.class);
+                if (power == null) return;
+                awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lurk:sleep_timer");
+                awake.setReferenceCounted(false);
+            }
+            awake.acquire((minutes + 1) * 60_000L);
+        } catch (RuntimeException e) {
+            Logger.d("sleep timer: can't keep the phone awake, " + e);
         }
     }
 
@@ -277,15 +342,21 @@ public final class RumblePlayback {
             ENDS.remove(listener);
             return;
         }
+        stopUnlessNext(listener);
+    }
+
+    /** Counts a player that waits as stopped, unless it plays again soon. */
+    private static void stopUnlessNext(Object player) {
         int end = ++ends;
-        ENDS.put(listener, end);
-        WeakReference<Object> ended = new WeakReference<>(listener);
+        ENDS.put(player, end);
+        WeakReference<Object> ended = new WeakReference<>(player);
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             Object still = ended.get();
             Integer last = still == null ? null : ENDS.get(still);
             if (last == null || last != end) return;
             ENDS.remove(still);
-            if (WAITING.remove(still)) SleepTimer.onStop(still);
+            if (still == CAST) castStopped();
+            else if (WAITING.remove(still)) SleepTimer.onStop(still);
         }, NEXT_VIDEO_MILLIS);
     }
 
@@ -312,7 +383,12 @@ public final class RumblePlayback {
      */
     static void pauseStarted() {
         int paused = 0;
-        for (Object listener : SleepTimer.started()) {
+        List<Object> started = SleepTimer.started();
+        for (Object listener : started) {
+            if (listener == CAST) {
+                if (pauseTv()) paused++;
+                continue;
+            }
             try {
                 if (pausePlayer(listener)) paused++;
             } catch (Throwable t) {
@@ -323,9 +399,30 @@ public final class RumblePlayback {
         }
         if (paused > 0) {
             Logger.d("sleep timer: paused " + paused + " player" + (paused == 1 ? "" : "s"));
-        } else {
+        } else if (started.size() > 1 || !started.contains(CAST)) {
             pauseByMediaKey();
         }
+    }
+
+    private static boolean pauseTv() {
+        boolean paused = false;
+        try {
+            paused = castSetToPlay() && pauseCast();
+        } catch (Throwable t) {
+            Logger.d("sleep timer: " + t);
+        }
+        castStopped();
+        return paused;
+    }
+
+    /** Replaced at patch time: pauses the TV that Rumble casts to; false when there is none. */
+    private static boolean pauseCast() {
+        return false;
+    }
+
+    /** Replaced at patch time: whether Rumble casts and the TV is set to play (Media3's playWhenReady). */
+    private static boolean castSetToPlay() {
+        return false;
     }
 
     /** Replaced at patch time: pauses the player of a player service listener; false if it has none. */

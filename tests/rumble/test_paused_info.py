@@ -99,7 +99,7 @@ DOUBLES = {
         public void setMaxLines(int n){} public void setText(String s){} }''',
     PACKAGE + 'rumble/RumbleRemote.java': '''package io.github.jordanwoodson.extension.shared.rumble; public class RumbleRemote {
         public static boolean sheet; public static Object player; public static android.view.View frame;
-        static boolean sheetOpen(){return sheet;}
+        static boolean sheetOpen(){return sheet;} static boolean embedded(Object p,Object media){return p==media;}
         static Object pagePlayer(android.app.Activity a,android.view.View[] shown){shown[0]=frame;return player;} }''',
     # In the class's package: the methods RumbleRemote and RumbleTouch call aren't public.
     PACKAGE + 'rumble/Caller.java': '''package io.github.jordanwoodson.extension.shared.rumble; public class Caller {
@@ -152,11 +152,11 @@ public class RumblePausedInfoProbe {
     RumbleRemote.player=null; click(mouse); pause(); bar("none","a pause that isn't on the video page"); RumbleRemote.player=player; play();
 
     // Rumble's own controls are up after a click; the bar waits until they go.
-    RumblePausedInfo.onControls(true,false,player); click(mouse); pause(); bar("aside","Rumble's controls are up");
-    RumblePausedInfo.onControls(false,false,player); Handler.advance(1000); bar("shown","Rumble's controls went");
-    RumblePausedInfo.onControls(true,false,player); Handler.advance(1000); bar("aside","Rumble's controls came back");
-    RumblePausedInfo.onControls(false,false,player); RumbleRemote.sheet=true; Handler.advance(1000); bar("aside","a sheet is up");
-    RumbleRemote.sheet=false; RumblePausedInfo.onControls(true,false,new Player()); Handler.advance(1000); bar("shown","another player's controls");
+    RumbleControls.onEmbedded(true,false,player); click(mouse); pause(); bar("aside","Rumble's controls are up");
+    RumbleControls.onEmbedded(false,false,player); Handler.advance(0); bar("shown","Rumble's controls went");
+    RumbleControls.onFullScreen(true,false,player); Handler.advance(0); bar("aside","Rumble's full screen controls came");
+    RumbleControls.onFullScreen(false,false,player); RumbleRemote.sheet=true; Handler.advance(1000); bar("aside","a sheet is up");
+    RumbleRemote.sheet=false; RumbleControls.onEmbedded(true,false,new Player()); Handler.advance(1000); bar("shown","another player's controls");
     play(); bar("none","playing again");
 
     // The remote's own pause says so itself, and the listener's word on it changes nothing.
@@ -176,4 +176,4 @@ public class RumblePausedInfoProbe {
 '''
 
 if __name__ == '__main__':
-    run('RumblePausedInfoProbe', [], PROBE, extra=DOUBLES)
+    run('RumblePausedInfoProbe', ['rumble/RumbleControls.java'], PROBE, extra=DOUBLES)

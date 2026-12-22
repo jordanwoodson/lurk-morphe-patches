@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +43,8 @@ public final class RumbleStats {
     private static final long REFRESH_MS = 1000;
     /** Media3's C.TIME_UNSET: no live offset (a recorded video, or a stream without wall-clock times). */
     private static final long TIME_UNSET = Long.MIN_VALUE + 1;
+    /** The side of the square each button of Rumble's controls takes. */
+    private static final int BUTTON_DP = 48;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** What each player last reported, by player. */
@@ -127,6 +130,19 @@ public final class RumbleStats {
         // Turned on while a video is paused: nothing is measured and no format arrives, so the switch itself wakes
         // the refresh. A frame behind the settings screen is drawn when its window comes back.
         Settings.onChange(RumbleStats::wake);
+        RumbleControls.onChange(RumbleStats::controlsChanged);
+    }
+
+    /** Rumble's controls came or went: the panels make room for them at once, not at the next refresh. */
+    private static void controlsChanged() {
+        if (enabled()) MAIN.post(RumbleStats::makeRoom);
+    }
+
+    private static void makeRoom() {
+        for (Map.Entry<View, Panel> entry : FRAMES.entrySet()) {
+            View frame = entry.getKey();
+            if (frame != null && entry.getValue() != null) entry.getValue().room(room(frame));
+        }
     }
 
     private static boolean enabled() {
@@ -197,7 +213,8 @@ public final class RumbleStats {
         try {
             Object player = viewPlayer(frame.getParent());
             Stats stats = player == null ? null : STATS.get(player);
-            if (stats == null) return null;
+            // The mini player's picture is smaller than the panel.
+            if (stats == null || RumbleRemote.minimized(player)) return null;
             Object video = stats.video;
             Object audio = stats.audio;
             Object counters = stats.counters;
@@ -340,6 +357,7 @@ public final class RumbleStats {
             Logger.d("video stats: shown on a player");
         }
         int[] corner = shownCorner(frame);
+        panel.room(room(frame));
         panel.show(lines, corner[0], corner[1], frame.getWidth(), frame.getHeight());
     }
 
@@ -355,6 +373,36 @@ public final class RumbleStats {
                 Math.max(0, Math.min(-frame.getLeft(), frame.getWidth() - parent.getWidth())),
                 Math.max(0, Math.min(-frame.getTop(), frame.getHeight() - parent.getHeight())),
         };
+    }
+
+    /**
+     * The room the panel has beside the buttons that Rumble's controls put along the top of the video page's player,
+     * while they are up: where it may start and where it has to end, in pixels from the left of the part of
+     * [frame] that is shown. Null when no button lies over the panel's place. It would otherwise lie under Collapse.
+     */
+    private static int[] room(View frame) {
+        try {
+            Object player = viewPlayer(frame.getParent());
+            if (player == null || !RumbleControls.embeddedOver(player)) return null;
+            return room(frame, Math.round(BUTTON_DP * frame.getResources().getDisplayMetrics().density));
+        } catch (RuntimeException e) {
+            Logger.d("video stats: " + e);
+            return null;
+        }
+    }
+
+    /** {@link #room(View)} for buttons of this many pixels: Collapse on one side, Cast and More on the other. */
+    static int[] room(View frame, int button) {
+        View parent = (View) frame.getParent();
+        // A wide video's frame can start below the buttons.
+        if (frame.getTop() >= button) return null;
+        boolean mirrored = frame.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        // The icons sit in the middle of their squares, and Cast's comes closer to More's, so one and a half are taken.
+        int two = button * 3 / 2;
+        int left = Math.max(0, frame.getLeft());
+        int start = (mirrored ? two : button) - left;
+        int end = parent.getWidth() - (mirrored ? button : two) - left;
+        return new int[]{Math.max(0, start), end};
     }
 
     private static void remove(View frame) {
@@ -412,6 +460,8 @@ public final class RumbleStats {
         private final float padding;
         private final float radius;
         String[] lines = new String[0];
+        /** Where the panel may start and has to end beside Rumble's buttons, or null while none are in its way. */
+        private int[] room;
 
         Panel(View view) {
             DisplayMetrics metrics = view.getResources().getDisplayMetrics();
@@ -430,6 +480,12 @@ public final class RumbleStats {
             invalidateSelf();
         }
 
+        void room(int[] room) {
+            if (Arrays.equals(this.room, room)) return;
+            this.room = room;
+            invalidateSelf();
+        }
+
         @Override
         public void draw(Canvas canvas) {
             String[] current = lines;
@@ -439,7 +495,9 @@ public final class RumbleStats {
             float widest = 0;
             for (String value : current) widest = Math.max(widest, text.measureText(value));
             Rect bounds = getBounds();
-            float left = bounds.left + margin;
+            float left = bounds.left + (room == null ? margin : Math.max(margin, room[0]));
+            // With no space between the buttons (large text), the panel waits until they go.
+            if (room != null && left + widest + 2 * padding > bounds.left + room[1]) return;
             float top = bounds.top + margin;
             canvas.drawRoundRect(left, top, left + widest + 2 * padding, top + line * current.length + 2 * padding,
                     radius, radius, box);

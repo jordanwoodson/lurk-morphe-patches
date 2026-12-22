@@ -241,7 +241,8 @@ final class SettingsScreen {
         if (restored != null) {
             position = restored.getInt(STATE_POSITION);
             offset = restored.getInt(STATE_OFFSET);
-            list.setSelectionFromTop(position, offset);
+            // A list adds its padding to the offset only once it has been measured, which this one hasn't.
+            list.setSelectionFromTop(position, list.getPaddingTop() + offset);
         }
         reopen();
     }

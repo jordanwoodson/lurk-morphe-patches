@@ -34,6 +34,7 @@ checks=(
     tests/shared/test_sleep_timer.py
     tests/shared/test_crash_report.py
     tests/shared/test_settings.py
+    tests/shared/test_settings_dialog.py
     tests/shared/test_strings.py
     tests/shared/test_register_flow.py
     tests/rumble/test_gestures.py

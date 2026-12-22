@@ -68,6 +68,7 @@ public final class RumbleRemote {
     private static final Map<Object, String> TYPES = Collections.synchronizedMap(new WeakHashMap<>());
     private static final String EMBEDDED = "EMBEDDED";
     private static final String FULL_SCREEN = "FULL_SCREEN_";
+    private static final String MINIMIZED = "MINIMIZED";
     /** Media3's video frame, inflated from XML, so the name survives R8. */
     private static final String FRAME = "androidx.media3.ui.AspectRatioFrameLayout";
 
@@ -247,6 +248,21 @@ public final class RumbleRemote {
             }
         });
         return best[0];
+    }
+
+    /** Whether the mini player shows this Media3 player. */
+    static boolean minimized(Object media) {
+        synchronized (TYPES) {
+            for (Map.Entry<Object, String> entry : TYPES.entrySet()) {
+                if (MINIMIZED.equals(entry.getValue()) && plays(entry.getKey(), media)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether this player is the video page's, not in full screen, and plays with this Media3 player. */
+    static boolean embedded(Object player, Object media) {
+        return EMBEDDED.equals(TYPES.get(player)) && plays(player, media);
     }
 
     private interface FrameVisitor {
