@@ -53,6 +53,7 @@ STUBS = {
         public Configuration getConfiguration(){return new Configuration();}
         public static Resources getSystem(){return new Resources();} public int getInteger(int id){return 255;}
         public int getIdentifier(String n,String t,String p){return 0;} public String getResourcePackageName(int i){return "app";}
+        public String getString(int id){return "";} public String getResourceEntryName(int id){return "";}
         public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();} }''',
     'android/util/DisplayMetrics.java': 'package android.util; public class DisplayMetrics {public float density=1;}',
     'android/graphics/Color.java': 'package android.graphics; public class Color {public static final int WHITE=-1;}',
