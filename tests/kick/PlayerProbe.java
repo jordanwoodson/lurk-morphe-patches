@@ -487,10 +487,44 @@ public final class PlayerProbe {
         pump(3500);
         check(!covered(view), "the break didn't end with the switch off");
         check(mutes(mutes).isEmpty(), "a player Kick had muted was unmuted: " + mutes);
+
+        // The order of the player's mute and its view: a player muted before it is on a view stays muted after a break
+        // there, and the next player on that view keeps its own sound, also when that was set before it got there.
+        switches.put("mute_live_ads", true);
+        Method setVideoPlayer = view.getClass().getMethod("setVideoPlayer", playerType);
+        List<String> second = new ArrayList<>();
+        Object muted = videoPlayer(playerView(), exoPlayer(new HashMap<>(), new ArrayList<>()), second, kick);
+        Field onView = field(playerType, "currentVideoViewRef");
+        Object elsewhere = onView.get(muted);
+        onView.set(muted, elsewhere.getClass().getConstructor(Object.class, Class.forName("kotlin.jvm.functions.Function2"))
+            .newInstance(null, null));
+        setMuted.invoke(muted, true);
+        onView.set(muted, onView.get(player));
+        field(view.getClass(), "videoPlayer").set(view, muted);
+        for (Field f : listenerType.getDeclaredFields()) {
+            if (f.getType() != playerType) continue;
+            f.setAccessible(true);
+            f.set(listener, muted);
+        }
+        setMuted.invoke(player, false);
+        mutes.clear();
+        second.clear();
+        onMetadata.invoke(listener, metadata(splice(true, false, 30_000)));
+        check(covered(view), "no break for the player that was muted off its view");
+        try {
+            setVideoPlayer.invoke(view, player);
+        } catch (InvocationTargetException expected) {
+            // As for prepare: Kick's code after the hook needs parts these objects lack.
+        }
+        field(view.getClass(), "videoPlayer").set(view, player);
+        pump(500);
+        check(!covered(view), "another player on the view didn't end the break");
+        check(mutes(second).isEmpty(), "a player muted before it was on a view was unmuted after the break: " + second);
+        check(mutes(mutes).isEmpty(), "the next player on the view got the last one's mute: " + mutes);
         switches.remove("mute_live_ads");
         System.out.println("PASS: Mute live ads mutes and covers Kick's player for SCTE-35 splice inserts and "
-            + "MediaTailor ads, ignores other metadata and cancelled splices, and ends on time, on return and on another "
-            + "stream");
+            + "MediaTailor ads, ignores other metadata and cancelled splices, ends on time, on return and on another "
+            + "stream, and gives each player back the mute Kick set, whatever view it was on");
     }
 
     // ---------------------------------------------------------------------------------------------

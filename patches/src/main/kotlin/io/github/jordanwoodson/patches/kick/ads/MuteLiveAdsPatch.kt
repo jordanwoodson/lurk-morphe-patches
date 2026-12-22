@@ -139,13 +139,21 @@ private fun BytecodePatchContext.hookPlayer() {
         move-result-object p0
         return-object p0
     """)
-    bridge(KICK_ADS, "setMuted", """
+    bridge(KICK_ADS, "viewPlayer", """
         check-cast p0, $PLAYER_VIEW
         invoke-virtual { p0 }, $PLAYER_VIEW->getVideoPlayer()$VIDEO_PLAYER
         move-result-object p0
-        if-eqz p0, :none
+        return-object p0
+    """)
+    bridge(KICK_ADS, "muted", """
+        check-cast p0, $VIDEO_PLAYER
+        invoke-virtual { p0 }, $VIDEO_PLAYER->getMuted()Z
+        move-result p0
+        return p0
+    """)
+    bridge(KICK_ADS, "setMuted", """
+        check-cast p0, $VIDEO_PLAYER
         invoke-virtual { p0, p1 }, $VIDEO_PLAYER->setMuted(Z)V
-        :none
         return-void
     """)
     // The payload's getters are checked here, since nothing checks a bridge's calls until the app runs them: from
