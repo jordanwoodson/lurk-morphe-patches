@@ -34,6 +34,10 @@ whatever is picked.
 On mobile data the separate limit applies to how a stream starts and to Auto. A quality picked in the player is
 kept as picked, until Auto is chosen again or another stream starts.
 
+**Default playback speed** and **Remember playback speed** set the speed the first time a video or clip is ready to
+play, and Kick's speed menu shows it. A speed picked in the menu stands until the app closes its player. Live
+streams play at 1x, also while rewound: any faster and they run into the live edge.
+
 ## Navigation
 
 **Fix Back on Home** lets Android leave Kick when you press Back on Home. If you open Search from Home,
