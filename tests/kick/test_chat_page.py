@@ -428,6 +428,7 @@ async def search_scenario(page):
 # Kick's page styles chat from custom properties on <body> that its own code sets inline from the app's settings
 # (tests/kick/chat-page-contract.json pins these rules on the real page).
 LOOK_PAGE = """<!doctype html><html><head><style>
+html,body{font-family:Inter,sans-serif}
 body{--timestamps-display:inline;--message-gap:2px;--chatroom-font-size:16px;font-size:var(--chatroom-font-size);line-height:1.5}
 #app{display:flex;flex-direction:column;row-gap:var(--message-gap)}
 .message-container{padding:4px 8px}
@@ -463,9 +464,28 @@ async def look_scenario(page):
         await page.go(PAGE)
         await page.apply({"textSize": 99})
         check((await page.eval(measure))[1] == "16px", "a text size outside 10 to 32 px is ignored")
+        await font_checks(page)
         await clock_checks(page)
     finally:
         page.html = HTML
+
+
+async def font_checks(page):
+    """Chat font replaces the family the page's stylesheet sets, for every line; anything that isn't a plain
+    family list is ignored."""
+    family = "getComputedStyle(document.querySelector('.message-content')).fontFamily"
+    await page.go(PAGE)
+    check(await page.apply({}) == "nothing" and await page.eval(family) == "Inter, sans-serif",
+          "control: without Chat font the page keeps Kick's font")
+    await page.go(PAGE)
+    check(await page.apply({"font": "'google-sans-text',system-ui,sans-serif"})
+          == "font 'google-sans-text',system-ui,sans-serif", "reports the font")
+    check((await page.eval(family)).replace('"', "") == "google-sans-text, system-ui, sans-serif",
+          "Chat font replaces the page's font")
+    for bad in ("serif}body{display:none", "", 4, "url(https://example.com/a)"):
+        await page.go(PAGE)
+        check(await page.apply({"font": bad}) == "nothing" and await page.eval(family) == "Inter, sans-serif",
+              f"a font that isn't a family list is ignored: {bad!r}")
 
 
 async def clock_checks(page):

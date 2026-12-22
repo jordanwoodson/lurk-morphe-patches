@@ -68,6 +68,8 @@ screens (`bin/emu --fold`), not on a real device.
 - **Disable analytics** blocks Firebase Analytics, Insider, Datadog, Mux, Datazoom and Google PAL requests.
   Kick still receives the playback request. The optional device fingerprinting block can interfere with sign-up and age checks.
 - **Guest chat** opens chat without your sign-in token. Posting is disabled. Playback and Kick’s own live connection can still identify you.
+- **Chat font** draws chat in the phone's own font (the phone maker's, or Roboto), or in Android's condensed, serif or monospace font.
+  Kick's own font, Inter, is downloaded from Google Fonts. A font file of your own can't be picked yet.
 - **Third-party emotes** and **Third-party badges** send the channel owner’s Kick ID to 7TV.
   A connection stays open for live updates while chat is open. Images come from 7TV’s CDN.
 

@@ -117,6 +117,17 @@ public final class ChatBoundaryProbe {
             ProbeSupport.check(options.getInt("clock")==1,"the 12-hour clock reaches the page");
             ProbeSupport.setting("chat_timestamp_format","0");
         }
+        if(ProbeSupport.registered("chat_font")){
+            ProbeSupport.check(!options.has("font"),"Chat font at Kick's own adds nothing");
+            String[] fonts={"system-ui,sans-serif","sans-serif-condensed,sans-serif","serif","monospace"};
+            for(int i=0;i<fonts.length;i++){
+                ProbeSupport.setting("chat_font",String.valueOf(i+1));
+                String font=quiet(page("{}")).getString("font");
+                // The phone's font may name the maker's family in front of the generic ones.
+                ProbeSupport.check(i==0?font.matches("('[A-Za-z0-9 _-]+',)?"+fonts[0]):font.equals(fonts[i]),"Chat font "+(i+1)+": "+font);
+            }
+            ProbeSupport.setting("chat_font","0");
+        }else System.out.println("SKIP: Chat font isn't in this APK");
         setting("chat_timestamps",false);ProbeSupport.setting("chat_text_size","99");setting("chat_compact",false);
         view.source=null;
         call(c(CHAT),"onPage",pageTypes,view,page("{}"));

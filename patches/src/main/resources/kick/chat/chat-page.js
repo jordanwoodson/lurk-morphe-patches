@@ -4,6 +4,7 @@
 //   moderatorView Show deleted messages is on. Its moderator view comes from lurk-chat-moderator.js, which runs
 //                 before the page's own scripts; this only reports whether that worked.
 //   timestamps    show each line's time; textSize the chat text size in px; compact less space between lines
+//   font          the CSS font family list for the whole page, in place of Kick's own
 //   clock         with timestamps: 0 writes the times as 13:05, 1 as 1:05, as on Twitch
 //   ignoreClears  keep the messages when a moderator clears the chat
 //   hide          CSS selectors of chat lines to hide (subs and gifts, hosts, reward redemptions)
@@ -66,6 +67,16 @@
         if (options.timestamps) applied.push('timestamps');
         if (look.length > (options.timestamps ? 1 : 0)) applied.push('text size ' + (options.textSize || 'Kick') +
             (options.compact ? ', compact' : ''));
+    }
+
+    // Chat font: the page's stylesheet sets one family on html and body, and nothing in it sets another.
+    if (typeof options.font === 'string' && /^[A-Za-z0-9 ,'_-]{1,200}$/.test(options.font)) {
+        whenReady(() => {
+            const style = document.createElement('style');
+            style.textContent = 'html,body{font-family:' + options.font + '!important}';
+            (document.head || document.documentElement).appendChild(style);
+        });
+        applied.push('font ' + options.font);
     }
 
     if (options.timestamps && (options.clock === 0 || options.clock === 1)) {
