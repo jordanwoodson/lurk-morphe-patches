@@ -35,6 +35,7 @@ import org.json.JSONObject;
  * Mute live ads: Media3 SCTE-35 splice inserts fed to Kick's real player listener (through the onMetadata the
  * patch adds) and Kick's own MediaTailor ad events fed to the player's Datazoom monitor mute the player through its own
  * setMuted and cover the view it is on, and both come back when the break's time is up, the break returns or another stream loads.
+ * Kick's unmute is kept back until then, on the main thread and on another one, where React Native calls it.
  * Other metadata, cancelled splices and the switch off change nothing.
  *
  * Refresh stream: the bridges KickTouch reads the player through give a video's duration and position from the
@@ -264,6 +265,25 @@ public final class PlayerProbe {
         }
     }
 
+    private interface Call {
+        void run() throws Exception;
+    }
+
+    /** Runs [call] on a thread of its own, as React Native calls the player, and waits for it. */
+    private static void onJavaScriptThread(Call call) throws Exception {
+        Throwable[] failure = new Throwable[1];
+        Thread thread = new Thread(() -> {
+            try {
+                call.run();
+            } catch (Throwable e) {
+                failure[0] = e;
+            }
+        }, "mqt_js");
+        thread.start();
+        thread.join();
+        if (failure[0] != null) throw new AssertionError("on the JavaScript thread", failure[0]);
+    }
+
     private static boolean covered(View view) {
         Drawable cover = view.getForeground();
         return cover != null && cover.getClass().getName().endsWith("KickAds$AdCover");
@@ -358,6 +378,9 @@ public final class PlayerProbe {
         check(covered(view) && mutes(mutes).equals(List.of("muted[true, false]")), "splice: " + mutes + " " + covered(view));
         setMuted.invoke(player, false);
         check(mutes(mutes).size() == 1, "Kick's unmute reached the player during the break: " + mutes);
+        // React Native sets the mute on its JavaScript thread.
+        onJavaScriptThread(() -> setMuted.invoke(player, false));
+        check(mutes(mutes).size() == 1, "an unmute on the JavaScript thread reached the player during the break: " + mutes);
         pump(3000);
         check(covered(view), "the break ended before its time");
         pump(1500);
@@ -414,6 +437,16 @@ public final class PlayerProbe {
         List<String> after = mutes(mutes);
         check(!after.isEmpty() && after.get(after.size() - 1).startsWith("muted[false"),
             "the switch going off kept Kick's unmute back: " + mutes);
+        // Also on the JavaScript thread, where the break ends a moment later.
+        switches.put("mute_live_ads", true);
+        adEvent.invoke(monitor, longAd);
+        check(covered(view), "no break for the next ad");
+        switches.put("mute_live_ads", false);
+        onJavaScriptThread(() -> setMuted.invoke(player, false));
+        pump(500);
+        after = mutes(mutes);
+        check(!covered(view) && after.get(after.size() - 1).startsWith("muted[false"),
+            "the switch going off kept an unmute on the JavaScript thread back: " + mutes);
         // And so does whatever the ad reports next.
         switches.put("mute_live_ads", true);
         adEvent.invoke(monitor, longAd);
