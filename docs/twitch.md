@@ -21,6 +21,9 @@ sooner than before.
 
 ## Player
 
+**Favorite emotes** puts a Favorites section at the top of the picker, above Frequently used and the channel's own
+emotes; Twitch's tabs still scroll to those. The picker needs an account, so this is checked with Twitch's own classes
+in `bin/test-twitch-emotes` and nobody has seen it on screen.
 **Emotes in the picker** adds enabled providers to the picker and to suggestions after a colon.
 **Autocomplete without ':'** also finds provider emotes when the picker switch is off. Twitch's own
 emotes take precedence when the names match. In offline chat, the composer loads the channel’s emotes

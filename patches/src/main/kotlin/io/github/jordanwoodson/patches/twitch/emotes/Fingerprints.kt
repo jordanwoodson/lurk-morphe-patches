@@ -161,6 +161,30 @@ internal object EmoteUiModelFingerprint : Fingerprint(
     strings = listOf("EmoteUiModel(id=", ", clickedEmote="),
 )
 
+// A section of the emote picker as the presenter shows it: its header and its emote items.
+internal object EmoteUiSetFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("EmoteUiSet(header=", ", emotes="),
+)
+
+// The header of a section that is a channel's: Favorites and the services have one too.
+internal object EmoteHeaderFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("EmoteHeaderNamedUiModel(loginName=", ", displayName="),
+)
+
+// The emote picker's state: all its sections and the selected tab.
+internal object EmotePickerStateFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf("EmotePickerState(isOpen=", ", selectedEmotePickerSection=", ", emoteSets="),
+)
+
 // An unlocked emote of the picker: the emote, what a tap inserts and its modifier variants (Twitch's long press).
 internal object UnlockedEmoteFingerprint : Fingerprint(
     name = "toString",

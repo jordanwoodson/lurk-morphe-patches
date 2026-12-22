@@ -184,20 +184,27 @@ public final class EmotePickerArtProbe {
         return allocate(Class.forName("tv.twitch.android.util.Optional"));
     }
 
-    /** The presenter's sections for no sets of the user's own: header strings to item IDs. */
-    private static Map<String, List<String>> sections() throws Exception {
-        Object pair = sets.invoke(setsCase.newInstance(pickerCase, presenter, tuid(CHANNEL), surface),
-            new ArrayList<>(), optional(), optional());
-        // kotlin.Pair keeps its two values in two fields, first then second (R8 renamed its getters).
+    /** One value of a kotlin.Pair, which keeps them in two fields, first then second (R8 renamed its getters). */
+    private static Object half(Object pair, int which) throws Exception {
         List<Object> values = new ArrayList<>();
         for (Field field : pair.getClass().getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers())) continue;
             field.setAccessible(true);
             values.add(field.get(pair));
         }
-        List<?> sections = (List<?>) values.get(1);
+        return values.get(which);
+    }
+
+    /** The presenter's sections after the channel's own, for no sets of the user's own. */
+    private static List<?> rawSections() throws Exception {
+        return (List<?>) half(sets.invoke(setsCase.newInstance(pickerCase, presenter, tuid(CHANNEL), surface),
+            new ArrayList<>(), optional(), optional()), 1);
+    }
+
+    /** Those sections as header strings to item IDs. */
+    private static Map<String, List<String>> sections() throws Exception {
         Map<String, List<String>> out = new LinkedHashMap<>();
-        for (Object section : sections) {
+        for (Object section : rawSections()) {
             List<?> items = (List<?>) fieldOf(section, List.class);
             Object header = fieldNotOf(section, List.class);
             List<String> ids = new ArrayList<>();
@@ -470,6 +477,136 @@ public final class EmotePickerArtProbe {
         settings.put("emotes_favorites", false);
     }
 
+    private static Object construct(Class<?> type, Object... arguments) throws Exception {
+        for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+            if (constructor.getParameterTypes().length != arguments.length) continue;
+            constructor.setAccessible(true);
+            try { return constructor.newInstance(arguments); } catch (IllegalArgumentException other) { /* Not this one. */ }
+        }
+        throw new AssertionError("No constructor of " + type + " for " + arguments.length + " arguments");
+    }
+
+    private static void set(Field field, Object target, Object value) throws Exception {
+        field.setAccessible(true);
+        field.set(target, value);
+    }
+
+    /** The login in each section's header, null for one of Twitch's own (Frequently used, Global). */
+    private static List<String> logins(List<?> sections) throws Exception {
+        List<String> out = new ArrayList<>();
+        for (Object section : sections) {
+            Object header = fieldNotOf(section, List.class);
+            out.add(header.getClass() == ProbeLocators.typeClass("twitch.match.emote_header") ? strings(header).get(0) : null);
+        }
+        return out;
+    }
+
+    /** The scroll position Twitch's state machine gives for a tap on [tab], with [sections] shown. */
+    private static int tapped(String tab, List<?> sections) throws Exception {
+        String[] list = {ProbeLocators.type("twitch.emote_picker.adapter_sections"), ProbeLocators.field("twitch.emote_picker.adapter_sections")};
+        String[] header = {ProbeLocators.type("twitch.emote_picker.adapter_header"), ProbeLocators.field("twitch.emote_picker.adapter_header")};
+        // The adapter's sections, as Twitch fills it from the state's: an item per emote and one for the header.
+        ArrayList<Object> shown = new ArrayList<>();
+        for (Object section : sections) {
+            Class<?> type = Class.forName(header[0]);
+            Object made = allocate(type);
+            set(type.getDeclaredField(header[1]), made, fieldNotOf(section, List.class));
+            for (Field field : type.getSuperclass().getDeclaredFields()) {
+                if (field.getType() == List.class) set(field, made, fieldOf(section, List.class));
+                if (field.getType().isEnum()) set(field, made, enumValue(field.getType(), "ALWAYS_SHOW"));
+            }
+            shown.add(made);
+        }
+        Object adapter = allocate(Class.forName(list[0]));
+        set(Class.forName(list[0]).getDeclaredField(list[1]), adapter, shown);
+        // The presenter reaches it through a holder that R8 gave fields of type Object.
+        for (Field field : presenter.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            List<Field> untyped = new ArrayList<>();
+            for (Field held : field.getType().getDeclaredFields()) {
+                if (held.getType() == Object.class && !Modifier.isStatic(held.getModifiers())) untyped.add(held);
+            }
+            if (untyped.size() < 4) continue;
+            Object holder = allocate(field.getType());
+            for (Field held : untyped) set(held, holder, adapter);
+            set(field, presenter, holder);
+        }
+        Class<?> tap = Class.forName(ProbeLocators.type("twitch.emote_picker.tapped_tab"));
+        Class<?> tabs = tap.getDeclaredField(ProbeLocators.field("twitch.emote_picker.tapped_tab")).getType();
+        Class<?> stateType = ProbeLocators.typeClass("twitch.match.emote_picker_state");
+        Object state = construct(stateType, true, null, true, enumValue(tabs, "ALL"), sections, false);
+        Class<?> machine = ProbeLocators.typeClass("twitch.match.emote_picker_tabs");
+        Method invoke = machine.getMethod("invoke", Object.class, Object.class);
+        List<Integer> positions = new ArrayList<>();
+        for (int which = 0; which < 64; which++) {
+            try {
+                Object made = invoke.invoke(construct(machine, 2, presenter, presenter.getClass(), "", "", 0, which),
+                    state, construct(tap, enumValue(tabs, tab)));
+                for (Field field : made.getClass().getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers())) continue;
+                    field.setAccessible(true);
+                    Object value = field.get(made);
+                    if (value != null && value.getClass() == stateType) positions.add((Integer) fieldOf(value, Integer.class));
+                }
+            } catch (InvocationTargetException | RuntimeException e) {
+                // Not this case.
+            }
+        }
+        check(positions.size() == 1, "Expected one state machine for the picker, found " + positions);
+        return positions.get(0);
+    }
+
+    /** Issue 131: Favorites above Frequently used and the channel's emotes, and the tabs still going to their sections. */
+    private static void favoritesFirst() throws Exception {
+        if (pickerCase < 0) pickerSetup();
+        settings.put("emotes_picker", true);
+        Class<?> sectionType = ProbeLocators.typeClass("twitch.match.emote_ui_set");
+        Class<?> named = ProbeLocators.typeClass("twitch.match.emote_header");
+        Class<?> tabs = Class.forName(ProbeLocators.type("twitch.emote_picker.tapped_tab"))
+            .getDeclaredField(ProbeLocators.field("twitch.emote_picker.tapped_tab")).getType();
+        Class<?> plain = ProbeLocators.find("a header of Twitch's own", type -> type != named
+            && type.getSuperclass() == named.getSuperclass() && ProbeLocators.fieldsOfType(type, tabs).size() == 1);
+        List<Object> five = new ArrayList<>(Collections.nCopies(5, new Object()));
+        Object frequent = construct(sectionType, allocate(plain), five);
+        Object channel = construct(sectionType, construct(named, "streamer", "Streamer", "https://example.com/a.png", false), five.subList(0, 3));
+        Object global = construct(sectionType, allocate(plain), five.subList(0, 2));
+        Class<?> join = ProbeLocators.typeClass("twitch.match.emote_picker_sections");
+        Class<?> pairType = Class.forName("kotlin.Pair");
+        for (boolean on : new boolean[]{false, true}) {
+            settings.put("emotes_favorites", true);
+            Object twitch = item(emote("1001", "peepoTwitch", false));
+            if (on) check(press(twitch), "Added");
+            settings.put("emotes_favorites", on);
+            List<Object> rest = new ArrayList<>(rawSections());
+            rest.add(global);
+            for (boolean withChannel : new boolean[]{true, false}) {
+                Object pair = construct(pairType, withChannel ? channel : null, rest);
+                Object joined = join.getMethod("invoke", Object.class, Object.class).invoke(construct(join, presenter), frequent, pair);
+                List<?> sections = (List<?>) half(joined, 0);
+                check(half(joined, 1).equals(withChannel), "Whether the channel has emotes changed");
+                List<String> expected = new ArrayList<>();
+                if (on) expected.add("Favorites");
+                expected.add(null);
+                if (withChannel) expected.add("streamer");
+                Collections.addAll(expected, "7TV", "BetterTTV", null);
+                check(logins(sections).equals(expected), "Sections, favorites " + on + ": " + logins(sections));
+                // Where each section starts: what a tab has to scroll to.
+                Map<Object, Integer> starts = new java.util.IdentityHashMap<>();
+                int at = 0;
+                for (Object section : sections) {
+                    starts.put(section, at);
+                    at += ((List<?>) fieldOf(section, List.class)).size() + 1;
+                }
+                check(tapped("FREQUENTLY_USED", sections) == starts.get(frequent), "Frequently used tab, favorites " + on);
+                if (withChannel) check(tapped("CHANNEL", sections) == starts.get(channel), "Channel tab, favorites " + on);
+                check(tapped("ALL", sections) == starts.get(global), "All tab, favorites " + on + ": " + tapped("ALL", sections) + " for " + starts.get(global));
+            }
+        }
+        settings.put("emotes_favorites", true);
+        check(press(item(emote("1001", "peepoTwitch", false))), "Removed again");
+        settings.put("emotes_favorites", false);
+    }
+
     private interface Section {
         void run() throws Exception;
     }
@@ -506,6 +643,7 @@ public final class EmotePickerArtProbe {
         section("autocomplete: Twitch's emote source lists the services' emotes", EmotePickerArtProbe::autocomplete);
         section("autocomplete without ':': trigger, Twitch's tokenizer, prefix matches", EmotePickerArtProbe::bareAutocomplete);
         section("favorite emotes: long press, the Favorites section first, stored list", EmotePickerArtProbe::favorites);
+        section("favorite emotes: above Frequently used and the channel's, and the tabs", EmotePickerArtProbe::favoritesFirst);
         if (failures > 0) {
             System.out.println("FAILED: " + failures + " section(s)");
             System.exit(1);

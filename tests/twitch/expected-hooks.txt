@@ -177,9 +177,12 @@ TwitchEmotes.pickerSets
 # Autocomplete without ':' (issue 65): the chat input's ':' check and its tokenizer.
 TwitchEmotes.bareTokenStart
 TwitchEmotes.bareTrigger
-# Favorite emotes (issue 61): the picker item's long press, and the picker's load (to show a change).
+# Favorite emotes (issues 61 and 131): the picker item's long press, the picker's load (to show a change), and
+# Favorites above the other sections with the tabs that scroll to those.
 TwitchEmoteFavorites.longClick
+TwitchEmoteFavorites.moveToTop
 TwitchEmoteFavorites.opened
+TwitchEmoteFavorites.tabPosition
 
 # if badges_ffz
 TwitchBadges.badges
@@ -240,11 +243,11 @@ TwitchInterface.homePage
 TwitchTheme.init
 
 # if force_exoplayer
+TwitchLayout.exoLiveDistance
+TwitchLayout.exoPlaylistReload
 TwitchLayout.forceExoPlayer
 
 # if navigation_bar
-TwitchLayout.exoLiveDistance
-TwitchLayout.exoPlaylistReload
 TwitchLayout.landingInsets
 TwitchLayout.landingLayout
 
