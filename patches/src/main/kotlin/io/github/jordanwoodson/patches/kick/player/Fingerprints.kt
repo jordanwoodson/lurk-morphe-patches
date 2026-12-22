@@ -120,6 +120,14 @@ internal object PlayerTimeUpdateFingerprint : Fingerprint(
     definingClass = VIDEO_PLAYER, name = "emitTimeUpdate", returnType = "V", parameters = emptyList(),
 )
 
+/** One request of Media3's loader. The player asks it for its error while it has nothing left to play. */
+internal const val LOAD_TASK = "Landroidx/media3/exoplayer/upstream/Loader\$LoadTask;"
+
+/** Throws the request's last error once it failed more often in a row than the caller allows. */
+internal object LoadTaskErrorFingerprint : Fingerprint(
+    definingClass = LOAD_TASK, name = "maybeThrowError", returnType = "V", parameters = listOf("I"),
+)
+
 /** Whether the player keeps playing when Kick goes to the background. */
 internal object StaysActiveInBackgroundFingerprint : Fingerprint(
     definingClass = VIDEO_PLAYER, name = "getStaysActiveInBackground", returnType = "Z", parameters = emptyList(),

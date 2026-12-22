@@ -359,6 +359,8 @@
     "12-hour (1:05)": "12 horas (1:05)",
     "Compact chat": "Chat compacto",
     "Less space between chat messages. Applies to chats opened afterwards.": "Menos espacio entre los mensajes del chat. Se aplica a los chats que abras después.",
+    "Reconnect after an outage": "Reconectar tras un corte",
+    "Waits up to five minutes for the network to return, then plays on. Kick gives up after about ten seconds.": "Espera hasta cinco minutos a que vuelva la red y sigue reproduciendo. Kick se rinde a los diez segundos, más o menos.",
     "Fix chat replay": "Corregir repetición del chat",
     "Loads a recorded stream's chat as the video plays, also after seeking back. Kick's own replay rarely loads any.": "Carga el chat de un stream grabado a medida que se reproduce el video, también después de retroceder. La repetición propia de Kick casi nunca carga nada.",
     "Guest chat": "Chat como invitado",

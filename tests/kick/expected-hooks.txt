@@ -94,6 +94,10 @@ KickSpeed.onPicked
 # Audio interruptions
 AudioInterruptions.ignore
 
+# Reconnect after an outage
+KickReconnect.failuresAllowed
+KickReconnect.onError
+
 # Every quality ceiling: Default video quality's mobile-data limit, Keep the chosen quality
 KickPlayer.onVideoTracksRead
 KickQuality.maxResolution

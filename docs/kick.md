@@ -42,6 +42,13 @@ four, up to half an hour. That was checked on the emulator with Android's own do
 which fell behind the live window. `adb emu network speed` is no use for this: it cuts the stream off altogether. The
 emulator often garbles the picture after a change of quality, with the switch off too.
 
+**Reconnect after an outage** (off until you turn it on) keeps the player waiting while the network is gone, for five minutes at most. Kick's
+player gives up after about ten seconds without one: the error has only a Close button and stays when the network is
+back, in the unpatched app too. A live stream has moved on by then, so the player goes back to its live edge; a recording
+plays on where it stopped. A refusal by the server still ends playback at once. Checked on the emulator with Wi-Fi and
+mobile data off for 25 and 100 seconds during a live stream. Kick's chat page reloads itself while there is no network, so chat
+shows "Error while loading chat" afterwards until you tap **Try again**, with or without Lurk.
+
 **Default playback speed** and **Remember playback speed** set the speed the first time a video or clip is ready to
 play, and Kick's speed menu shows it. A speed picked in the menu stands until the app closes its player. Live
 streams play at 1x, also while rewound: any faster and they run into the live edge.
