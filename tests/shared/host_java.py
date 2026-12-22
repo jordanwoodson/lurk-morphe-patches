@@ -134,7 +134,7 @@ STUBS = {
         public boolean isCleartextTrafficPermitted(String host){return cleartext;} }''',
     'android/os/Build.java': '''package android.os; public class Build {
         public static class VERSION {public static final int SDK_INT=36;}
-        public static class VERSION_CODES {public static final int S=31;} }''',
+        public static class VERSION_CODES {public static final int O=26,S=31;} }''',
     'android/os/VibrationEffect.java': '''package android.os; public class VibrationEffect {
         public static final int DEFAULT_AMPLITUDE=-1;
         public static VibrationEffect createOneShot(long d,int a){return new VibrationEffect();} }''',
