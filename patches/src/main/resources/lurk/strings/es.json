@@ -243,7 +243,7 @@
     "Fill screen": "Llenar la pantalla",
     "Zooms widescreen video to fill the screen in landscape. Vertical video, side-by-side chat and picture-in-picture keep their usual size.": "Amplía el video panorámico para llenar la pantalla en horizontal. El video vertical, el chat al lado del video y la pantalla en pantalla conservan su tamaño habitual.",
     "Mute live ads": "Silenciar anuncios en vivo",
-    "Experimental: ads could not be observed signed out. Mutes and blacks out an ad break Kick's player reports, until it ends. The ad still plays for its full length.": "Experimental: no se pudieron observar anuncios sin iniciar sesión. Silencia y pone en negro una pausa publicitaria que informa el reproductor de Kick, hasta que termina. El anuncio se reproduce igual durante toda su duración.",
+    "Experimental: ads could not be observed signed out. Mutes and blacks out an ad break Kick's player reports, until it ends. The ad still plays for its full length. With Disable analytics on, only ad markers in the stream itself are seen.": "Experimental: no se pudieron observar anuncios sin iniciar sesión. Silencia y pone en negro una pausa publicitaria que informa el reproductor de Kick, hasta que termina. El anuncio se reproduce igual durante toda su duración. Con Desactivar análisis activado, solo se detectan las marcas de anuncios del propio stream.",
     "No automatic picture-in-picture": "Sin pantalla en pantalla automática",
     "Don't open the floating video when you leave Kick while watching.": "No abre el video flotante cuando sales de Kick mientras miras algo.",
     "Player gestures": "Gestos del reproductor",

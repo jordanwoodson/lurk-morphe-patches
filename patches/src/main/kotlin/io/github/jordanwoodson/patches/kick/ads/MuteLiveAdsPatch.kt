@@ -52,7 +52,8 @@ val muteLiveAdsPatch = bytecodePatch(
                 KEY,
                 "Mute live ads",
                 "Experimental: ads could not be observed signed out. Mutes and blacks out an ad break Kick's player " +
-                    "reports, until it ends. The ad still plays for its full length.",
+                    "reports, until it ends. The ad still plays for its full length. With Disable analytics on, only " +
+                    "ad markers in the stream itself are seen.",
                 Section.PLAYBACK,
                 default = false,
             ),

@@ -7,7 +7,9 @@ To get Kick’s code updates, patch a newer supported version.
 
 **Skip VOD ad sessions** uses the original video URL for recorded streams. **Mute live ads** silences and covers
 a live break when the player detects one. Both are experimental. The mute patch was tested with simulated ad
-signals because the signed-out test sessions received no live ads.
+signals because the signed-out test sessions received no live ads. It listens for two signals: ad markers (SCTE-35)
+in the stream itself, and the ad events of the MediaTailor session that Kick's player only keeps while Datazoom runs.
+**Disable analytics** blocks Datazoom, so with it on only the markers in the stream are left.
 
 **Fix chat replay** makes a recorded stream's chat follow the video. Kick loads chat in five-second windows, but
 only asks for a window while the playback position is an exact multiple of five seconds, to the millisecond. That
