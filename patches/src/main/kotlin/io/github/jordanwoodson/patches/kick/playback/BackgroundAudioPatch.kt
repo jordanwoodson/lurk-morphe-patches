@@ -15,8 +15,8 @@ import io.github.jordanwoodson.patches.kick.settings.kickSettings
 import io.github.jordanwoodson.patches.kick.settings.kickSettingsPatch
 import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.invokeStatic
-import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 
@@ -59,9 +59,10 @@ val backgroundAudioPatch = bytecodePatch(
             ApplyPipParamsFingerprint to "player picture-in-picture parameters",
         ).forEach { (fingerprint, what) ->
             fingerprint.kickMatch(what).method.apply {
+                val automatic = argumentRegister(parameterTypes.indexOfFirst { it.toString() == "Z" }, "Z")
                 addInstructions(0, """
-                    ${invokeStatic("$KICK_PLAYER->autoEnterPip(Z)Z", parameterRegister(1))}
-                    move-result p1
+                    ${invokeStatic("$KICK_PLAYER->autoEnterPip(Z)Z", automatic)}
+                    move-result v$automatic
                 """)
             }
         }

@@ -120,9 +120,10 @@ private fun BytecodePatchContext.hookPlayer() {
         """)
     }
     PlayerSetMutedFingerprint.kickMatch("player setMuted").method.apply {
+        val muted = argumentRegister(0, "Z")
         addInstructions(0, """
-            ${invokeStatic("$KICK_ADS->muteRequest(Ljava/lang/Object;Z)Z", parameterRegister(0), parameterRegister(1))}
-            move-result p1
+            ${invokeStatic("$KICK_ADS->muteRequest(Ljava/lang/Object;Z)Z", thisRegister(), muted)}
+            move-result v$muted
         """)
     }
     for ((fingerprint, what) in listOf(PlayerPrepareFingerprint to "player prepare", PlayerCloseFingerprint to "player close")) {

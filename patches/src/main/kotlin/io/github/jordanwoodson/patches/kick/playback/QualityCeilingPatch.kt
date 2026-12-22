@@ -14,9 +14,11 @@ import io.github.jordanwoodson.patches.kick.shared.kickHermes
 import io.github.jordanwoodson.patches.kick.shared.kickHermesPatch
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 /** Smali descriptor of the extension's quality class. */
 internal const val KICK_QUALITY = "Lio/github/jordanwoodson/extension/shared/kick/KickQuality;"
@@ -48,11 +50,12 @@ internal val qualityCeilingPatch = bytecodePatch {
         }
         SetMaxResolutionFingerprint.kickMatch("player maxResolution setter").method.apply {
             Locators.record("kick.default_video_quality.set_max_resolution", this)
+            val size = argumentRegister(0, VIDEO_SIZE)
             addInstructions(0, """
                 ${invokeStatic("$KICK_QUALITY->maxResolution(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-                    parameterRegister(0), parameterRegister(1))}
-                move-result-object p1
-                check-cast p1, $VIDEO_SIZE
+                    thisRegister(), size)}
+                move-result-object v$size
+                check-cast v$size, $VIDEO_SIZE
             """)
         }
         val videoTrack = "Lcom/kick/mobile/playerv3/records/VideoTrack;"
