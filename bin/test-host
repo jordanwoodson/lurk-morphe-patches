@@ -34,6 +34,7 @@ checks=(
     tests/kick/verify_sources.py
     tests/kick/test_touch.py
     tests/kick/test_http.py
+    tests/kick/test_streams.py
     tests/kick/test_chat_page.py
     tests/kick/test_chat_parity.py
     tests/kick/test_compiled_bundle.py

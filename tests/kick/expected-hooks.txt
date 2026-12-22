@@ -30,7 +30,7 @@ KickChat.onPage
 KickChat.onPageDisposed
 KickChat.onMessage
 
-# Kick's HTTP clients: Third-party emotes, Guest chat
+# Kick's HTTP clients: Third-party emotes, Guest chat, Hide streams
 KickHttp.withInterceptor
 
 # Third-party emotes

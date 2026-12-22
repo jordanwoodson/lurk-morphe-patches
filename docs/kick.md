@@ -67,6 +67,10 @@ screens (`bin/emu --fold`), not on a real device.
 
 - **Disable analytics** blocks Firebase Analytics, Insider, Datadog, Mux, Datazoom and Google PAL requests.
   Kick still receives the playback request. The optional device fingerprinting block can interfere with sign-up and age checks.
+- **Hide streams** shortens the lists Kick's servers send: Home, Browse, category pages, clips and the streams a search finds.
+  Hidden categories lose their tiles too. Search still finds hidden channels and categories, and a category you open
+  yourself shows its streams. The suggestions under the search field don't name a stream's category, so only channels
+  and words count there. The lists of a signed-in Home are covered by Kick's code but weren't seen signed in.
 - **Guest chat** opens chat without your sign-in token. Posting is disabled. Playback and Kick’s own live connection can still identify you.
 - **Chat font** draws chat in the phone's own font (the phone maker's, or Roboto), or in Android's condensed, serif or monospace font.
   Kick's own font, Inter, is downloaded from Google Fonts. A font file of your own can't be picked yet.

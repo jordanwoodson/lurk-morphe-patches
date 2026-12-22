@@ -18,19 +18,35 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'shared'))
 from host_java import run  # noqa: E402
+from json_double import JSON_DOUBLE  # noqa: E402
+
+# The interceptor and what it asks: Hide streams' lists and rules (tests/kick/test_streams.py).
+HELPERS = ['kick/KickHttp.java', 'kick/KickStreams.java', 'StreamFilter.java', 'ChatFilter.java']
 
 DOUBLES = {
     'okhttp3/HttpUrl.java': '''package okhttp3; public class HttpUrl { final java.net.URI uri;
         public HttpUrl(String url){uri=java.net.URI.create(url);}
-        public String host(){return uri.getHost();} public String encodedPath(){return uri.getRawPath();} }''',
+        public String host(){return uri.getHost();} public String encodedPath(){return uri.getRawPath();}
+        public String queryParameter(String name){if(uri.getRawQuery()==null)return null;
+            for(String pair:uri.getRawQuery().split("&")){String[] kv=pair.split("=",2);if(kv[0].equals(name))return kv.length>1?kv[1]:"";}
+            return null;} }''',
+    'okhttp3/MediaType.java': 'package okhttp3; public class MediaType {}',
     'okhttp3/Request.java': '''package okhttp3; public class Request { final HttpUrl url; final String method;
         public Request(String method,String url){this.method=method;this.url=new HttpUrl(url);}
         public HttpUrl url(){return url;} public String method(){return method;} }''',
-    'okhttp3/ResponseBody.java': '''package okhttp3; public class ResponseBody { final String text;
-        public ResponseBody(String text){this.text=text;} public String string() throws java.io.IOException {return text;} }''',
-    'okhttp3/Response.java': '''package okhttp3; public class Response { public final String body;
-        public Response(String body){this.body=body;}
-        public boolean isSuccessful(){return true;} public ResponseBody peekBody(long limit){return new ResponseBody(body);} }''',
+    'okhttp3/ResponseBody.java': '''package okhttp3; public class ResponseBody { final String text; final MediaType type; public boolean closed;
+        public ResponseBody(String text){this(null,text);} ResponseBody(MediaType type,String text){this.type=type;this.text=text;}
+        public static ResponseBody create(MediaType type,String text){return new ResponseBody(type,text);}
+        public MediaType contentType(){return type;} public void close(){closed=true;}
+        public String string() throws java.io.IOException {return text;} }''',
+    'okhttp3/Response.java': '''package okhttp3; public class Response { public final String body; public final ResponseBody source; final boolean ok;
+        public Response(String body){this(new ResponseBody(new MediaType(),body),true);}
+        public Response(ResponseBody source,boolean ok){this.source=source;this.body=source.text;this.ok=ok;}
+        public boolean isSuccessful(){return ok;} public ResponseBody body(){return source;}
+        public ResponseBody peekBody(long limit){return new ResponseBody(body.length()>limit?body.substring(0,(int)limit):body);}
+        public Builder newBuilder(){Builder b=new Builder();b.body=source;b.ok=ok;return b;}
+        public static class Builder {ResponseBody body;boolean ok; public Builder body(ResponseBody b){body=b;return this;}
+            public Response build(){return new Response(body,ok);} } }''',
     'okhttp3/Interceptor.java': '''package okhttp3; public interface Interceptor {
         Response intercept(Chain chain) throws java.io.IOException;
         interface Chain {Request request(); Response proceed(Request request) throws java.io.IOException;} }''',
@@ -47,7 +63,9 @@ DOUBLES = {
     'io/github/jordanwoodson/extension/shared/settings/Settings.java': '''package io.github.jordanwoodson.extension.shared.settings;
         public class Settings { public static final java.util.Map<String,String> values=new java.util.HashMap<>();
             public static android.content.Context context=new android.content.Context();
+            public static boolean isRegistered(String k){return values.containsKey(k);}
             public static boolean isEnabled(String k){return Boolean.parseBoolean(values.getOrDefault(k,"false"));}
+            public static String getText(String k){return values.getOrDefault(k,"");} public static long changes(){return -1;}
             public static android.content.Context appContext(){return context;} }''',
     'android/os/Looper.java': '''package android.os; public class Looper { public static Looper main=new Looper();
         public static Looper getMainLooper(){return main;} }''',
@@ -155,4 +173,4 @@ public class KickHttpProbe {
 '''
 
 if __name__ == '__main__':
-    run('KickHttpProbe', ['kick/KickHttp.java'], PROBE, extra=DOUBLES)
+    run('KickHttpProbe', HELPERS, PROBE, extra=JSON_DOUBLE | DOUBLES)
