@@ -1,6 +1,6 @@
 package io.github.jordanwoodson.patches.shared
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels as morpheAddInstructionsWithLabels
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -31,7 +31,7 @@ private fun method(locals: Int, code: String): MutableMethod = ImmutableMethod(
     "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
     MutableMethodImplementation(locals + 3).apply { addInstruction(BuilderInstruction10x(Opcode.RETURN_VOID)) },
 ).toMutable().apply {
-    addInstructionsWithLabels(0, code)
+    morpheAddInstructionsWithLabels(0, code)
     implementation!!.removeInstruction(implementation!!.instructions.size - 1)
 }
 
@@ -113,5 +113,17 @@ fun main() {
         method(4, "const-wide/16 v0, 0x0\ninvoke-virtual { v1 }, Ljava/lang/Object;->hashCode()I\nreturn-void").neverDereferenced(1, dereference)
     }
     refuses("a register nothing sets") { method(2, "nop\ninvoke-static { v0 }, Lapp/Test;->use(I)V\nreturn-void").sourceOf(APP, 0, 1) }
+    // A line the smali compiler rejects fails the patch with one line that names the method and quotes the smali.
+    val high = "invoke-static { v17 }, Lapp/Test;->use(Ljava/lang/Object;)V"
+    for ((what, insert) in listOf<Pair<String, (MutableMethod) -> Unit>>(
+        "addInstruction" to { it.addInstruction(0, high) },
+        "addInstructions" to { it.addInstructions(0, "nop\n$high") },
+        "addInstructionsWithLabels" to { it.addInstructionsWithLabels(0, "if-eqz v16, :end\n$high\n:end\nnop") },
+        "replaceInstruction" to { it.replaceInstruction(0, high) },
+    )) check("$what with a register above v15", true) {
+        val target = method(17, "nop\nreturn-void")
+        val message = try { insert(target); "" } catch (e: PatchException) { e.message.orEmpty() }
+        "Lapp/Test;->m" in message && high in message && "\n" !in message && target.implementation!!.instructions.size == 2
+    }
     println("PASS: $checks register checks")
 }

@@ -31,18 +31,19 @@ internal fun MutableMethod.compileChecked(smali: String): List<BuilderInstructio
     val compiled = try {
         smali.toInstructions(this)
     } catch (e: IllegalStateException) {
-        throw notCompiled("some", expected, smali, e)
+        // "Could not compile the instructions:", then the compiler's messages, then the smali.
+        val lines = e.message.orEmpty().lines()
+        throw notCompiled("some", expected, smali, " (${(lines.getOrNull(1) ?: lines.first()).trim()})")
     }
     if (compiled.size != expected) throw notCompiled("${expected - compiled.size}", expected, smali)
     return compiled
 }
 
-private fun MutableMethod.notCompiled(missing: String, expected: Int, smali: String, cause: Exception? = null) = PatchException(
+private fun MutableMethod.notCompiled(missing: String, expected: Int, smali: String, reason: String = "") = PatchException(
     "Lurk: $missing of $expected injected instructions in $definingClass->$name did not " +
         "compile, most likely a register above v15 in a four-bit form (use /range, /from16 or " +
-        // On one line: bin/bump shows the last line of a failure's message.
-        "invokeStatic()): " + smali.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; "),
-    cause,
+        // On one line and without the compiler's exception as its cause: bin/bump shows the last line of a failure.
+        "invokeStatic()): " + smali.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("; ") + reason,
 )
 
 /** Labels of [smali]'s own only work at the start of the method; [addInstructionsWithLabels] takes them anywhere. */
