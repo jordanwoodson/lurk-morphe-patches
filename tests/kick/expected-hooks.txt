@@ -114,6 +114,10 @@ KickSpeed.onPicked
 # if audio_focus
 AudioInterruptions.ignore
 
+# if reconnect_after_outage
+KickReconnect.failuresAllowed
+KickReconnect.onError
+
 # if default_video_quality pin_quality
 # Every quality ceiling: Default video quality's mobile-data limit, Keep the chosen quality
 KickPlayer.onVideoTracksRead

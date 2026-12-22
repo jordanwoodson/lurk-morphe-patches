@@ -239,11 +239,33 @@ internal open class HermesBundle(
         val properties = reads.map(::stringId)
         val constants = loads.map(::stringId)
         return functions.filter { function ->
-            if (function.body.isEmpty()) return@filter false
-            val instructions = runCatching { instructions(function) }.getOrNull() ?: return@filter false
-            properties.all { id -> instructions.any { it.propertyId() == id } } &&
-                constants.all { id -> instructions.any { it.stringLoaded() == id } }
+            val names = names[function.id] ?: return@filter false
+            properties.all { it in names.read } && constants.all { it in names.loaded }
         }.singleOrNull() ?: fail("expected one $what function")
+    }
+
+    /** The string IDs in one function's code, and whether it has a string switch. */
+    private class Names(instructions: List<HermesInstruction>) {
+        /** Properties read, by GetById and its variants. */
+        val read = instructions.mapNotNull { it.propertyId() }.distinct().toIntArray()
+        /** Strings loaded, by LoadConstString. */
+        val loaded = instructions.mapNotNull { it.stringLoaded() }.distinct().toIntArray()
+        /** Properties written, by PutById. */
+        val written = instructions.filter { it.op == PUT_BY_ID_LOOSE || it.op == PUT_BY_ID_STRICT }
+            .map { it.u16(4) }.distinct().toIntArray()
+        val switchesOnStrings = instructions.any { it.op == STRING_SWITCH }
+    }
+
+    /**
+     * Every function's [Names], by function ID, so that the searches through the whole bundle decode it once and not for
+     * each patch. Null for a function without a body and for one that doesn't decode. The instructions themselves
+     * aren't kept: they would take hundreds of megabytes.
+     */
+    private val names: List<Names?> by lazy {
+        functions.map { function ->
+            if (function.body.isEmpty()) null
+            else runCatching { instructions(function) }.getOrNull()?.let(::Names)
+        }
     }
 
     /**
@@ -282,9 +304,19 @@ internal open class HermesBundle(
     fun metroModule(exports: List<String>, direct: Boolean): Int {
         ensure(exports.isNotEmpty(), "empty Metro signature")
         val exportIds = exports.map(::stringId)
+        val candidates = metroFactories.filter { (_, factory) ->
+            val names = names[factory.id] ?: Names(instructions(factory)) // Fails as the decoder does.
+            exportIds.all { (!direct && it in names.loaded) || it in names.written }
+        }.map { it.first }
+        return candidates.singleOrNull()
+            ?: fail("expected one Metro factory exporting ${exports.joinToString()}, found $candidates")
+    }
+
+    /** Every module registration in the bundle's `global` function: the module's number and its factory. */
+    private val metroFactories: List<Pair<Int, HermesFunction>> by lazy {
         val define = stringId("__d")
         val global = instructions(function("global"))
-        val candidates = mutableListOf<Int>()
+        val factories = mutableListOf<Pair<Int, HermesFunction>>()
         for (index in 0 until global.size - 3) {
             val load = global[index]
             if (load.propertyId() != define) continue
@@ -300,14 +332,9 @@ internal open class HermesBundle(
             if (call.u8(2) != load.u8(1) || call.u8(4) != closure.u8(1) || call.u8(5) != id.u8(1) ||
                 (deps != null && call.u8(6) != deps.u8(1))) continue
             val factory = functions.getOrNull(closure.u16(3)) ?: continue
-            val body = instructions(factory)
-            if (exportIds.all { expected -> body.any { instruction ->
-                    (!direct && instruction.stringLoaded() == expected) ||
-                        (instruction.op in setOf(PUT_BY_ID_LOOSE, PUT_BY_ID_STRICT) && instruction.u16(4) == expected)
-                } }) candidates += if (id.op == LOAD_CONST_UINT8) id.u8(2) else id.u32(2)
+            factories += (if (id.op == LOAD_CONST_UINT8) id.u8(2) else id.u32(2)) to factory
         }
-        return candidates.singleOrNull()
-            ?: fail("expected one Metro factory exporting ${exports.joinToString()}, found $candidates")
+        factories
     }
 
     // endregion
@@ -444,7 +471,8 @@ internal open class HermesBundle(
     fun stringLoads(id: Int): List<Pair<HermesFunction, HermesInstruction>> {
         val seen = HashSet<Int>()
         return functions.filter { it.body.isNotEmpty() && seen.add(it.offset) }.flatMap { function ->
-            instructions(function).filter { it.stringLoaded() == id }.map { function to it }
+            if (names[function.id]?.let { id !in it.loaded } == true) emptyList()
+            else instructions(function).filter { it.stringLoaded() == id }.map { function to it }
         }
     }
 
@@ -1041,7 +1069,7 @@ internal open class HermesBundle(
         }, "$label shares storage with another string")
         ensure(functions.none { it.name == original }, "$label names a function")
         ensure((0 until shapeCount).none { shape -> id in shapeKeyIds(shape) }, "$label is an object key")
-        ensure(functions.filter { it.body.isNotEmpty() }.none { function ->
+        ensure(functions.filter { it.body.isNotEmpty() && names[it.id]?.switchesOnStrings != false }.none { function ->
             instructions(function).any { it.op == STRING_SWITCH && id in stringSwitchCases(function, it) }
         }, "$label is a string switch case")
         fun position(load: Pair<HermesFunction, HermesInstruction>) = load.first.offset + load.second.offset
@@ -1135,6 +1163,7 @@ internal open class HermesBundle(
             ?: fail("data edit outside the literal buffer and string tables")
         var windows = changes.filter { it.functionId == DATA }.sortedBy { it.offset }
             .map { it.offset until it.offset + it.original.size }
+        val unique = HashSet<IntRange>()
         while (true) {
             // Merge windows that touch, then widen each one whose bytes also occur elsewhere.
             windows = windows.fold(mutableListOf<IntRange>()) { merged, window ->
@@ -1144,7 +1173,10 @@ internal open class HermesBundle(
                 } else merged += window
                 merged
             }
-            val ambiguous = windows.indexOfFirst { bytes.positions(bytes.copyOfRange(it.first, it.last + 1)).size != 1 }
+            val ambiguous = windows.indexOfFirst {
+                it !in unique && bytes.positions(bytes.copyOfRange(it.first, it.last + 1)).size != 1
+            }
+            unique += if (ambiguous < 0) windows else windows.take(ambiguous)
             if (ambiguous < 0) return windows
             val window = windows[ambiguous]
             ensure(window.last - window.first < 256, "no unique window around data edit at ${window.first}")
@@ -1303,9 +1335,28 @@ internal fun hexBytes(value: String, app: String = "Lurk"): ByteArray {
 internal fun ByteArray.toHex() = joinToString("") { "%02x".format(it.toInt() and 255) }
 internal fun ByteArray.sha256() = digest("SHA-256", this).toHex()
 internal fun digest(name: String, value: ByteArray): ByteArray = MessageDigest.getInstance(name).digest(value)
+/** Every offset at which [pattern] occurs, overlapping ones too. */
 internal fun ByteArray.positions(pattern: ByteArray): List<Int> {
     if (pattern.isEmpty() || pattern.size > size) return emptyList()
     val matches = mutableListOf<Int>()
+    if (size > 4096 && pattern.size > 3) {
+        // The whole bundle: Horspool's search, which skips ahead by how far the byte under the pattern's last one is
+        // from the pattern's end.
+        val last = pattern.size - 1
+        val skip = IntArray(256) { pattern.size }
+        for (index in 0 until last) skip[pattern[index].toInt() and 255] = last - index
+        var offset = 0
+        while (offset <= size - pattern.size) {
+            val under = this[offset + last]
+            if (under == pattern[last]) {
+                var index = 0
+                while (index < last && this[offset + index] == pattern[index]) index++
+                if (index == last) matches += offset
+            }
+            offset += skip[under.toInt() and 255]
+        }
+        return matches
+    }
     for (offset in 0..size - pattern.size) {
         if (this[offset] != pattern[0]) continue
         var index = 1

@@ -27,8 +27,9 @@ import org.json.JSONException;
  * responses give the channel's slug for its ID, which leads to the owner; they are only read, never changed. Guest chat refuses
  * the requests that post to chat (a message, a reply or a quick emote, and a celebration's action, which can post
  * one), so nothing is sent as you while the chat page reads chat as a guest. Hide streams shortens the lists of
- * streams, videos and clips that Kick's API answers with ({@link KickStreams}). The only extension class that names
- * OkHttp, which Kick ships unrenamed; Twitch and Rumble never load it.
+ * streams, videos and clips that Kick's API answers with ({@link KickStreams}). With Debug logging on, the log says how
+ * Kick's server answered the sign-in and account requests. The only extension class that names OkHttp, which Kick
+ * ships unrenamed; Twitch and Rumble never load it.
  */
 @SuppressWarnings("unused")
 public final class KickHttp implements Interceptor {
@@ -39,6 +40,9 @@ public final class KickHttp implements Interceptor {
     /** What posts to a chat: messages/send/{chatroom} (messages, replies, quick emotes) and a celebration's action. */
     private static final Pattern SEND =
             Pattern.compile("/api/v2/(?:messages/send/[^/]+|chatrooms/[^/]+/celebrations/[^/]+/action)/?");
+    /** Signing in, and the account check that keeps someone signed in: Kick shows a guest while it fails. */
+    private static final Pattern ACCOUNT =
+            Pattern.compile("/mobile/login|/api/v1/(?:google-mobile-login|apple-mobile-login|user)");
     /** What the toast says for a refused send, the same words as Rumble's Guest chat. Translated where it is shown. */
     static final String SEND_REFUSED = Strings.later("Guest chat is on: sending is disabled");
     /** A short toast stays up for about two seconds; another refusal within that adds none. */
@@ -65,7 +69,7 @@ public final class KickHttp implements Interceptor {
         boolean channels = KickChat.on(KickChat.SEVEN_TV) || KickChat.on(KickChat.SEVEN_TV_BADGES);
         boolean sends = KickChat.on(ANONYMOUS);
         boolean streams = Settings.isRegistered(StreamFilter.KEY);
-        if (channels || sends || streams) builder.addInterceptor(new KickHttp(channels, sends, streams));
+        if (channels || sends || streams || Logger.debug()) builder.addInterceptor(new KickHttp(channels, sends, streams));
         return builder;
     }
 
@@ -82,7 +86,8 @@ public final class KickHttp implements Interceptor {
             sayWhy();
             throw new IOException("Lurk: sending is off while Guest chat is on");
         }
-        Response response = chain.proceed(request);
+        Response response = kick && ACCOUNT.matcher(url.encodedPath()).matches()
+                ? logged(chain, request, url.encodedPath()) : chain.proceed(request);
         if (channels && response.isSuccessful() && kick && CHANNEL.matcher(url.encodedPath()).matches()) {
             try {
                 KickChat.onChannel(response.peekBody(PEEK_LIMIT).string());
@@ -94,6 +99,22 @@ public final class KickHttp implements Interceptor {
             return withoutHidden(url, response);
         }
         return response;
+    }
+
+    /**
+     * Kick shows the same words for most failures to sign in and nothing when the account check fails (issues 139 and
+     * 153). The log tells a refusal by the server from a request that got no answer: the path and the status, nothing
+     * of what was sent or answered.
+     */
+    private static Response logged(Chain chain, Request request, String path) throws IOException {
+        try {
+            Response response = chain.proceed(request);
+            Logger.d("account: " + request.method() + " " + path + ": status " + response.code());
+            return response;
+        } catch (IOException e) {
+            Logger.d("account: " + request.method() + " " + path + ": no answer, " + e.getClass().getSimpleName());
+            throw e;
+        }
     }
 
     /** The response with a shorter list, or as it came when nothing is hidden or it isn't the JSON expected. */
