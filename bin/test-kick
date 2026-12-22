@@ -30,10 +30,14 @@ adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
 # The stock bundle's hash is written once, in the Hermes helper.
 stock=$(sed -n 's/.*const val SOURCE_SHA256 = "\([0-9a-f]\{64\}\)".*/\1/p' "$PATCHES_SRC/kick/shared/Hermes.kt")
 [[ ${#stock} == 64 ]] || die "no SOURCE_SHA256 in kick/shared/Hermes.kt"
-result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin BundleProbe $remote/app.apk $remote/cache $stock" 2>&1)
+result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin BundleProbe $remote/app.apk $remote/cache $stock" 2>&1) ||
+    true # Its output says what failed; the checks below fail the run.
 printf '%s\n' "$result"
-[[ "$result" == *"PASS: loader defaults"* && "$result" != *"Exception"* && "$result" != *"Error"* ]] ||
-    die "bundle loader probe did not pass"
+[[ "$result" == *"PASS: loader defaults"* && "$result" == *"PASS: private copy reused"* &&
+    "$result" != *"Exception"* && "$result" != *"Error"* ]] || die "bundle loader probe did not pass"
+for check in "Disable analytics" "Show exact counts" "Fill screen"; do
+    [[ "$result" == *"PASS: $check"* || "$result" == *"SKIP: $check"* ]] || die "the bundle probe says nothing of $check"
+done
 # A fresh process: the player probe prepares its own main Looper and settings.
 result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin PlayerProbe $remote/app.apk" 2>&1) ||
     true # Its output says what failed; the check below fails the run.
