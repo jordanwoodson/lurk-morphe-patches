@@ -34,6 +34,7 @@ checks=(
     tests/rumble/test_remote.py
     tests/rumble/test_state_transitions.py
     tests/rumble/test_video_stats.py
+    tests/rumble/verify_settings.py
     tests/kick/verify_player.py
     tests/kick/verify_privacy.py
     tests/kick/verify_sources.py
