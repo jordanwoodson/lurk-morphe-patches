@@ -401,7 +401,7 @@ public final class TwitchChatKeywords {
      * The String fields of {@code model} whose value its toString prints right after {@code label}, or null if
      * none does.
      */
-    private static Field[] labelled(Object model, String label) throws ReflectiveOperationException {
+    static Field[] labelled(Object model, String label) throws ReflectiveOperationException {
         String described = model.toString();
         List<Field> found = new ArrayList<>();
         for (Class<?> type = model.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {

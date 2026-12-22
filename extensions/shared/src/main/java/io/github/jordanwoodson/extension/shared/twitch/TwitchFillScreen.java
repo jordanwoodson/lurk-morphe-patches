@@ -2,7 +2,6 @@ package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.view.DisplayCutout;
@@ -141,7 +140,7 @@ public final class TwitchFillScreen {
             return false;
         }
         if (player.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) return false;
-        Activity activity = activity(player.getContext());
+        Activity activity = TwitchContext.activity(player.getContext());
         if (activity != null && activity.isInPictureInPictureMode()) return false;
         if (theatre && presenter(player) == null) return false;
         View screen = player.getRootView();
@@ -284,7 +283,7 @@ public final class TwitchFillScreen {
     /** Android 10: lets the window into the cutout area, which Twitch only asks for from Android 11. */
     private static void window(View player, Claim claim) {
         if (Build.VERSION.SDK_INT < 28) return;  // no cutouts, and no cutout mode to set, before Android 9
-        Activity activity = activity(player.getContext());
+        Activity activity = TwitchContext.activity(player.getContext());
         Window window = activity != null ? activity.getWindow() : null;
         if (window == null) return;
         WindowManager.LayoutParams attributes = window.getAttributes();
@@ -491,13 +490,5 @@ public final class TwitchFillScreen {
         } catch (IllegalArgumentException e) {
             return sibling;
         }
-    }
-
-    private static Activity activity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 }
