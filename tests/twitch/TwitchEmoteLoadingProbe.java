@@ -95,12 +95,8 @@ public final class TwitchEmoteLoadingProbe {
     }
     /** Waits until no list is loading (all three lanes idle). */
     static void settle() throws Exception {
-        Set<?> loading = (Set<?>) field("TwitchEmotes", "LOADING");
-        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        while (!loading.isEmpty()) {
-            if (System.nanoTime() > end) throw new AssertionError("still loading: " + loading);
-            Thread.sleep(10);
-        }
+        Map<?, ?> loading = (Map<?, ?>) field("TwitchEmotes", "RN_REQUESTS");
+        waitFor(() -> { synchronized (loading) { return loading.isEmpty(); } }, "lists still loading");
     }
     static void waitFor(BooleanSupplier condition, String why) throws Exception {
         long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
@@ -260,7 +256,8 @@ public final class TwitchEmoteLoadingProbe {
                 check(resolved("123").containsKey("Channel7"), "channel emotes after the retry");
                 check((Integer) entryField(entry("7:123"), "failures") == 0, "an answer clears the failures");
 
-                // Failing again later keeps the emotes it had; the retry times grow.
+                // Failing again later keeps the emotes it had, so nothing made from them is rebuilt; the retry times grow.
+                int revision = (Integer) call("rnRevision", new Class<?>[0]);
                 advance(10 * 60_000L + 1);
                 ANSWERS.put("https://7tv.io/v3/users/twitch/123", u -> { throw new SocketTimeoutException("timeout"); });
                 resolved("123");
@@ -270,6 +267,7 @@ public final class TwitchEmoteLoadingProbe {
                 resolved("123");
                 settle();
                 check((Integer) entryField(entry("7:123"), "failures") == 2 && calls("https://7tv.io/v3/users/twitch/123") == 4, "second failure");
+                check((Integer) call("rnRevision", new Class<?>[0]) == revision, "a list that kept its emotes counts as changed");
                 advance(6_000);
                 resolved("123");
                 settle();
