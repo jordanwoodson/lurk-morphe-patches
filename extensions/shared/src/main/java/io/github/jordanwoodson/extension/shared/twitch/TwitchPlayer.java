@@ -639,6 +639,12 @@ public final class TwitchPlayer {
         MAIN.removeCallbacks(HIDE_INDICATOR);
     }
 
+    /** The same, taken away after {@code millis}. Main thread. */
+    static void showIndicatorBriefly(Window window, View container, String text, Rect over, long millis) {
+        showIndicator(window, container, text, over);
+        MAIN.postDelayed(HIDE_INDICATOR, millis);
+    }
+
     /** Takes the indicator away at once. Main thread. */
     static void hideIndicatorNow() {
         MAIN.removeCallbacks(HIDE_INDICATOR);

@@ -19,6 +19,9 @@ public final class BundleProbe {
     /** The stock bundle's SHA-256 as Hermes.kt pins it; bin/test-twitch passes it as the third argument. */
     private static String STOCK;
     private static final Map<String, Boolean> switches = new HashMap<>();
+    /** The one choice that selects an edit, instead of a switch: Home's tab row, always (2) or with one tab left (1). */
+    private static final String TAB_ROW = "hide_home_tabs";
+    private static String tabRow = "2";
 
     private static void check(boolean value, String message) {
         if (!value) throw new AssertionError(message);
@@ -60,6 +63,10 @@ public final class BundleProbe {
             (proxy, method, values) -> {
                 if (method.getName().equals("getBoolean")) {
                     return switches.getOrDefault((String) values[0], (Boolean) values[1]);
+                }
+                if (method.getName().equals("getString")) {
+                    Boolean on = TAB_ROW.equals(values[0]) ? switches.get(TAB_ROW) : null;
+                    return on == null ? values[1] : on ? tabRow : "0";
                 }
                 throw new UnsupportedOperationException(method.getName());
             });
@@ -104,6 +111,22 @@ public final class BundleProbe {
             check(Arrays.equals(MessageDigest.getInstance("SHA-1").digest(content),
                 Arrays.copyOfRange(selected, content.length, selected.length)), "Invalid Hermes footer: " + key);
             switches.put(key, false);
+        }
+
+        // "When only one tab is left" leaves the row alone until Clips and Live are hidden too.
+        if (switches.containsKey(TAB_ROW) && switches.containsKey("hide_clips") && switches.containsKey("hide_home_live")) {
+            for (String key : new String[]{"hide_clips", "hide_home_live"}) switches.put(key, true);
+            byte[] row = load(prepare, prepared, defaults, assets, embedded);
+            switches.put(TAB_ROW, true);
+            byte[] none = load(prepare, prepared, defaults, assets, embedded);
+            tabRow = "1";
+            check(!Arrays.equals(none, row), "Always kept the tab row");
+            check(Arrays.equals(load(prepare, prepared, defaults, assets, embedded), none), "One tab left kept the tab row");
+            switches.put("hide_home_live", false);
+            byte[] two = load(prepare, prepared, defaults, assets, embedded);
+            switches.put(TAB_ROW, false);
+            check(Arrays.equals(load(prepare, prepared, defaults, assets, embedded), two), "The tab row went with two tabs left");
+            switches.put("hide_clips", false);
         }
 
         // Cold starts with unchanged settings reuse the prepared copy instead of rewriting 28 MB.

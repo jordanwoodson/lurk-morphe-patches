@@ -51,11 +51,45 @@ chat, stays. Seen working signed out on live shared chats in both players.
 loaded them, so leaving an offline channel's Chat section and coming back dropped everything posted in between. With
 the switch on (the default) each opening asks Twitch again. Checked by running the edited code, not with an account.
 
+**Double tap to seek** skips back or forward when you double tap the left or right third of a past broadcast, by the
+**VOD skip interval** (Twitch's own is 10 seconds back and 30 forward). Each further tap there skips again. In the
+middle, and on live streams, a double tap still changes the chat mode. Twitch has this gesture itself, for signed-in
+accounts in an experiment that also adds swipes and a new layout; the patch opens only the double tap. Checked
+signed out on a past broadcast in the native player, upright and in landscape. Not checked in the React Native
+theatre, which needs an account.
+
+**Default playback speed** and **Remember playback speed** set the speed past broadcasts start at: a fixed one, or the
+one you last picked in the player's options. They change the speed the theatre's player settings start with, so the
+options show it too, and it holds when the player goes to audio only (Twitch goes back to 1x there). A hold for 2x is
+not a pick. Live streams and clips stay at 1x. Checked signed out in the native player by timing the video at 1x,
+1.25x, 1.5x and 1.75x, also after a restart. The React Native theatre has its own speed for rewound live streams, which
+they leave alone.
+
+**Audio interruptions** sets what Twitch does when another app plays sound: pause as Twitch does, play on during short
+sounds such as a navigation voice, or play on always. A call always pauses, also when another app took the sound
+before it, and Twitch's own players still take the sound from each other. When Android asks
+Twitch to be quieter for a moment, Twitch still turns itself down. Checked signed out in the native player with
+another app taking the sound for a while and for good, and with a call on the emulator. The React Native player's own
+listener is run by `bin/test-twitch-playback`; nobody has seen it on a screen, since that player needs an account.
+
+**Stop raid redirects** keeps you on a channel that raids another. Twitch joins every viewer to a raid when it is
+announced and takes along whoever hasn't tapped Leave. With the switch on nobody is joined by Twitch itself, so the
+raid's message offers Join, and only a tap on it takes you along. The moderator view still follows a raid. In the React
+Native theatre a streamer who raids from their own channel stays there too. A raid can't be started for a test and
+needs an account to join, so nobody has seen this on a screen: `bin/test-twitch-raids` runs the two native theatres'
+own code on ART, and `bin/test-twitch-interface-hermes` runs the React Native theatre's edited code.
+
 **Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
 on channels you already follow) and the notification bell out of the stream info under the player and out of
 chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell
 only exist for a followed channel and are covered by `bin/test-twitch-channel-buttons`, which runs Twitch's own
 button states.
+
+Twitch has its own switch for the floating window it opens when you leave the app: **Pop Out** in the player's
+options (the gear, under External Playback Options), also as **Automatically Pop-out Player** in Twitch's settings
+under Preferences. With it off, leaving Twitch opens no window and Background Audio decides whether the sound goes
+on, so Lurk has no patch for it. Checked signed out in the native player; the React Native theatre is given the same
+setting.
 
 **Audio button in picture-in-picture** puts a headphones button beside pause or play in the native player's
 picture-in-picture window. It closes the window and the stream keeps playing as audio with Twitch's playback
@@ -67,6 +101,36 @@ during a stream, it appears with the next pause and play or the next stream. Che
 the emulator: five presses on two live channels (two in a row without restarting Twitch) and one while paused.
 Not checked in the React Native theatre, which needs an account and has a picture-in-picture window of its own
 without the button.
+
+**Hide Home's tab row** leaves out the Following, Live and Clips tabs at the top of Home, always or only when one tab
+is left. Swiping sideways still changes the page. Native Home (tablets and the inner display of a foldable) already
+hides the row of a single tab, so there only Always changes something. In React Native Home one tab is left when
+**Hide Clips** and **Hide Live tab** are both on. The Stories button keeps its place. Checked signed out in both.
+
+**Hide streams** takes streams, videos and clips out of Home, Browse, category pages and search results by channel,
+category or a word in the title or tags. Twitch draws these lists in many places, native and React Native, so the
+items are taken out of the answers of its GraphQL server, where the app's one HTTP client (OkHttp) finishes a
+request. Only the lists named in `TwitchLists` are looked at; everything else goes through unread. Following and
+channel pages stay whole, the categories themselves stay in Browse, and a hidden category still shows its streams when
+you open its page. A channel you search for by name is left out only when the channel itself is hidden. A change
+applies when a list loads again.
+
+Limits: the recaps on a category page stay, and a list ends early when a whole page of it is hidden, so a very common
+word (such as "English", which matches the language tag) can leave Home or a list empty. Checked signed out: Live
+Channels, a category page and the native Home on the inner display. React Native Home needs an account, and Twitch
+refuses searches from an emulator, so for those `tests/twitch/test_lists.py` checks answers in the shape the app
+asks for, and `bin/test-twitch-lists` runs the hook with the app's own HTTP classes.
+
+**No automatic feed refresh** keeps Home and Browse as they are when you come back to the app. Twitch empties and loads
+Home again after 15 minutes away, Browse and a category's page after 5, and a category's Clips every time, so the list
+jumps to a new top. The native lists each ask a timer (`TwitchFeedRefresh` answers for it), the Clips page starts
+listening to its list again when it comes back (it now keeps listening), and React Native Home has one hook for it,
+which the switch leaves out. Pulling down still loads a list, and Following and the notifications keep updating. A
+channel's list of videos shares its code with a category's and stays too. Browse is made anew when you switch to it
+from another tab, so it loads then as before. Checked signed out: Browse, a category's three lists and the native Home
+on the inner display. React Native Home needs an account, so its hook is run by `tests/twitch/FeedRefreshProbe.kt`.
+
+**Use the camera cutout area** (`ignore_cutout`) shares its hooks and `TwitchFillScreen` with Fill screen. Twitch pads the native theatre by the cutout; while the player touches the cutout's strip in landscape, that padding goes and everything but the video is padded instead. Without Fill screen nothing is cropped. Chat on the camera's side keeps Twitch's layout. Turning the phone half way round doesn't size the player again, so the insets listener checks again too: test both landscape directions, with chat beside the video and in full screen. The React Native theatre already uses the strip in full screen. Beside chat it keeps clear of the camera, and the switch doesn't change that.
 
 ## Foldables
 

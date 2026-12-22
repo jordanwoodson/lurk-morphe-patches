@@ -11,7 +11,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
  * Audio interruptions in Kick and Rumble: what the app does when another one takes the sound. Both have one audio focus
- * listener that pauses on a loss; the patch asks here first. (Twitch has two players and TwitchAudioFocus.)
+ * listener that pauses on a loss; the patch asks here first. Twitch has two players and a class of its own
+ * (TwitchAudioFocus), which looks for calls here before Android 12.
  */
 @SuppressWarnings("unused")
 public final class AudioInterruptions {
@@ -20,9 +21,9 @@ public final class AudioInterruptions {
     private static final long CALL_CHECK_MS = 1000;
     private static final Runnable CALL_CHECK = AudioInterruptions::checkForCall;
     /** The app's listener, once it lost the focus and played on. */
-    private static WeakReference<AudioManager.OnAudioFocusChangeListener> listener = new WeakReference<>(null);
+    private static volatile WeakReference<AudioManager.OnAudioFocusChangeListener> listener = new WeakReference<>(null);
     /** How long nothing has played since, in milliseconds. */
-    private static long silence;
+    private static volatile long silence;
 
     private AudioInterruptions() {
     }
@@ -38,11 +39,16 @@ public final class AudioInterruptions {
         AudioManager audio = audio();
         if (inCall(audio)) return false;
         Logger.d("audio interruptions: kept playing (" + change + ")");
+        watchForCall(app);
+        return true;
+    }
+
+    /** Looks for a call from now on, for {@code app} (null: stops looking). */
+    public static void watchForCall(AudioManager.OnAudioFocusChangeListener app) {
         listener = new WeakReference<>(app);
         silence = 0;
         MAIN.removeCallbacks(CALL_CHECK);
-        MAIN.postDelayed(CALL_CHECK, CALL_CHECK_MS);
-        return true;
+        if (app != null) MAIN.postDelayed(CALL_CHECK, CALL_CHECK_MS);
     }
 
     /**

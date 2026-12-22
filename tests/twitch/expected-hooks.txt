@@ -35,7 +35,7 @@ TwitchStartup.watchStart
 # The player-view attach hook these patches share.
 TwitchPlayerViews.attached
 
-# if fill_screen
+# if fill_screen ignore_cutout
 # The native player's video sizing, the full-screen containers' insets and the React Native surface sizing.
 TwitchFillScreen.measure
 TwitchFillScreen.insetTypes
@@ -348,6 +348,34 @@ TwitchHoldSpeed.dispatch
 TwitchHoldSpeed.onPlay
 TwitchHoldSpeed.onRelease
 
+# if double_tap_seek
+# Double tap to seek: the video presenter's three questions about a tap, its gestures' switch and the seconds a tap adds.
+TwitchDoubleTap.ask
+TwitchDoubleTap.gestures
+TwitchDoubleTap.total
+
+# if default_speed remember_speed
+# Default and Remember playback speed: the speed in the theatre's player configuration, and the video player following it.
+TwitchSpeed.onSpeed
+TwitchSpeed.startSpeed
+
+# if audio_focus
+# Audio interruptions: both players' audio focus listeners, and every request for the focus in Twitch.
+TwitchAudioFocus.ignores
+TwitchAudioFocus.request
+
+# if hide_home_tabs
+# Hide Home's tab row: native Home showing its tabs. React Native Home's row is an edit of the bundle.
+TwitchHome.showTabs
+
 # if hide_follow_button
 # Hide follow and notification buttons: the constructors of the stream info bar's and chat header's button states.
 TwitchChannelButtons.visible
+
+# if stream_filter
+# Hide streams: every finished response of Twitch's HTTP client.
+TwitchLists.filter
+
+# if no_feed_refresh
+# No automatic feed refresh: instead of the timer of native Home, Browse's two lists and a category's videos.
+TwitchFeedRefresh.due
