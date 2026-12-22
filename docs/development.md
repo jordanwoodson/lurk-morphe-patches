@@ -87,7 +87,7 @@ an app's patch only makes the app use its stacked layout and names its player vi
 
 1. Store the new APK and run `bin/bump <app> <version> [file]`. For a changed Hermes bundle, use `--pin` to update the hash. Check its bytecode version before reusing the compiler.
 2. Fix failed matches and repeat the run. It checks every patch, hooks, fingerprint strings, probe references and the Manager download link. Logs are in `$MORPHE_WORK/bump/<app>-<version>/`. Exercise any patch-time options separately.
-3. Run the probes and open the app. Once APKMirror lists the stable version and `bin/manager-link <app> <version>` passes, update `targets` in `shared/Constants.kt`, refresh the fingerprint list and update the README’s tested variant.
+3. Run the probes and open the app. For Twitch, also run `bin/test-twitch-structure <patched.apk>`, which checks the decoded APK without a device. Once APKMirror lists the stable version and `bin/manager-link <app> <version>` passes, update `targets` in `shared/Constants.kt`, refresh the fingerprint list and update the README’s tested variant.
 4. Commit as `bump(<app>): support <App> <version>`. Until the download link works, keep the bump on a branch.
 
 ## Releasing

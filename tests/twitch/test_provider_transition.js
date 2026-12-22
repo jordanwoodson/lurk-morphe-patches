@@ -39,6 +39,8 @@ transition('43','viewer','1','lurk7s_new');
 transition('43','other','1','lurk7s_new');
 transition('43','other','2','lurk7s_new');
 transition('43','other','2','lurk7s_old','42');
+const mixed=calls.filter(q=>q.op==='acquire').at(-1);
+assert.deepEqual([mixed.channel,mixed.viewed],['42','43'],'a shared chat row names its own channel for emotes and the open one for 7TV');
 render('43','viewer','1','b');const cleanupB=effects[0]();render('43','viewer','1','b');assert.deepEqual(ids(),['lurk7s_new'],'shared destination cache stays correct');
 for(const field of ['id','channel','user','userId']){stale=field;render('43','viewer','1','b');assert.deepEqual(ids(),[],'mismatched '+field+' response cannot reuse cached metadata');}stale=undefined;
 leases.clear();render('43','viewer','1','b');assert.deepEqual(ids(),[],'retired native lease cannot reuse cached metadata');cleanupB();cleanup();

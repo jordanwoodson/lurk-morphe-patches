@@ -175,8 +175,7 @@ public final class TwitchAds {
 
     /**
      * Injection point: the React Native video ad player, instead of parsing its VAST response. Reports
-     * Twitch's own no-fill error ("noAd") to the ad view, asynchronously like the original parse, unless
-     * the player was detached in the meantime.
+     * Twitch's own no-fill error ("noAd") to the ad view on the main thread, unless the player was released.
      */
     public static void declineRnVideoAd(Object player) {
         Logger.blocked("React Native video ad");

@@ -7,12 +7,15 @@ Defaults to bin/test-twitch-interface-hermes output under $MORPHE_WORK (default 
 import hashlib
 import io
 import json
+import logging
 import os
 from pathlib import Path
 import sys
 from hermes_dec.parsers.hbc_file_parser import HBCReader
 from hermes_dec.parsers.hbc_bytecode_parser import parse_hbc_bytecode
 
+# hermes-dec says at every read that it doesn't formally support version 99.
+logging.disable(logging.WARNING)
 root = Path(os.environ.get("MORPHE_WORK", Path.home() / "build/lurk-morphe-patches")) / "twitch-interface"
 base = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else (root / "interface.bundle").read_bytes()
 manifest = json.loads((Path(sys.argv[2]) if len(sys.argv) > 2 else root / "interface-manifest.json").read_text())

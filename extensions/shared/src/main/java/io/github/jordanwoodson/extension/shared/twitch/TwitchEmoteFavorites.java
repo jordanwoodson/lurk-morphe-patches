@@ -36,7 +36,7 @@ public final class TwitchEmoteFavorites {
     /**
      * The section's set ID. The presenter puts the channel's own set first and sorts the others by set ID (a
      * plain String comparison); Twitch's are digits, the services' "lurk..." ones follow them. '!' sorts before
-     * both, so Favorites come right after the channel's set.
+     * both, so Favorites come right after the channel's set, until {@link #moveToTop} puts them first.
      */
     private static final String SET_ID = "!lurkfav";
 
@@ -101,6 +101,53 @@ public final class TwitchEmoteFavorites {
         openPresenter = new WeakReference<>(presenter);
         openChannel = channel;
         openSurface = surface;
+    }
+
+    /**
+     * Injection point: the picker's sections, once Twitch has put Frequently used and the channel's own emotes before
+     * the rest. Moves Favorites to the front.
+     */
+    public static void moveToTop(List sections) {
+        try {
+            if (!Settings.isEnabled(KEY)) return;
+            for (int i = 1; i < sections.size(); i++) {
+                if (isFavorites(sections.get(i))) {
+                    sections.add(0, sections.remove(i));
+                    return;
+                }
+            }
+        } catch (RuntimeException e) {
+            Logger.d("emote favorites: can't move the section: " + e);
+        }
+    }
+
+    /**
+     * Injection point: a tap on one of the picker's tabs scrolls to {@code position}, which Twitch counted as if
+     * Frequently used came first and the channel's emotes second (every section is its emotes and a header). With
+     * Favorites in front, both are one section further down.
+     */
+    public static Integer tabPosition(int position, Object tap, Object state) {
+        try {
+            List sections = stateSections(state);
+            if (sections == null || sections.size() < 2 || !isFavorites(sections.get(0))) return position;
+            int favorites = sectionEmotes(sections.get(0)).size() + 1;
+            int frequent = sectionEmotes(sections.get(1)).size() + 1;
+            switch (((Enum) tappedTab(tap)).name()) {
+                case "FREQUENTLY_USED": return favorites;
+                case "CHANNEL": return favorites + frequent;
+                // Twitch added up the first section and every channel's, so it counted Favorites twice.
+                case "ALL": return position - favorites + frequent;
+                default: return position;
+            }
+        } catch (RuntimeException e) {
+            Logger.d("emote favorites: can't place the tab: " + e);
+            return position;
+        }
+    }
+
+    /** Whether a section of the picker is Favorites: its owner's login is the title, which no channel's can be. */
+    private static boolean isFavorites(Object section) {
+        return Strings.t(TITLE).equals(sectionLogin(section));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -278,10 +325,16 @@ public final class TwitchEmoteFavorites {
     }
 
     private static int indexOf(List<Favorite> favorites, String id) {
+        String wanted = sameEmote(id);
         for (int i = 0; i < favorites.size(); i++) {
-            if (favorites.get(i).id.equals(id)) return i;
+            if (sameEmote(favorites.get(i).id).equals(wanted)) return i;
         }
         return -1;
+    }
+
+    /** One ID for a FrankerFaceZ emote, whether its list came from FrankerFaceZ or from BetterTTV's copy. */
+    private static String sameEmote(String id) {
+        return id.startsWith("lurkz") ? "lurkf" + id.substring(5) : id;
     }
 
     /** Tabs and line breaks would break the stored lines; emote IDs and codes have none. */
@@ -333,6 +386,26 @@ public final class TwitchEmoteFavorites {
      * variants (those keep Twitch's long press), else null.
      */
     static Object pickerEmote(Object item) {
+        return null;
+    }
+
+    /** Replaced at patch time: the owner's login in the header of a picker section, or null when it has no owner. */
+    static String sectionLogin(Object section) {
+        return null;
+    }
+
+    /** Replaced at patch time: a picker section's emote items. */
+    static List sectionEmotes(Object section) {
+        return null;
+    }
+
+    /** Replaced at patch time: the tab (an enum: FREQUENTLY_USED, CHANNEL, ALL) of a tap on the picker's tabs. */
+    static Object tappedTab(Object tap) {
+        return null;
+    }
+
+    /** Replaced at patch time: the sections in the picker's state. */
+    static List stateSections(Object state) {
         return null;
     }
 

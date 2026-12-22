@@ -113,6 +113,9 @@ if __name__ == '__main__':
                    'public ViewGroup.LayoutParams getLayoutParams(){return null;} '
                    'public void setLayoutParams(ViewGroup.LayoutParams p){} '
                    'public void measure(int w,int h){} public int getMeasuredWidth(){return 0;}'),
+               # What the player reads Twitch's seek labels with.
+               'android/content/res/Resources.java': STUBS['android/content/res/Resources.java'].rstrip()[:-1]
+                   + 'public String getString(int id){return "";} public String getResourceEntryName(int id){return "";} }',
                # Hold for 2x speed, which the player only asks whether a long press is its: never, here.
                'io/github/jordanwoodson/extension/shared/twitch/TwitchHoldSpeed.java':
                    'package io.github.jordanwoodson.extension.shared.twitch; '

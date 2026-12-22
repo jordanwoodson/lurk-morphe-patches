@@ -40,8 +40,6 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 public final class TwitchVod {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String GQL = "https://gql.twitch.tv/gql";
-    // The Twitch Android app's public Client-ID. The "moments" query used here is public, so it is
-    // answered without an account token.
 
     private TwitchVod() {
     }

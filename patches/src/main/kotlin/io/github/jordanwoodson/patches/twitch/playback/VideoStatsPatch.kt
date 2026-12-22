@@ -46,7 +46,7 @@ private val videoStatsLabelPatch = resourcePatch {
                 }
             }
         }
-        if (named != 2) throw PatchException("Twitch: the video stats button is in ${'$'}named player layouts, not 2")
+        if (named != 2) throw PatchException("Twitch: the video stats button is in $named player layouts, not 2")
     }
 }
 

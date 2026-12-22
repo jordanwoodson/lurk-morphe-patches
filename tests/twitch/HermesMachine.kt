@@ -95,6 +95,11 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
             "findIndex" -> Fn("findIndex") { _, a -> target.items.indexOfFirst { truth(call(a[0], Undefined, listOf(it))) } }
             "indexOf" -> Fn("indexOf") { _, a -> target.items.indexOfFirst { same(it, a[0]) } }
             "map" -> Fn("map") { _, a -> JsArray(target.items.map { call(a[0], Undefined, listOf(it)) }.toMutableList()) }
+            "filter" -> Fn("filter") { _, a -> JsArray(target.items.filter { truth(call(a[0], Undefined, listOf(it))) }.toMutableList()) }
+            "includes" -> Fn("includes") { _, a -> target.items.any { same(it, a[0]) } }
+            "slice" -> Fn("slice") { _, a ->
+                JsArray(target.items.drop(number(a[0]).toInt()).take(maxOf(0, number(a[1]).toInt() - number(a[0]).toInt())).toMutableList())
+            }
             "join" -> Fn("join") { _, a -> target.items.joinToString(a[0].toString()) }
             "sort" -> Fn("sort") { _, a ->
                 target.items.sortWith { x, y -> number(call(a[0], Undefined, listOf(x, y))).compareTo(0.0) }
@@ -259,7 +264,8 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
                     0x6f -> set(invoke(reg(1), reg(2), listOf(reg(3), reg(4))))
                     0x70 -> set(invoke(reg(1), reg(2), listOf(reg(3), reg(4), reg(5))))
                     0x76 -> { stopped = -1; return reg(0) }
-                    0x84 -> set(closure(bundle.functions[o[2]], environment(1)))
+                    // A function that uses nothing of its scope is made without an environment.
+                    0x84 -> set(closure(bundle.functions[o[2]], if (reg(1) === Undefined) null else environment(1)))
                     0x89 -> set(if (o[1] == 0) self else params.getOrElse(o[1] - 1) { Undefined })
                     0x8b, 0x8c -> set(o[1])
                     0x90, 0x91 -> set(string(1))

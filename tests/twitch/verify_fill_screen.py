@@ -31,6 +31,24 @@ STUBS = {
             public android.content.res.Resources resources = new android.content.res.Resources();
             public android.content.res.Resources getResources() { return resources; }
             public String getPackageName() { return "tv.twitch.android.app"; }
+            public Context getApplicationContext() { return this; }
+        }
+    """,
+    # Only for TwitchContext's toast, which nothing here shows.
+    "android/os/Looper.java": "package android.os; public class Looper { public static Looper getMainLooper() { return null; } }",
+    "android/os/Handler.java": """
+        package android.os;
+        public class Handler {
+            public Handler(Looper looper) { }
+            public boolean post(Runnable work) { work.run(); return true; }
+        }
+    """,
+    "android/widget/Toast.java": """
+        package android.widget;
+        public class Toast {
+            public static final int LENGTH_SHORT = 0;
+            public static Toast makeText(android.content.Context context, CharSequence text, int length) { return new Toast(); }
+            public void show() { }
         }
     """,
     "android/content/ContextWrapper.java": """
@@ -477,10 +495,11 @@ def run(output, repo):
         source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text(content, encoding="utf-8")
         sources.append(str(source))
-    helper = repo / "extensions/shared/src/main/java/io/github/jordanwoodson/extension/shared/twitch/TwitchFillScreen.java"
+    helpers = [repo / "extensions/shared/src/main/java/io/github/jordanwoodson/extension/shared/twitch" / name
+               for name in ("TwitchFillScreen.java", "TwitchContext.java")]
     (output / "FillScreenProbe.java").write_text(PROBE, encoding="utf-8")
     classes = output / "classes"
-    subprocess.run([java_tool("javac"), "-d", str(classes), *sources, str(helper), str(output / "FillScreenProbe.java")],
+    subprocess.run([java_tool("javac"), "-d", str(classes), *sources, *map(str, helpers), str(output / "FillScreenProbe.java")],
                    check=True)
     subprocess.run([java_tool("java"), "-XX:-UsePerfData", "-cp", str(classes), "FillScreenProbe"], check=True)
 

@@ -25,6 +25,8 @@ bin/test-rumble "$apk"
 
 The probes call patched methods on Android. Set `ANDROID_SERIAL` to test another device.
 App-specific scripts also check decoded resources, settings and Hermes bytecode. Each script lists its inputs at the top.
+`bin/test-twitch-structure` and `bin/test-kick-hermes` need no device: they decode the patched APK and compare it with
+the stock one of `bin/decompile`.
 
 | App | Checks |
 | --- | --- |

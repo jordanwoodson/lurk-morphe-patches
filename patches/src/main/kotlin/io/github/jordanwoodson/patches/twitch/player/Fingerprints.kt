@@ -134,6 +134,14 @@ internal object MediaSeekForwardFingerprint : Fingerprint(
     filters = listOf(literal(30000), fieldAccess(name = "FORWARD_BUTTON", opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately())),
 )
 
+// Every use of the talkback of the 10 and 30 second buttons: Compose, the media session and both notifications.
+internal object SeekLabelFingerprint : Fingerprint(
+    filters = listOf(anyInstruction(
+        resourceLiteral(ResourceType.STRING, "rewind_10_vod_talkback"),
+        resourceLiteral(ResourceType.STRING, "forward_30_vod_talkback"),
+    )),
+)
+
 // Every use of an icon that draws Twitch's 10 or 30: the overlay, Compose and notification buttons.
 internal object SeekIconFingerprint : Fingerprint(
     filters = listOf(anyInstruction(

@@ -12,10 +12,18 @@ This is kept per channel: one player moving to its ad-free feed leaves a break o
 
 **Use native player** opens live channels in Twitch’s native player. Several chat and playback options only work there.
 **Force ExoPlayer** changes the playback engine for supported videos and streams. Options tied to Amazon IVS,
-including live ad muting and video stats, apply only when IVS is playing.
+including live ad muting and video stats, apply only when IVS is playing. Left alone, ExoPlayer plays Twitch's live
+streams three target durations (18 seconds) before the playlist's end, about 20 seconds behind the broadcast. Lurk
+starts it 8 seconds before the end and has it load the playlist every 2 seconds instead of every 6. Measured signed
+out in the emulator on public channels: 18 to 23 seconds behind before, 6 to 13 after, with no stall in runs of 75
+seconds to 3 minutes. One channel was down to 1.5 seconds of loaded video at its lowest, so a weak connection can stall
+sooner than before.
 
 ## Player
 
+**Favorite emotes** puts a Favorites section at the top of the picker, above Frequently used and the channel's own
+emotes; Twitch's tabs still scroll to those. The picker needs an account, so this is checked with Twitch's own classes
+in `bin/test-twitch-emotes` and nobody has seen it on screen.
 **Emotes in the picker** adds enabled providers to the picker and to suggestions after a colon.
 **Autocomplete without ':'** also finds provider emotes when the picker switch is off. Twitch's own
 emotes take precedence when the names match. In offline chat, the composer loads the channel’s emotes
@@ -34,6 +42,14 @@ does chat laid over the video. On videos it takes the place of **Refresh stream*
 **Force ExoPlayer** plays. Checked signed out on a past broadcast in the native player (about 9 s of video in
 4.6 s held), on a clip (11 s in 5.7 s) and on a live stream (unchanged); not checked in the React Native
 theatre, which needs an account.
+
+**Hide shared chat label** removes the row under the player that names the channels sharing the chat ("Sharing Chat
+with", and "Live and Sharing Chat with" when they are also live together). "Live with", for guests without a shared
+chat, stays. Seen working signed out on live shared chats in both players.
+
+**Reload chat history** is for the new layout. Twitch answers a chat's recent messages from its cache once it has
+loaded them, so leaving an offline channel's Chat section and coming back dropped everything posted in between. With
+the switch on (the default) each opening asks Twitch again. Checked by running the edited code, not with an account.
 
 **Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
 on channels you already follow) and the notification bell out of the stream info under the player and out of

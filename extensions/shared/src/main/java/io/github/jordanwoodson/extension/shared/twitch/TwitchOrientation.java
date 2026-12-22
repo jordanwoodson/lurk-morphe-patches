@@ -2,7 +2,6 @@ package io.github.jordanwoodson.extension.shared.twitch;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.view.View;
@@ -70,7 +69,7 @@ public final class TwitchOrientation {
             if (previous == NONE) return;
             int restore = previous;
             previous = NONE;
-            Activity activity = activity(view.getContext());
+            Activity activity = TwitchContext.activity(view.getContext());
             if (activity == null || activity.isFinishing() || activity.getRequestedOrientation() != LANDSCAPE) return;
             activity.setRequestedOrientation(restore);
             Logger.d("orientation: restored " + restore);
@@ -78,7 +77,7 @@ public final class TwitchOrientation {
 
         void enter(View view) {
             if (previous != NONE || !view.isAttachedToWindow() || !Settings.isEnabled(KEY) || !inTheatre(view)) return;
-            Activity activity = activity(view.getContext());
+            Activity activity = TwitchContext.activity(view.getContext());
             if (activity == null) return;
             int requested = activity.getRequestedOrientation();
             if (requested == LANDSCAPE
@@ -102,13 +101,5 @@ public final class TwitchOrientation {
             if (((View) parent).getId() == theatreId) return true;
         }
         return false;
-    }
-
-    private static Activity activity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 }
