@@ -39,6 +39,14 @@ switch of its own, never unlocks subscriber emotes, and locks them again after a
 Twitch's decision. The picker needs an account: `bin/test-twitch-emotes` runs Twitch's own chat state and picker
 classes for a follower, someone who doesn't follow, an unfollow and a change of channel; nobody has seen it on screen.
 
+**Hold backspace** keeps deleting while you hold the picker's backspace button. **Delete whole emotes** makes a tap on
+it delete the emote name before the cursor, with the space after it; anything that isn't an emote the picker lists or
+an enabled provider has still loses one character. Held, it deletes four emotes a second. Both work in live chat, chat
+drawers and whispers. The composer for a cheer message and the feed pager's own composer still lose one character per
+tap.
+Checked with Twitch's own handlers of the button in `bin/test-twitch-backspace`; the picker needs an account, so nobody
+has seen it on screen.
+
 **Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
 videos in the native player. Turning the phone upright brings the header back. **Hide chat input** applies
 only to live chat.
@@ -181,5 +189,10 @@ Native patches match Android bytecode. Home and parts of chat also use a Hermes 
 Check both players when changing a shared feature. Twitch 32.5.0 played a live stream with chat while signed out
 on Android 17. The offline composer was checked with simulated input and the Android bridge.
 Signed-in Home and offline chat still need an account test.
+
+When something of Lurk's fails in the native player, on the screen or in the background, it is skipped, Twitch goes on
+without it, and the log names it once ("failed and was skipped", tag `lurk`). `bin/test-twitch-theatre` opens live
+channels on the installed app over and over with another screen size, text size, notch, dark mode and navigation bar
+each round, turns the screen and goes through picture-in-picture, and fails on a crash or on such a line.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch) · [Tests](../tests/twitch) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/twitch.md)

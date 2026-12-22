@@ -287,6 +287,7 @@ TwitchFollowerEmotes.chatState
 TwitchFollowerEmotes.ownedSets
 
 # if video_stats
+TwitchStats.button
 TwitchStats.masterPlaylist
 TwitchStats.statsRows
 
@@ -339,6 +340,10 @@ TwitchChatBars.attachReplay
 
 # if emotes_picker_hold_delete
 TwitchEmoteBackspace.attach
+
+# if emotes_picker_delete_whole
+TwitchEmoteBackspace.delete
+TwitchEmoteBackspace.listed
 
 # if tabletop_mode
 # Tabletop mode: the main screen's onCreate and Twitch's "is the device upright" helper.
