@@ -190,6 +190,10 @@ TwitchEmoteFavorites.tabPosition
 # if badges_ffz
 TwitchBadges.badges
 
+# if paints_7tv
+TwitchSevenTvPaints.beginLine
+TwitchSevenTvPaints.sender
+
 # if hide_hype_train
 TwitchHighlights.celebrationsEnabled
 TwitchHighlights.celebrationsUpdate
