@@ -1,5 +1,6 @@
 package io.github.jordanwoodson.patches.twitch.emotes
 
+import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.twitch.chat.bridgePlaceholder
 import io.github.jordanwoodson.patches.twitch.chat.chatLineBuilder
 import io.github.jordanwoodson.patches.twitch.chat.spanGroupConstructor
