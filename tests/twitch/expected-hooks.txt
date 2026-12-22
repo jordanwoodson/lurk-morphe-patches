@@ -365,3 +365,7 @@ TwitchHome.showTabs
 # if hide_follow_button
 # Hide follow and notification buttons: the constructors of the stream info bar's and chat header's button states.
 TwitchChannelButtons.visible
+
+# if stream_filter
+# Hide streams: every finished response of Twitch's HTTP client.
+TwitchLists.filter

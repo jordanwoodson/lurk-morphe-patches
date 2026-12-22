@@ -91,6 +91,20 @@ is left. Swiping sideways still changes the page. Native Home (tablets and the i
 hides the row of a single tab, so there only Always changes something. In React Native Home one tab is left when
 **Hide Clips** and **Hide Live tab** are both on. The Stories button keeps its place. Checked signed out in both.
 
+**Hide streams** takes streams, videos and clips out of Home, Browse, category pages and search results by channel,
+category or a word in the title or tags. Twitch draws these lists in many places, native and React Native, so the
+items are taken out of the answers of its GraphQL server, where the app's one HTTP client (OkHttp) finishes a
+request. Only the lists named in `TwitchLists` are looked at; everything else goes through unread. Following and
+channel pages stay whole, the categories themselves stay in Browse, and a hidden category still shows its streams when
+you open its page. A channel you search for by name is left out only when the channel itself is hidden. A change
+applies when a list loads again.
+
+Limits: the recaps on a category page stay, and a list ends early when a whole page of it is hidden, so a very common
+word (such as "English", which matches the language tag) can leave Home or a list empty. Checked signed out: Live
+Channels, a category page and the native Home on the inner display. React Native Home needs an account, and Twitch
+refuses searches from an emulator, so for those `tests/twitch/test_lists.py` checks answers in the shape the app
+asks for, and `bin/test-twitch-lists` runs the hook with the app's own HTTP classes.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
