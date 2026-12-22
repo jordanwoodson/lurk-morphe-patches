@@ -61,6 +61,16 @@ if [[ $# -eq 0 ]]; then
             java -jar "$APKTOOL_JAR" d -f -r -p "$WORK/apktool-framework" -o "$out/apktool" "$apk" >/dev/null
             python3 -I "$ROOT/tests/rumble/verify_refresh.py" "$out/apktool" || failed=1
         fi
+        stock="$WORK/rumble/$(sed -n 's/.*AppTarget(version = "\([^"]*\)").*/\1/p' "$(app_constants rumble)")/apktool"
+        if [[ -d "$stock" ]] && python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1])
+from verify_extension_calls import registry_keys
+sys.exit("app_icon" not in registry_keys(sys.argv[2]))' "$ROOT/tests" "$apk"; then
+            note "launcher entries"
+            java -jar "$APKTOOL_JAR" d -f -s -p "$WORK/apktool-framework" -o "$out/resources" "$apk" >/dev/null
+            python3 -I "$ROOT/tests/verify_launcher_entries.py" "$out/resources" "$stock" || failed=1
+        else
+            note "skipped launcher entries: they need Lurk icon and a stock decode (bin/decompile rumble)"
+        fi
     elif [[ "$(unzip -l "$apk")" == *assets/lurk/* ]]; then
         note "FAILED: the APK is patched, but its settings registry can't be read, so its hooks and switches are unchecked"
         failed=1

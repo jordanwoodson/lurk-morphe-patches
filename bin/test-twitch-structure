@@ -71,6 +71,9 @@ resources=(--settings)
 [[ "$keys" != *" disable_analytics "* ]] || resources+=(--privacy)
 [[ ! -f "$decoded/res/mipmap-anydpi-v26/lurk_launcher.xml" ]] || resources+=(--icon)
 run python3 -I "$checks/verify_resources.py" "$decoded" "$stock/apktool" "${resources[@]}"
+if has verify_launcher_entries.py app_icon; then
+    run python3 -I "$ROOT/tests/verify_launcher_entries.py" "$decoded" "$stock/apktool"
+fi
 if has verify_privacy.py disable_analytics block_client_ads block_cookie_notice; then
     run python3 -I "$checks/verify_privacy.py" "$stock/apktool" "$decoded"
 fi
