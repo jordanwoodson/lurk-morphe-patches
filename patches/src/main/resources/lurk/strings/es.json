@@ -448,7 +448,7 @@
     "Fix notifications": "Corregir notificaciones",
     "Register for push notifications with Twitch's original package name and signing certificate, which Firebase requires.": "Registra las notificaciones push con el nombre de paquete y el certificado de firma originales de Twitch, que Firebase exige.",
     "Fix startup hangs": "Corregir bloqueos al iniciar",
-    "Open Twitch when its start screen is still waiting for Branch's link lookup after 5 seconds.": "Abre Twitch cuando su pantalla de inicio sigue esperando la búsqueda de enlaces de Branch después de 5 segundos.",
+    "Open Twitch when its start screen is still waiting for Branch's link lookup after 5 seconds. A twitch.app.link link gets 16 seconds, then Home opens.": "Abre Twitch cuando su pantalla de inicio sigue esperando la búsqueda de enlaces de Branch después de 5 segundos. Un enlace de twitch.app.link tiene 16 segundos; después se abre Inicio.",
     "Fix web page errors": "Corregir errores de páginas web",
     "Keeps pages like Create Clip open when a third-party request fails a certificate check. The request stays blocked.": "Mantiene abiertas páginas como Crear un clip cuando una solicitud de terceros no pasa una verificación de certificado. La solicitud sigue bloqueada.",
     "Hide Activity button": "Ocultar botón Actividad",
