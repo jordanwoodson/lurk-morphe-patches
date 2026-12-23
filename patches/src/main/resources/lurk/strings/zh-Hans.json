@@ -506,7 +506,7 @@
     "Compact stream info": "紧凑直播信息",
     "Moves Follow and Subscribe beside the stream title in landscape.": "横屏时将“关注”和“订阅”移到直播标题旁。",
     "Hide category": "隐藏分类行",
-    "Leaves the category line out of the bar as well.": "同时从信息栏中移除分类行。",
+    "Leaves the category line out of the bar as well, and the tags in Twitch's newer player.": "同时从信息栏中移除分类行；在 Twitch 的新版播放器中还会移除标签。",
     "Fix notifications": "修复通知",
     "Register for push notifications with Twitch's original package name and signing certificate, which Firebase requires.": "使用 Twitch 原始的包名和签名证书注册推送通知，这是 Firebase 的要求。",
     "Fix startup hangs": "修复启动卡住",

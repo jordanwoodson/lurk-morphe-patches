@@ -506,7 +506,7 @@
     "Compact stream info": "Información del stream compacta",
     "Moves Follow and Subscribe beside the stream title in landscape.": "Mueve Seguir y Suscribirse junto al título del stream en horizontal.",
     "Hide category": "Ocultar categoría",
-    "Leaves the category line out of the bar as well.": "También deja la línea de la categoría fuera de la barra.",
+    "Leaves the category line out of the bar as well, and the tags in Twitch's newer player.": "También deja la línea de la categoría fuera de la barra y, en el reproductor nuevo de Twitch, las etiquetas.",
     "Fix notifications": "Corregir notificaciones",
     "Register for push notifications with Twitch's original package name and signing certificate, which Firebase requires.": "Registra las notificaciones push con el nombre de paquete y el certificado de firma originales de Twitch, que Firebase exige.",
     "Fix startup hangs": "Corregir bloqueos al iniciar",
