@@ -57,15 +57,27 @@ has seen it on screen.
 **Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
 videos. Turning the phone upright brings the header back. **Hide chat input** applies only to live chat.
 In the React Native theatre, which signed-in viewers get from Home, "landscape" means chat beside the video: chat over
-the video has no header there and keeps its message box unless you choose Always. That theatre's half was checked by
-running Twitch's edited code (`bin/test-twitch-interface-hermes`); it needs an account, so nobody has seen it on screen.
+the video has no header there and keeps its message box unless you choose Always. That theatre's half is covered by
+`bin/test-twitch-interface-hermes`, which runs Twitch's edited code.
 
 **Hide chat mode button** and **Chat mode button: selected modes only** work in the native player and in the React
 Native theatre, checked the same way.
 
-**Compact stream info** changes the native player only. The React Native theatre draws its channel buttons as a row of
-their own under the title, from the same styles in portrait and landscape; moving them beside it would take new
-JavaScript, not a changed value.
+**Compact stream info** covers both players. In the React Native theatre `chat.js` moves the extensions icon and the
+channel buttons beside the title when the bar shows in landscape, and Hide category also leaves out the tags. On the
+emulator's cover display the bar went from 446 to 338 of 1080 pixels, and to 195 with Hide category. Only Follow was
+seen there; the bell, Gift a Sub and Subscribe need an account and are covered by `tests/twitch/test_channel_metadata.js`.
+
+**Landscape chat width** and **Landscape chat background** follow Twitch 32.5.0's own layout in the React Native
+theatre: the width changes `resolveColumnSplit`, which the video, the chat column and the zoom all read, and the
+background clears the fills of the column, the chat area and the CHAT label. The message box keeps Twitch's fill.
+
+The React Native theatre opens signed out in a local test build: a patch, never committed, that makes
+`RNTheatreRouteDecisionKt.rnTheatreRouteDecision` return `Route`. Seen on screen that way on 2026-12-22 (Twitch 32.5.0,
+emulator): timestamps, 7TV, BTTV and FFZ emotes, text size, alternating rows, highlighted words, deleted messages, chat
+over the video, landscape chat width and background, Hide landscape chat header, Hide chat input, Hide chat mode button
+and Compact stream info. What needs an account there (writing, the emote picker, followed channels) still has only its
+scripts.
 
 **Hold for 2x speed** plays a video or clip at twice the speed while a finger rests on it, and goes back to the
 speed it had when the finger lifts. A live stream is left alone: it has no end to speed towards, and its player

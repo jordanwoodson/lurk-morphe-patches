@@ -17,7 +17,10 @@ import java.util.function.BooleanSupplier;
 public final class TwitchRNChat {
     private static final String ASSET = "lurk-twitch-chat";
     private static final String[] KEYS = {"chat_timestamps", "chat_show_deleted", "chat_keywords", "chat_appearance",
-        "emotes_7tv", "emotes_bttv", "emotes_ffz", "badges_ffz", "badges_chatterino", "badges_pronouns", "badges_7tv"};
+        "emotes_7tv", "emotes_bttv", "emotes_ffz", "badges_ffz", "badges_chatterino", "badges_pronouns", "badges_7tv",
+        TwitchStreamInfo.COMPACT};
+    /** The providers' part of KEYS. */
+    private static final int FIRST_PROVIDER = 4, LAST_PROVIDER = 10;
     private static Object previousLists;
     private static String previousConfig;
     private static int[] previousValues;
@@ -222,7 +225,7 @@ public final class TwitchRNChat {
      */
     private static String config() throws Exception {
         boolean providers = false;
-        for (int i=4;i<KEYS.length;i++) providers |= on(KEYS[i]);
+        for (int i=FIRST_PROVIDER;i<=LAST_PROVIDER;i++) providers |= on(KEYS[i]);
         int[] values = {on("chat_timestamps") ? 1 : 0, Settings.getInt("chat_timestamp_format"),
             on("chat_show_deleted") ? 1 : 0, on("chat_keywords") ? 1 : 0, on("chat_highlight_vibrate") ? 1 : 0,
             on("chat_appearance") ? 1 : 0, Settings.getInt("chat_text_size"), Settings.getInt("chat_me_style"),
@@ -230,7 +233,9 @@ public final class TwitchRNChat {
             Settings.getInt("chat_landscape_opacity"), providers ? 1 : 0,
             on(TwitchEmotes.KEY_PICKER) ? 1 : 0, on(TwitchEmotes.KEY_BARE) ? TwitchEmotes.bareMin() : 0,
             on(TwitchEmotes.KEY_BARE) && TwitchEmotes.bareAnywhere() ? 1 : 0,
-            on("emotes_7tv") || on("emotes_bttv") || on("emotes_ffz") ? 1 : 0};
+            on("emotes_7tv") || on("emotes_bttv") || on("emotes_ffz") ? 1 : 0,
+            on(TwitchStreamInfo.COMPACT) ? 1 : 0,
+            on(TwitchStreamInfo.COMPACT) && on(TwitchStreamInfo.HIDE_CATEGORY) ? 1 : 0};
         Object lists = values[3] == 1 ? TwitchChatKeywords.lists() : null;
         if (previousConfig != null && java.util.Arrays.equals(values, previousValues) && lists == previousLists) {
             return previousConfig;
@@ -242,7 +247,9 @@ public final class TwitchRNChat {
             .put("appearance",values[5] == 1).put("scale",values[6]).put("plain",values[7] == 1)
             .put("alternate",values[8] == 1).put("width",values[9]).put("opacity",values[10])
             .put("picker",values[12] == 1).put("bareMin",values[13]).put("anywhere",values[14] == 1)
-            .put("emotes",values[15] == 1).put("providers",providers).put("revision",revision).toString();
+            .put("emotes",values[15] == 1)
+            .put("compactInfo",values[16] == 1).put("hideCategory",values[17] == 1)
+            .put("providers",providers).put("revision",revision).toString();
         return previousConfig;
     }
 

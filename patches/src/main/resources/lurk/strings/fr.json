@@ -506,7 +506,7 @@
     "Compact stream info": "Informations du live compactes",
     "Moves Follow and Subscribe beside the stream title in landscape.": "Place les boutons « Suivre » et « S'abonner » à côté du titre du live en mode paysage.",
     "Hide category": "Masquer la catégorie",
-    "Leaves the category line out of the bar as well.": "Masque également la ligne de catégorie dans la barre.",
+    "Leaves the category line out of the bar as well, and the tags in Twitch's newer player.": "Masque également la ligne de catégorie dans la barre et, dans le nouveau lecteur de Twitch, les tags.",
     "Fix notifications": "Corriger les notifications",
     "Register for push notifications with Twitch's original package name and signing certificate, which Firebase requires.": "Enregistre les notifications push avec le nom de package et le certificat de signature d'origine de Twitch, exigés par Firebase.",
     "Fix startup hangs": "Corriger les blocages au démarrage",
