@@ -172,7 +172,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 80 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 81 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -235,6 +235,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 | Mute live ads | Mutes the sound and covers the video until a live ad break ends. |
 | Navigation bar | Moves the navigation bar to the top or hides its labels and selected buttons. |
 | No automatic feed refresh | Keeps Twitch's Home and Browse as you left them when you come back to the app. |
+| No automatic picture-in-picture | Keeps Twitch from opening the floating video when you leave the app while watching. |
 | Player gestures | Adds landscape swipes for brightness and volume and sets the rewind and forward intervals. |
 | Playlist proxy | Sends live playlist requests to your proxy. It receives your signed playback token unless the URL uses {channel}. |
 | Refresh stream | Hold the video or settings gear to reload a stream or resume a video at the same spot. |
