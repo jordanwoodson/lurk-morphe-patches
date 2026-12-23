@@ -1,3 +1,17 @@
+## [1.29.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.28.0...v1.29.0-dev.1) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* open native Home for guests on phones ([df78a23](https://github.com/jordanwoodson/lurk-morphe-patches/commit/df78a23cdf5d54a703c9257f491c689b35135af5))
+
+### Shared
+
+#### ✨ New Features
+
+* sign in with Google through MicroG RE in Twitch and Kick ([63d9387](https://github.com/jordanwoodson/lurk-morphe-patches/commit/63d93876587d224190d932c2d7f0947252b5b545))
+
 ## [1.28.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.27.0...v1.28.0) (2026-12-23)
 
 ### Twitch

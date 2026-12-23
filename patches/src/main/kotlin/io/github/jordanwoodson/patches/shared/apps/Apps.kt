@@ -29,6 +29,7 @@ internal val TWITCH = LurkApp(
         "com.google.android.gms.permission.AD_ID",
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     ),
+    certificateSha1 = "8c68c13822723a2b1fa844bed340031beb1f9463",
 )
 
 internal val KICK = LurkApp(
@@ -44,6 +45,7 @@ internal val KICK = LurkApp(
         "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     ),
+    certificateSha1 = "240b5be6d53b05db20c1432ab3a6aed17e7b1b57",
 )
 
 internal val RUMBLE = LurkApp(

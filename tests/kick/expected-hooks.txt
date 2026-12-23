@@ -123,6 +123,12 @@ KickReconnect.onError
 KickPlayer.onVideoTracksRead
 KickQuality.maxResolution
 
+# if google_sign_in
+# Play services' library asks for a service's intent, opens the account screen and asks for an access token.
+GoogleSignIn.service
+GoogleSignIn.screen
+GoogleSignIn.accessToken
+
 # if pin_quality
 KickQuality.onLoad
 KickQuality.onClose

@@ -49,7 +49,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 54 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 55 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -74,6 +74,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 | Fix Back on Home | Lets Android's Back button or gesture leave Kick from Home. Disables over-the-air JavaScript updates. |
 | Fix chat replay | Makes chat replay follow a recorded stream as it plays. Disables over-the-air JavaScript updates. |
 | Force landscape | Opens streams and videos in landscape and turns back when you leave. Disables over-the-air JavaScript updates. |
+| Google sign-in | Lets you sign in with Google in the patched app through MicroG RE, if it is installed. |
 | Guest chat | Opens read-only guest chat while you stay signed in. Disables over-the-air JavaScript updates. |
 | Hide Clips | Hides Clips tabs and the popular clips row on channels. Disables over-the-air JavaScript updates. |
 | Hide Home sections | Hides the featured carousel, recommended streams or categories on Home. Disables over-the-air JavaScript updates. |
@@ -169,7 +170,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 78 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 79 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -206,6 +207,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 | Fix web page errors | Keeps in-app pages open when a third-party request fails a certificate check. The request stays blocked. |
 | Force ExoPlayer | Uses ExoPlayer for supported streams and videos in the native player. |
 | Force landscape | Opens streams and videos in landscape and restores the previous orientation when you leave. |
+| Google sign-in | Lets you sign in with Google in the patched app through MicroG RE, if it is installed. |
 | Guest chat | Opens read-only guest chat while you stay signed in. |
 | Hide Bits tipping | Hides Bits purchase buttons and cheering controls in chat. |
 | Hide Clips | Hides Clips tabs and shelves on Home and channel pages. |
@@ -258,8 +260,9 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 
 ## Help
 
-**Kick says "Something went wrong" when you sign in with Google:** Google ties that sign-in to Kick's own signing key, and patching signs the app with yours.
-Sign in with your email address or handle instead. [More about signing in to Kick](docs/kick.md#sign-in).
+**Signing in with Google fails in Twitch or Kick:** Google ties that sign-in to the app's own signing key, and patching signs the app with yours.
+Install [MicroG RE](https://github.com/MorpheApp/MicroG-RE), which **Google sign-in** then uses, or sign in with your username, email address or handle.
+More about signing in to [Twitch](docs/twitch.md#sign-in) and [Kick](docs/kick.md#sign-in).
 
 For ad coverage, privacy and sign-in details, see the [Twitch](docs/twitch.md), [Kick](docs/kick.md) and [Rumble](docs/rumble.md) notes.
 Use **Report a problem** in Lurk settings to [file a bug](https://github.com/jordanwoodson/lurk-morphe-patches/issues/new?template=bug_report.yml).

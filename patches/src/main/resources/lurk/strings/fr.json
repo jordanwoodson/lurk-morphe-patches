@@ -1,6 +1,7 @@
 {
   "language": "Français",
   "screen": {
+    "Google sign-in in a patched app needs MicroG RE": "La connexion avec Google dans une application patchée nécessite MicroG RE",
     "Sleep timer: playback paused": "Minuteur de veille : lecture en pause",
     "Ad break": "Pause publicitaire",
     "Kick's JavaScript settings don't apply right now.": "Les paramètres JavaScript de Kick ne sont pas appliqués pour le moment.",
@@ -205,6 +206,8 @@
     "Never show Kick's update screens. Update by patching a newer version.": "N'affiche jamais les écrans de mise à jour de Kick. Pour mettre à jour l'application, installe une version plus récente patchée.",
     "Fix Back on Home": "Corriger Retour sur l'accueil",
     "Press Back on Home to leave Kick. Open screens and menus still go back first.": "Appuie sur Retour depuis l'accueil pour quitter Kick. Les écrans et menus ouverts se ferment d'abord.",
+    "Google sign-in": "Connexion avec Google",
+    "Sign in with Google through MicroG RE when it is installed. Google Play services turns down patched apps.": "Passe par MicroG RE, s'il est installé, pour la connexion avec Google. Les services Google Play refusent les applications patchées.",
     "Hide Clips": "Masquer les Clips",
     "Hide Clips tabs and the channel clips row. Shared clip links still open.": "Masque les onglets Clips et la rangée de clips de la chaîne. Les liens de clips partagés restent accessibles.",
     "Hide KICKs tipping": "Masquer les pourboires en KICKs",
