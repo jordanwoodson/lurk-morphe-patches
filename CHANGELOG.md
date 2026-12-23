@@ -1,3 +1,11 @@
+## [1.31.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.30.0...v1.31.0) (2026-12-23)
+
+### Twitch
+
+#### ✨ New Features
+
+* add **No automatic picture-in-picture**, as in Kick ([58ee921](https://github.com/jordanwoodson/lurk-morphe-patches/commit/58ee921eceb62a4dd3184906677ee0b739866eb1))
+
 ## [1.31.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.30.0...v1.31.0-dev.1) (2026-12-23)
 
 ### Twitch
