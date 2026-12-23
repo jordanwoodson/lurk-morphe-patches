@@ -5,6 +5,8 @@
 //                 before the page's own scripts; this only reports whether that worked.
 //   timestamps    show each line's time; textSize the chat text size in px; compact less space between lines
 //   font          the CSS font family list for the whole page, in place of Kick's own
+//   fontFile      with font: its first family, 'Lurk font', is a file whose bytes the app sends afterwards, through
+//                 window.lurkChat.fontPart. "symbols" for a font of emojis or icons only, else "text".
 //   clock         with timestamps: 0 writes the times as 13:05, 1 as 1:05, as on Twitch
 //   ignoreClears  keep the messages when a moderator clears the chat
 //   hide          CSS selectors of chat lines to hide (subs and gifts, hosts, reward redemptions)
@@ -77,6 +79,27 @@
             (document.head || document.documentElement).appendChild(style);
         });
         applied.push('font ' + options.font);
+        if (options.fontFile) {
+            fontFile(options.fontFile === 'symbols');
+            applied.push('font file');
+        }
+    }
+
+    // A picked font arrives in parts (base64), in order. A part of a delivery that began before this page is left out.
+    // A font of symbols isn't used for ASCII: emoji fonts have digits, *, and # for keycaps, drawn blank or as boxes.
+    function fontFile(symbols) {
+        const parts = [];
+        window.lurkChat.fontPart = (index, count, data) => {
+            if (index !== parts.length || parts.length === count) return;
+            const text = atob(data), bytes = new Uint8Array(text.length);
+            for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+            parts.push(bytes);
+            if (parts.length < count) return;
+            new Blob(parts).arrayBuffer()
+                .then((all) => new FontFace('Lurk font', all, symbols ? {unicodeRange: 'U+80-10FFFF'} : {}).load())
+                .then((font) => { document.fonts.add(font); window.lurkChat.fontState = 'loaded'; })
+                .catch((error) => { window.lurkChat.fontState = 'failed'; console.warn('lurk: font file: ' + error); });
+        };
     }
 
     if (options.timestamps && (options.clock === 0 || options.clock === 1)) {

@@ -40,7 +40,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  * break gets ads of its own within seconds. Sessions of Twitch's own "picture-by-picture" player type
  * (Android, 360p at most), which the app shows in a small window during breaks, got neither when this was
  * written. In December 2026, signed out, Twitch stitched the same break into them, for as long as into the
- * stream itself, so in most breaks this finds nothing to switch to and the break plays.
+ * stream itself, so in most breaks this finds nothing to switch to and the break plays. No other player type
+ * helps: 16 pairs of type and platform on 8 channels all started with the ads that the app's own type got.
  * <p>
  * Every Twitch player is an IVS player, and IVS fetches playlists through its own Java HTTP client.
  * Usher (master) playlists are read on the way, to know each media playlist's stream and rendition.

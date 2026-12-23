@@ -248,7 +248,7 @@ ANDROID = {
             StringBuilder out=new StringBuilder();
             for(Registry.Entry e:((Registry)r).entries){
               out.append(String.join("\\u001f",e.key,e.type,e.title,e.summary,e.section,String.valueOf(e.parent),
-                e.defaultValue,String.valueOf(e.restart),String.valueOf(e.keepWhenPaused),String.valueOf(e.check),
+                e.defaultValue,String.valueOf(e.restart),String.valueOf(e.keepWhenPaused),String.valueOf(e.check),String.valueOf(e.font),
                 String.join("\\u001e",e.choiceLabels),String.join("\\u001e",e.choiceValues)));
               out.append('\\n');}
             return out.toString();}
@@ -1471,7 +1471,9 @@ def check_layout(app, root):
             values = [value for _, value in entry['choices']]
             assert len(values) >= 2 and len(set(values)) == len(values), f'{app} {key}: choices'
             assert entry['default'] in values, f'{app} {key}: default {entry["default"]} is not a choice'
+            assert entry.get('font') in [None, *values], f'{app} {key}: its font file value is not a choice'
         else:
+            assert 'font' not in entry, f'{app} {key}: a font file on a {entry["type"]}'
             assert 'choices' not in entry, f'{app} {key}: choices on a {entry["type"]}'
         parent = entry['parent']
         if parent is None:
@@ -1498,6 +1500,7 @@ def compare_dump(app, root, dump):
             entry['key'], entry['type'], entry['title'], entry['summary'], entry['section'],
             'null' if entry['parent'] is None else entry['parent'],
             entry['default'], str(entry['restart']).lower(), str(entry.get('keep', False)).lower(), entry.get('check', 'null'),
+            entry.get('font', 'null'),
             '\x1e'.join(label for label, _ in choices),
             '\x1e'.join(value for _, value in choices)]))
     actual = [line for line in lines[1:] if line]

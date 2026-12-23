@@ -58,7 +58,10 @@ internal class SwitchSetting(
     val keepWhenPaused: Boolean = false,
 ) : Setting(key, title, summary, section, default.toString(), parent, restart)
 
-/** One of [choices] (label to value). Injected code reads the value as a number with [intValue]. */
+/**
+ * One of [choices] (label to value). Injected code reads the value as a number with [intValue]. Choosing the value
+ * [fontFile] asks for a font file, which the extension keeps (FontFile).
+ */
 internal class ChoiceSetting(
     key: String,
     title: String,
@@ -68,9 +71,11 @@ internal class ChoiceSetting(
     val choices: List<Pair<String, String>>,
     restart: Boolean = false,
     parent: String? = null,
+    val fontFile: String? = null,
 ) : Setting(key, title, summary, section, default, parent, restart) {
     init {
         require(choices.any { it.second == default }) { "$key: default $default is not a choice" }
+        require(fontFile == null || choices.any { it.second == fontFile }) { "$key: $fontFile is not a choice" }
     }
 }
 
@@ -182,6 +187,7 @@ internal class SettingsScreen(private val app: String) {
                 fields += "choices" to setting.choices.joinToString(",", "[", "]") { (label, value) ->
                     "[${label.json()},${value.json()}]"
                 }
+                if (setting.fontFile != null) fields += "font" to setting.fontFile.json()
             }
             fields.joinToString(",", "{", "}") { (name, value) -> "${name.json()}:$value" }
         }
