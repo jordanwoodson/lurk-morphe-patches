@@ -49,8 +49,9 @@ doubles (no Android SDK, APK or device) and cover:
   shows every title, summary, section and choice in Spanish, any other language shows English, the Language
   choice overrides the app's language at once and survives Pause Lurk, the Spanish order keeps sections and
   children in place and sorts by the title shown, the exported file and the bug report stay as they are, and
-  a file with wrong placeholders or unreadable JSON shows English. tests/shared/test_strings.py checks that
-  every text has a translation.
+  a file with wrong placeholders or unreadable JSON shows English; Simplified Chinese goes to zh-CN, zh-SG, zh-MY,
+  zh-Hans-* and plain zh, and never to Traditional (zh-TW, zh-HK, zh-MO, zh-Hant-*), and the search splits Chinese
+  from the Latin text next to it. tests/shared/test_strings.py checks that every text has a translation.
 """
 import json
 import re
@@ -92,8 +93,9 @@ ANDROID = {
         public Object getSystemService(String s){return null;} public <T>T getSystemService(Class<T> c){return c.cast(services.apply(c));}
         public Object getContentResolver(){return null;}
         public static java.util.Locale appLocale=java.util.Locale.US; public java.util.Locale locale;
+        public android.os.LocaleList locales;
         public android.content.res.Resources getResources(){android.content.res.Resources r=new android.content.res.Resources();
-          r.configuration.locale=locale!=null?locale:appLocale;return r;}
+          r.configuration.locale=locale!=null?locale:appLocale;r.configuration.locales=locales;return r;}
         public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}
         public SharedPreferences getSharedPreferences(String name,int mode){return preferences.apply(name);}
         public Context getApplicationContext(){return this;}
@@ -105,10 +107,12 @@ ANDROID = {
     # The language a screen is shown in, and the APK's assets as a directory (none: every open fails as on Android).
     'android/os/LocaleList.java': '''package android.os; public class LocaleList {
         private final java.util.Locale[] list; public LocaleList(java.util.Locale... list){this.list=list;}
+        public static LocaleList asked=new LocaleList(java.util.Locale.US); public static LocaleList getDefault(){return asked;}
+        public int size(){return list.length;} public int indexOf(java.util.Locale l){return java.util.Arrays.asList(list).indexOf(l);}
         public boolean isEmpty(){return list.length==0;} public java.util.Locale get(int i){return list[i];} }''',
     'android/content/res/Configuration.java': '''package android.content.res; public class Configuration {
-        public static final int ORIENTATION_LANDSCAPE=2; public int orientation; public java.util.Locale locale;
-        public android.os.LocaleList getLocales(){return locale==null?new android.os.LocaleList():new android.os.LocaleList(locale);} }''',
+        public static final int ORIENTATION_LANDSCAPE=2; public int orientation; public java.util.Locale locale; public android.os.LocaleList locales;
+        public android.os.LocaleList getLocales(){return locales!=null?locales:locale==null?new android.os.LocaleList():new android.os.LocaleList(locale);} }''',
     'android/content/res/Resources.java': '''package android.content.res; public class Resources {
         public final Configuration configuration=new Configuration();
         public Configuration getConfiguration(){return configuration;}
@@ -526,6 +530,11 @@ public class SettingsProbe {
     p.edit().putBoolean("lurk_test_other",true).apply();
     ChatFilter.Lists unrelated=ChatFilter.lists("me","");
     check(ChatFilter.classify("x","we lurk here",unrelated)==ChatFilter.HIGHLIGHT,"unrelated change lost the word");
+    // Chinese and Japanese have no spaces: their words count anywhere, and end a word in Latin letters.
+    java.util.regex.Pattern words=ChatFilter.wordsPattern(ChatFilter.entries("剧透，lol, ネタバレ,C++,пять,𠮷"));
+    for(String text:new String[]{"别剧透啊","剧透","哈哈LOL哈","lol","これはネタバレです","C++!","раз пять","在𠮷野家"})
+      check(words.matcher(text).find(),"not found in "+text);
+    for(String text:new String[]{"剧 透","lollipop","xlol","lol2","пятьдесят","C+"})check(!words.matcher(text).find(),"found in "+text);
     p.reads=0;
     check(ChatFilter.lists("me","")==unrelated&&p.reads==0,"lists not cached after an unrelated change");
     check(ChatFilter.lists("you","").self.equals("you"),"another account kept the old lists");
@@ -814,6 +823,16 @@ public class SettingsProbe {
     activity.locale=Locale.forLanguageTag(tag);
     Access.resumed(activity);
   }
+  static android.os.LocaleList list(String tags){
+    return new android.os.LocaleList(Arrays.stream(tags.split(",")).map(Locale::forLanguageTag).toArray(Locale[]::new));
+  }
+  /** The same, for a person whose languages are {@code asked}: Android gives the app {@code given}. */
+  static void screen(String asked,String given){
+    android.os.LocaleList.asked=list(asked);
+    android.app.Activity activity=new android.app.Activity();
+    activity.locales=list(given);
+    Access.resumed(activity);
+  }
   static boolean logged(String part){
     for(String line:android.util.Log.lines)if(line.contains(part))return true;
     return false;
@@ -822,6 +841,33 @@ public class SettingsProbe {
     StringBuilder out=new StringBuilder();
     for(String[] e:entries)out.append(e[0]).append(',');
     return out.toString();
+  }
+
+  /** An app in {@code tag} shows the settings by the title in that language, sections and children in place. */
+  static void order(Object r,String tag,String[][] texts,String english)throws Exception{
+    screen(tag);
+    String[][] shown=Access.shown(r);
+    List<String> all=new ArrayList<>(Arrays.asList(keys(shown).split(","))),before=new ArrayList<>(Arrays.asList(english.split(",")));
+    check(!all.equals(before),tag+" keeps the English order");
+    Collections.sort(all);Collections.sort(before);
+    check(all.equals(before),"the "+tag+" order loses or repeats a setting");
+    java.text.Collator collator=java.text.Collator.getInstance(Locale.forLanguageTag(tag));
+    List<String> sections=new ArrayList<>(),englishSections=new ArrayList<>();
+    for(String[] entry:texts)if(!englishSections.contains(entry[2]))englishSections.add(entry[2]);
+    String[] last=null;
+    for(int i=0;i<shown.length;i++){
+      String[] e=shown[i];
+      if(sections.isEmpty()||!sections.get(sections.size()-1).equals(e[2])){check(!sections.contains(e[2]),"section "+e[2]+" is split");sections.add(e[2]);last=null;}
+      if(e[3]!=null){
+        // Only the parent and its other children come before a child, back to the parent.
+        int j=i-1;while(j>=0&&e[3].equals(shown[j][3]))j--;
+        check(j>=0&&shown[j][0].equals(e[3]),e[0]+" isn't under "+e[3]);
+        continue;
+      }
+      if(last!=null)check(collator.compare(Strings.t(last[1]),Strings.t(e[1]))<=0,Strings.t(last[1])+" is before "+Strings.t(e[1]));
+      last=e;
+    }
+    check(sections.equals(englishSections),"sections moved: "+sections);
   }
 
   /**
@@ -868,39 +914,42 @@ public class SettingsProbe {
     // The file is read once per language tag, not once per text.
     check(android.content.res.AssetManager.opened.size()<=15,"read too often: "+android.content.res.AssetManager.opened.size());
 
-    // Languages Lurk has no file for are English, and say nothing in the log.
-    for(String tag:new String[]{"it-IT","pt-BR","en-GB","de","ja-JP","und"}){
+    // Simplified Chinese, by script: a region that writes Simplified, a named script whatever the region, plain zh, and
+    // a tag with the extensions Android adds for regional preferences.
+    org.json.JSONObject chinese=new org.json.JSONObject(read(assets+"/lurk/strings-zh-Hans.json"));
+    for(String tag:new String[]{"zh-CN","zh-Hans","zh-Hans-CN","zh-SG","zh-MY","zh","zh-Hans-SG","zh-Hans-MY","zh-Hans-HK","zh-Hans-TW","zh-Hans-CN-u-mu-celsius","zh-CN-u-fw-mon"}){
+      screen(tag);
+      check(Strings.translated()&&Strings.locale().toLanguageTag().equals(tag),tag+" isn't in Simplified Chinese");
+      for(String[] entry:texts){
+        check(chinese.has(entry[0])&&(entry[1].isEmpty()||chinese.has(entry[1]))&&chinese.has(entry[2]),"no Chinese text for: "+entry[0]);
+        for(String text:entry)check(Strings.t(text).equals(chinese.optString(text,text)),tag+" shows "+Strings.t(text)+" for "+text);
+      }
+      check(Strings.format("%s settings","Lurk").equals("Lurk 设置"),tag+" format");
+    }
+
+    // Languages Lurk has no file for are English, and say nothing in the log. Traditional Chinese is one of them.
+    for(String tag:new String[]{"it-IT","pt-BR","en-GB","de","ja-JP","und","zh-TW","zh-HK","zh-MO","zh-Hant","zh-Hant-TW","zh-Hant-HK","zh-Hant-MO","zh-Hant-CN","zh-Hant-MY","zh-TW-u-mu-celsius"}){
       screen(tag);
       check(!Strings.translated()&&Strings.locale().getLanguage().equals("en"),tag+" isn't in English");
       for(String[] entry:texts)check(Strings.t(entry[0]).equals(entry[0]),tag+" changed "+entry[0]);
     }
     check(!logged("strings:"),"a language without a file is logged: "+android.util.Log.lines);
 
-    // The order: English as the registry has it; Spanish by the title shown, sections and children in place.
-    check(keys(Access.shown(r)).equals(english),"the English order changed");
-    screen("es-VE");
-    String[][] shown=Access.shown(r);
-    List<String> all=new ArrayList<>(Arrays.asList(keys(shown).split(","))),before=new ArrayList<>(Arrays.asList(english.split(",")));
-    check(!all.equals(before),"Spanish keeps the English order");
-    Collections.sort(all);Collections.sort(before);
-    check(all.equals(before),"the Spanish order loses or repeats a setting");
-    java.text.Collator collator=java.text.Collator.getInstance(Locale.forLanguageTag("es-VE"));
-    List<String> sections=new ArrayList<>(),englishSections=new ArrayList<>();
-    for(String[] entry:texts)if(!englishSections.contains(entry[2]))englishSections.add(entry[2]);
-    String[] last=null;
-    for(int i=0;i<shown.length;i++){
-      String[] e=shown[i];
-      if(sections.isEmpty()||!sections.get(sections.size()-1).equals(e[2])){check(!sections.contains(e[2]),"section "+e[2]+" is split");sections.add(e[2]);last=null;}
-      if(e[3]!=null){
-        // Only the parent and its other children come before a child, back to the parent.
-        int j=i-1;while(j>=0&&e[3].equals(shown[j][3]))j--;
-        check(j>=0&&shown[j][0].equals(e[3]),e[0]+" isn't under "+e[3]);
-        continue;
-      }
-      if(last!=null)check(collator.compare(Strings.t(last[1]),Strings.t(e[1]))<=0,Strings.t(last[1])+" is before "+Strings.t(e[1]));
-      last=e;
+    // An app without resources in the first language asked for (Rumble in Chinese) is given the next one or English,
+    // moved to the front of the same list. Lurk shows the first one when it has it, else what the app shows.
+    for(String[] c:new String[][]{{"zh-Hans-CN,en-US","en-US,zh-Hans-CN","zh-Hans-CN"},{"zh-CN,es-US,en-US","es-US,zh-CN,en-US","zh-CN"},
+        {"zh-Hant-TW,en-US","en-US,zh-Hant-TW","en"},{"it-IT,es-VE","es-VE,it-IT","es-VE"},{"en-US,zh-Hans-CN","en-US,zh-Hans-CN","en"},
+        {"zh-Hans-CN,en-US","es-ES,zh-Hans-CN,en-US","es-ES"},{"zh-Hans-CN,en-US","es-ES","es-ES"}}){
+      screen(c[0],c[1]);
+      check(Strings.locale().toLanguageTag().equals(c[2])&&Strings.translated()==!c[2].equals("en"),c[0]+" given "+c[1]+" shows "+Strings.locale());
     }
-    check(sections.equals(englishSections),"sections moved: "+sections);
+    android.os.LocaleList.asked=list("en-US");
+    screen("en-US");
+
+    // The order: English as the registry has it; a translation by the title shown, sections and children in place.
+    check(keys(Access.shown(r)).equals(english),"the English order changed");
+    order(r,"zh-Hans-CN",texts,english);
+    order(r,"es-VE",texts,english);
 
     // What is data stays as it is: the exported file, the bug report.
     check(Access.export("app.test").equals(export),"the exported file changes with the language");
@@ -931,8 +980,8 @@ public class SettingsProbe {
       org.json.JSONArray c=o.getJSONArray("choices");
       for(int j=0;j<c.length();j++)choices.add(c.getJSONArray(j).getString(0)+"="+c.getJSONArray(j).getString(1));
     }
-    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es","Français=fr")),"Language choices: "+choices);
-    check(Strings.t("English").equals("English")&&Strings.t("Español").equals("Español"),"a language's own name is translated");
+    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es","Français=fr","简体中文=zh-Hans")),"Language choices: "+choices);
+    check(Strings.t("English").equals("English")&&Strings.t("Español").equals("Español")&&Strings.t("简体中文").equals("简体中文"),"a language's own name is translated");
     Access.putString(Strings.KEY,"en");
     check(!Strings.translated()&&Strings.t(title).equals(title),"English chosen in a Spanish app");
     check(keys(Access.shown(r)).equals(english),"English chosen: the order isn't the English one");
@@ -942,6 +991,13 @@ public class SettingsProbe {
     screen("it-IT");
     check(Strings.translated()&&Strings.locale().getLanguage().equals("es"),"a screen changed the chosen language");
     check(new org.json.JSONObject(Access.export("app.test")).getJSONObject("settings").getString(Strings.KEY).equals("es"),"the choice isn't exported");
+    // Named by the person, Simplified Chinese shows in an app in Traditional too.
+    screen("zh-Hant-TW");
+    Access.putString(Strings.KEY,Strings.SYSTEM);
+    check(!Strings.translated(),"System default in a Traditional Chinese app");
+    Access.putString(Strings.KEY,"zh-Hans");
+    check(Strings.t(title).equals(chinese.getString(title)),"简体中文 chosen in a Traditional Chinese app");
+    screen("it-IT");
     Access.putString(Strings.KEY,Strings.SYSTEM);
     check(!Strings.translated(),"System default in an Italian app");
     screen("es-US");
@@ -982,6 +1038,10 @@ public class SettingsProbe {
 
     // Search compares without case or accents.
     check(Strings.fold("Sesión ÑANDÚ Über").equals("sesion nandu uber")&&Strings.fold(null).isEmpty()&&Strings.fold("Chat 7TV").equals("chat 7tv"),"fold");
+    check(Strings.words("  Hide  CLIPS ").equals(Arrays.asList("hide","clips"))&&Strings.words(" ").isEmpty()&&Strings.words("don't 1.5x").equals(Arrays.asList("don't","1.5x")),"search words");
+    // Chinese is typed without spaces, also next to Latin letters and digits, where the texts have one.
+    check(Strings.fold("画中画").equals("画中画")&&Strings.words("隐藏剪辑").equals(Arrays.asList("隐藏剪辑")),"Chinese search words");
+    check(Strings.words("7TV表情 默认10秒").equals(Arrays.asList("7tv","表情","默认","10","秒")),"mixed search words: "+Strings.words("7TV表情 默认10秒"));
   }
 
   /** Pause Lurk turns patches off, not the language: a chosen language still shows while paused. */
