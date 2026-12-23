@@ -26,10 +26,11 @@ public class TwitchChoicesProbe {
     Settings.values.put("fix_notifications","false");
     check(TwitchNotifications.firebaseHeader("resigned","original").equals("resigned"),"off: the app's own header");
     // The native player is chosen by answering that a live channel can't open in the React Native theatre.
+    // Only then is the switch on trial for crashes.
     for(boolean on:new boolean[]{false,true}){
       Settings.values.put("native_player",String.valueOf(on));
-      check(TwitchPlayback.routeLiveToReactNative(true)==!on,"live channel, native player "+on);
-      check(!TwitchPlayback.routeLiveToReactNative(false),"Twitch's own no stays, native player "+on);
+      check(TwitchPlayback.routeToReactNative()==!on,"live channel, native player "+on);
+      check(Settings.trials.size()==(on?1:0),"on trial, native player "+on+": "+Settings.trials);
     }
     String[] audio={"stock","always","headphones_speaker"};
     for(int choice=0;choice<3;choice++){
