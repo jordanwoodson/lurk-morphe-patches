@@ -530,6 +530,11 @@ public class SettingsProbe {
     p.edit().putBoolean("lurk_test_other",true).apply();
     ChatFilter.Lists unrelated=ChatFilter.lists("me","");
     check(ChatFilter.classify("x","we lurk here",unrelated)==ChatFilter.HIGHLIGHT,"unrelated change lost the word");
+    // Chinese and Japanese have no spaces: their words count anywhere, and end a word in Latin letters.
+    java.util.regex.Pattern words=ChatFilter.wordsPattern(ChatFilter.entries("剧透，lol, ネタバレ,C++,пять,𠮷"));
+    for(String text:new String[]{"别剧透啊","剧透","哈哈LOL哈","lol","これはネタバレです","C++!","раз пять","在𠮷野家"})
+      check(words.matcher(text).find(),"not found in "+text);
+    for(String text:new String[]{"剧 透","lollipop","xlol","lol2","пятьдесят","C+"})check(!words.matcher(text).find(),"found in "+text);
     p.reads=0;
     check(ChatFilter.lists("me","")==unrelated&&p.reads==0,"lists not cached after an unrelated change");
     check(ChatFilter.lists("you","").self.equals("you"),"another account kept the old lists");

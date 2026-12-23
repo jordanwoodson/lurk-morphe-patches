@@ -82,6 +82,12 @@ public final class KeywordsProbe {
         ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "GOOD GAME all")) != modifier,
                 "highlight words, any case");
         ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "kekwait")) == modifier, "whole words only");
+        // Android's own regular expressions, which the host's aren't: a script without spaces, and the Chinese comma.
+        ProbeSupport.setting("chat_highlight_words", "剧透，lol");
+        ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "别剧透啊")) != modifier, "a Chinese word in a sentence");
+        ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "哈哈LOL")) != modifier, "a Latin word beside Chinese");
+        ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "lollipop")) == modifier, "still whole Latin words");
+        ProbeSupport.setting("chat_highlight_words", "kekw, good game");
         ProbeSupport.setting("chat_keywords", "false");
         ProbeSupport.check(highlight.invoke(null, modifier, entity("viewer", "good game")) == modifier, "off: no tint");
 
