@@ -10,11 +10,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IllegalFormatException;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +43,9 @@ public final class Strings {
     public static final String KEY = "language";
     public static final String SYSTEM = "system";
     private static final String ENGLISH = "en";
+    private static final String CHINESE = "zh";
+    /** Where Chinese without a named script is written in Traditional characters. */
+    private static final List<String> TRADITIONAL_REGIONS = Arrays.asList("TW", "HK", "MO");
     private static final int MAX_BYTES = 1024 * 1024;
     private static final Table NONE = new Table(Locale.ENGLISH, Collections.emptyMap());
 
@@ -200,8 +205,8 @@ public final class Strings {
     }
 
     /**
-     * The table for {@code locale}: the file for its language and region if there is one, else the one for its
-     * language, else none (English). Null when there is no context to read assets with yet.
+     * The table for {@code locale}: the first of its {@link #names files} that is there, else none (English).
+     * Null when there is no context to read assets with yet.
      */
     private static Table load(Locale locale) {
         String language = locale.getLanguage();
@@ -211,12 +216,8 @@ public final class Strings {
         if (known != null) return known;
         Context context = Settings.appContext();
         if (context == null) return null;
-        Set<String> names = new LinkedHashSet<>();
-        names.add(tag);
-        if (!locale.getCountry().isEmpty()) names.add(language + "-" + locale.getCountry());
-        names.add(language);
         Table table = NONE;
-        for (String name : names) {
+        for (String name : names(locale)) {
             Map<String, String> texts = read(context, name);
             if (texts != null) {
                 table = new Table(locale, texts);
@@ -225,6 +226,26 @@ public final class Strings {
         }
         TABLES.put(tag, table);
         return table;
+    }
+
+    /**
+     * The files that can have {@code locale}'s texts, the closest first: its whole tag, its language and region, its
+     * language. Chinese goes by script instead, because someone who reads Traditional is better served by English
+     * than by Simplified: {@code zh-Hans} serves zh-CN, zh-SG and plain zh, and zh-TW, zh-HK and zh-MO only
+     * get a {@code zh-Hant} file. A script the locale names wins over what its region writes.
+     */
+    private static Set<String> names(Locale locale) {
+        String base = locale.getLanguage(), country = locale.getCountry();
+        Set<String> names = new LinkedHashSet<>();
+        names.add(locale.toLanguageTag());
+        if (CHINESE.equals(base)) {
+            String script = locale.getScript();
+            if (script.isEmpty()) script = TRADITIONAL_REGIONS.contains(country) ? "Hant" : "Hans";
+            base += "-" + script;
+        }
+        if (!country.isEmpty()) names.add(base + "-" + country);
+        names.add(base);
+        return names;
     }
 
     /** The texts in {@code assets/lurk/strings-<name>.json}, or null when the app has no such file. */
