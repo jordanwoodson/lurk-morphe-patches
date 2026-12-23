@@ -4,6 +4,7 @@
 //   moderatorView Show deleted messages is on. Its moderator view comes from lurk-chat-moderator.js, which runs
 //                 before the page's own scripts; this only reports whether that worked.
 //   timestamps    show each line's time; textSize the chat text size in px; compact less space between lines
+//   font          the CSS font family list for the whole page, in place of Kick's own
 //   clock         with timestamps: 0 writes the times as 13:05, 1 as 1:05, as on Twitch
 //   ignoreClears  keep the messages when a moderator clears the chat
 //   hide          CSS selectors of chat lines to hide (subs and gifts, hosts, reward redemptions)
@@ -66,6 +67,16 @@
         if (options.timestamps) applied.push('timestamps');
         if (look.length > (options.timestamps ? 1 : 0)) applied.push('text size ' + (options.textSize || 'Kick') +
             (options.compact ? ', compact' : ''));
+    }
+
+    // Chat font: the page's stylesheet sets one family on html and body, and nothing in it sets another.
+    if (typeof options.font === 'string' && /^[A-Za-z0-9 ,'_-]{1,200}$/.test(options.font)) {
+        whenReady(() => {
+            const style = document.createElement('style');
+            style.textContent = 'html,body{font-family:' + options.font + '!important}';
+            (document.head || document.documentElement).appendChild(style);
+        });
+        applied.push('font ' + options.font);
     }
 
     if (options.timestamps && (options.clock === 0 || options.clock === 1)) {
@@ -480,7 +491,8 @@
                                 while (true) {
                                     const part = await reader.read(); if (part.done) break;
                                     length += part.value.length;
-                                    if (length > 2097152) { await reader.cancel(); throw new Error('body too large'); }
+                                    // 7TV answers with about 2.5 KB per emote, and a channel's set can hold a thousand and more.
+                                    if (length > 8388608) { await reader.cancel(); throw new Error('body too large'); }
                                     chunks.push(part.value);
                                 }
                                 const data = new Uint8Array(length); let offset = 0;
@@ -612,7 +624,22 @@
             }
             content.normalize();
         }
+        // Kick shows your own message before its server sends it back. In that first copy a 7TV name typed as :name: is
+        // still the token the app made of it ([emote:lurk7tv_<id>:name], runtime/kick/chat.js), which the page doesn't
+        // read as an emote and prints. The message that was sent has the plain name, so this one gets it too, also in
+        // what a tap on the message copies or replies to.
+        const plain = (text) => text.replace(/\[emote:lurk7tv_[A-Za-z0-9]+:([A-Za-z0-9_-]+)\]/g, '$1');
+        function plainNames(content) {
+            for (const holder of [content, content.closest('.message-container')]) {
+                const original = holder && holder.dataset.originalContent;
+                if (original && plain(original) !== original) holder.dataset.originalContent = plain(original);
+            }
+            for (const node of content.childNodes) {
+                if (node.nodeType === Node.TEXT_NODE && plain(node.data) !== node.data) node.data = plain(node.data);
+            }
+        }
         function rewrite(content, refresh) {
+            plainNames(content);
             if (refresh) restore(content);
             for (const node of Array.from(content.childNodes)) {
                 if (node.nodeType !== Node.TEXT_NODE) continue;

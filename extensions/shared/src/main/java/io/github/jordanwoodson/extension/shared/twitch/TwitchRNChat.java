@@ -138,7 +138,7 @@ public final class TwitchRNChat {
 
     private static String acquire(Object owner,JSONObject request) throws Exception {
         String id=request.optString("id"),room=request.optString("channel"),user=request.optString("user").toLowerCase(java.util.Locale.ROOT);
-        String userId=request.optString("userId");
+        String userId=request.optString("userId"),viewed=request.optString("viewed");
         boolean composer = request.optBoolean("composer");
         if (id.isEmpty() || id.length()>64 || !room.matches("[0-9]{1,12}")) return "{}";
         if (composer ? !user.isEmpty() || !userId.isEmpty() : !user.matches("[a-z0-9_]{1,25}")) return "{}";
@@ -155,7 +155,8 @@ public final class TwitchRNChat {
         TwitchEmotes.requestRn(room,roomInterest);
         if (!composer) {
             TwitchBadges.requestRn(scope.all);
-            TwitchSevenTvBadges.requestRn(room,roomInterest);
+            // 7TV's one subscription belongs to the chat that is open, not to each row's channel of a shared chat.
+            TwitchSevenTvBadges.requestRn(viewed.matches("[0-9]{1,12}")?viewed:room,roomInterest);
             TwitchPronouns.requestRn(user,userInterest);
         }
         return "{\"active\":true}";
@@ -178,11 +179,14 @@ public final class TwitchRNChat {
         scope.rows.clear();scope.rooms.clear();scope.users.clear();scope.streams.clear();
     }
 
-    /** One small cache-only token per runtime, independent of the number of visible rows. */
+    /** One small token per runtime, independent of the number of visible rows. Only a list that failed is asked for again. */
     private static String providerRevision(Object owner) throws Exception {
         Scope scope=OWNERS.get(owner);int enabled=0;
         for(int i=4;i<KEYS.length;i++)if(on(KEYS[i]))enabled|=1<<(i-4);
+        // My 7TV badge only adds to 7TV badges: turning it off has to redraw rows, not to keep the poll going.
+        if(enabled!=0 && on(TwitchSevenTvBadges.KEY_SELF))enabled|=1<<(KEYS.length-4);
         boolean active=enabled!=0 && scope!=null && !scope.rows.isEmpty();
+        if(active)for(Map.Entry<String,Interest> room:scope.rooms.entrySet())TwitchEmotes.retryRn(room.getKey(),room.getValue());
         return new JSONObject().put("active",active).put("token",
             enabled+":"+TwitchEmotes.rnRevision()+":"+TwitchThirdParty.catalogRevision()).toString();
     }

@@ -172,19 +172,20 @@
 
     // The offline composer can open before the first message. It owns its own room subscription
     // without a chatter or badge lookup, and shares the catalog cache with message rows.
-    function useCatalog(enabled, channel, user, userId, composer) {
+    // `viewed` is the channel whose chat is open; in a shared chat a row's `channel` can be another one.
+    function useCatalog(enabled, channel, user, userId, composer, viewed) {
         const R = owners.react, ref = R.useRef(null), refresh = R.useState(0)[1];
         const owner = ref.current;
         R.useEffect(()=>{
             if (!enabled) return;
             // Each committed identity owns a distinct lease; retired effects cannot release its replacement.
             const lease={id:String(++nextOwner),channel,user,userId,active:false};
-            lease.active = data({op:'acquire',id:lease.id,channel,user,userId,composer}).active === true;
+            lease.active = data({op:'acquire',id:lease.id,channel,user,userId,composer,viewed}).active === true;
             ref.current=lease;
             const unsubscribe=lease.active ? subscribeProvider(lease,refresh) : ()=>{};
             if (lease.active) refresh(value=>value+1);
             return ()=>{unsubscribe();lease.active=false;data({op:'release',id:lease.id});if(ref.current===lease)ref.current=null;};
-        },[enabled,channel,user,userId,composer,config.revision]);
+        },[enabled,channel,user,userId,composer,viewed,config.revision]);
         if (!enabled || !owner || !owner.active || owner.channel!==channel || owner.user!==user || owner.userId!==userId) return null;
         let cached = catalogs.get(channel);
         const snapshot = data({op:'catalog',id:owner.id,generation:cached ? cached.generation : -1});
@@ -203,7 +204,7 @@
         // useChatData(login, active, ..., userID, channelID, ...)
         const channel = String(args[4] || '');
         const enabled = !!(settings.emotes && (settings.picker || settings.bareMin) && /^[0-9]{1,12}$/.test(channel));
-        const lease = useCatalog(enabled,channel,'','',true);
+        const lease = useCatalog(enabled,channel,'','',true,channel);
         const catalog = lease && lease.cached;
         const sections = stock && stock.emoteSections, suggestions = stock && stock.emoteSuggestions;
         const additions = owners.react.useMemo(()=>{
@@ -255,7 +256,7 @@
         const channel = String(line.sourceRoomID || props.channelID || '');
         const enabled = !!config.providers && normal(origin,props.maskedRanges) && !line.deleted;
         const user = String(line.user || '').toLowerCase(), userId = String(line.userId || '');
-        const lease = useCatalog(enabled,channel,user,userId,false);
+        const lease = useCatalog(enabled,channel,user,userId,false,String(props.channelID || channel));
         if (!lease) return {};
         const {cached,snapshot,owner} = lease;
         const changes = {}, message = {}, native = Array.isArray(line.emotes) ? line.emotes : [];

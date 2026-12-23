@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T22:26:35",
-  "description": "## [1.25.3](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.2...v1.25.3) (2026-12-19)\n\n### Kick\n\n#### 🚀 Updated App Support\n\n* support Kick 40.35.11\n\n---\n\n⭐ Like Lurk? A star at https://github.com/jordanwoodson/lurk-morphe-patches helps other people find it.",
-  "download_url": "https://github.com/jordanwoodson/lurk-morphe-patches/releases/download/v1.25.3/patches-1.25.3.mpp",
+  "created_at": "2026-12-23T02:07:41",
+  "description": "## [1.26.0-dev.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.26.0-dev.1...v1.26.0-dev.2) (2026-12-23)\n\n### Shared\n\n#### 🐛 Bug Fixes\n\n* show What's new in Lurk settings without Markdown marks\n\n---\n\n⭐ Like Lurk? A star at https://github.com/jordanwoodson/lurk-morphe-patches helps other people find it.",
+  "download_url": "https://github.com/jordanwoodson/lurk-morphe-patches/releases/download/v1.26.0-dev.2/patches-1.26.0-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.25.3"
+  "version": "1.26.0-dev.2"
 }

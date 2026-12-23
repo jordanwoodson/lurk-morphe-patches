@@ -31,6 +31,8 @@ final class Registry {
     final String version;
     /** The patched app's name, such as "Rumble". */
     final String app;
+    /** What this version changed for the app, one English line each; empty when the build had no notes. */
+    final List<String> notes;
     final List<Entry> entries;
     /**
      * False when the patches' JSON was missing, couldn't be parsed or listed nothing. The registry is then
@@ -102,7 +104,8 @@ final class Registry {
         }
     }
 
-    private Registry(String name, String version, String app, List<Entry> entries, boolean readable) {
+    private Registry(String name, String version, String app, List<String> notes, List<Entry> entries, boolean readable) {
+        this.notes = Collections.unmodifiableList(notes);
         this.name = name;
         this.version = version;
         this.app = app;
@@ -122,15 +125,18 @@ final class Registry {
                 JSONArray settings = root.getJSONArray("settings");
                 List<Entry> entries = new ArrayList<>(settings.length());
                 for (int i = 0; i < settings.length(); i++) entries.add(new Entry(settings.getJSONObject(i)));
+                List<String> notes = new ArrayList<>();
+                JSONArray changes = root.optJSONArray("notes");
+                for (int i = 0; changes != null && i < changes.length(); i++) notes.add(changes.getString(i));
                 return new Registry(root.optString("name", "Lurk"), root.optString("version"),
-                        root.optString("app", "the app"), entries, !entries.isEmpty());
+                        root.optString("app", "the app"), notes, entries, !entries.isEmpty());
             } catch (JSONException e) {
                 Logger.w("settings: unreadable registry, every patch is off: " + e.getClass().getSimpleName());
             }
         } else {
             Logger.w("settings: no registry, every patch is off");
         }
-        return new Registry("Lurk", "", "the app", new ArrayList<>(), false);
+        return new Registry("Lurk", "", "the app", new ArrayList<>(), new ArrayList<>(), false);
     }
 
     Entry get(String key) {
