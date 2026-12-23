@@ -54,7 +54,8 @@ def changes(app, version):
         elif line.startswith('### '):
             wanted = line[4:].strip() in (app, 'Shared')
         elif section and wanted and line.startswith('* '):
-            text = re.sub(r'\s*\(\[[0-9a-f]{7,}\]\([^)]*\)\)', '', line[2:]).strip()
+            text = re.sub(r'\s*\(\[[0-9a-f]{7,}\]\([^)]*\)\)', '', line[2:])
+            text = re.sub(r'\[([^]]*)\]\([^)]*\)', r'\1', text).replace('**', '').replace('`', '').strip()
             lines.append(text[:1].upper() + text[1:])
     return lines
 

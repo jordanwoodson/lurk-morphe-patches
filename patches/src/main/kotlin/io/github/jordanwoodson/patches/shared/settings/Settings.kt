@@ -209,19 +209,23 @@ private fun bundledNotes(): String =
 
 /**
  * The changes in [changelog], a section as release.py writes it, that someone who uses [app] notices: the lines
- * under the app's name and under Shared, without the commit links.
+ * under the app's name and under Shared, as plain text: a dialog would show Markdown's marks as they are.
  */
 internal fun releaseNotes(changelog: String, app: String): List<String> {
     var wanted = false
     return changelog.lines().mapNotNull { line ->
         if (line.startsWith("### ")) wanted = line.removePrefix("### ").trim() in setOf(app, "Shared")
-        line.takeIf { wanted && it.startsWith("* ") }?.removePrefix("* ")?.replace(COMMIT_LINK, "")?.trim()
+        line.takeIf { wanted && it.startsWith("* ") }?.removePrefix("* ")?.replace(COMMIT_LINK, "")
+            ?.replace(LINK) { it.groupValues[1] }?.replace("**", "")?.replace("`", "")?.trim()
             ?.replaceFirstChar { it.uppercase() }?.ifEmpty { null }
     }
 }
 
 /** ` ([4472170](https://github.com/.../commit/...))` at the end of a changelog line. */
 private val COMMIT_LINK = Regex("""\s*\(\[[0-9a-f]{7,}]\([^)]*\)\)""")
+
+/** `[#12](https://github.com/.../issues/12)`, which release.py makes of an issue's number. */
+private val LINK = Regex("""\[([^]]*)]\([^)]*\)""")
 
 /** The Version from this bundle's jar manifest, or "" when it can't be read. */
 private fun bundleVersion(): String = runCatching {
