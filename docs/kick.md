@@ -90,7 +90,10 @@ changes nothing. Gesture navigation has no sheet, so the choice shows no differe
 for the bar isn't changed.
 
 It was checked on an Android 16 emulator with three-button and gesture navigation, in the light and dark theme:
-Home, search, a live stream with chat, full screen, and the keyboard open in chat and search. It wasn't checked on
+Home, search, a live stream with chat, full screen, and the keyboard open in chat and search. On Android 17, Home was checked
+with three-button navigation in the light theme. Someone reports that the light sheet stays on a Samsung phone with
+Android 17 (One UI 9). No Samsung was at hand, so Lurk now styles each window again when it comes to the front, and with
+**Debug logging** on the `system navigation bar` lines say what the window had. It wasn't checked on
 Android 10 to 15, where React Native sets its windows up the same way. Android 7 to 9 have no such sheet, and the
 choice changes nothing there. Kick's pop-up windows get the same call, but none could be opened signed out, so only
 the emitted code was checked for them.
