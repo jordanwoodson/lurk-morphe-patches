@@ -1,3 +1,11 @@
+## [1.26.0-dev.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.26.0-dev.1...v1.26.0-dev.2) (2026-12-23)
+
+### Shared
+
+#### 🐛 Bug Fixes
+
+* show What's new in Lurk settings without Markdown marks ([95e9f6b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/95e9f6b554cee45a3a8f73088d9e8e4548cbceed))
+
 ## [1.26.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.3...v1.26.0-dev.1) (2026-12-23)
 
 ### Kick
