@@ -1,3 +1,11 @@
+## [1.31.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.31.0...v1.31.1) (2026-12-23)
+
+### Kick
+
+#### 🐛 Bug Fixes
+
+* open links to channels whose name repeats a character ([9a4c90a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9a4c90a07d2da678914eabf92ea82cb8c49337ba))
+
 ## [1.31.1-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.31.0...v1.31.1-dev.1) (2026-12-23)
 
 ### Kick
