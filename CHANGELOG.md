@@ -1,3 +1,11 @@
+## [1.27.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-23)
+
+### Kick
+
+#### ✨ New Features
+
+* use your own font file in chat ([c060a47](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c060a47d650d61ca0a3261a19c047899ec686fd0))
+
 ## [1.27.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.26.0...v1.27.0-dev.1) (2026-12-23)
 
 ### Kick
