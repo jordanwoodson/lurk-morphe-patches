@@ -16,12 +16,13 @@ val chatFontPatch = bytecodePatch(
 
     execute {
         // The chat page sets one font for the whole page (html, body: Inter); KickChat's page script replaces it
-        // with the chosen family, all of which Android itself has (chat-page.js).
+        // with the chosen family, all of which Android itself has, or with a font file someone picked (chat-page.js).
         kickSettings.add(
             ChoiceSetting("chat_font", "Chat font",
-                "The font of chat messages. Applies to chats opened afterwards.", Section.CHAT, "0",
+                "The font of chat messages. Your own can be a TTF, OTF or WOFF file of up to 16 MB, also one with " +
+                    "emojis. Applies to chats opened afterwards.", Section.CHAT, "0",
                 listOf("Kick's font" to "0", "Phone's font" to "1", "Condensed" to "2", "Serif" to "3",
-                    "Monospace" to "4")),
+                    "Monospace" to "4", "Your own font file" to "5"), fontFile = "5"),
         )
     }
 }

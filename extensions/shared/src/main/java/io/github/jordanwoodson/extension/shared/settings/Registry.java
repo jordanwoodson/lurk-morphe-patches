@@ -62,6 +62,8 @@ final class Registry {
          * returns why it can't be used, in English, or null. Null when any text will do.
          */
         final String check;
+        /** For a choice: the value that asks for a font file (FontFile), or null. */
+        final String font;
 
         Entry(JSONObject json) throws JSONException {
             key = json.getString("key");
@@ -74,6 +76,7 @@ final class Registry {
             restart = json.optBoolean("restart");
             keepWhenPaused = json.optBoolean("keep");
             check = json.isNull("check") ? null : json.optString("check", null);
+            font = json.isNull("font") ? null : json.optString("font", null);
             JSONArray choices = json.optJSONArray("choices");
             int count = choices == null ? 0 : choices.length();
             choiceLabels = new String[count];

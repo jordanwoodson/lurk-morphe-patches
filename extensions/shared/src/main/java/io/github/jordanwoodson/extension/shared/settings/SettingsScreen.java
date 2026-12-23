@@ -62,6 +62,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
+import io.github.jordanwoodson.extension.shared.FontFile;
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.Strings;
 
@@ -78,6 +79,7 @@ import io.github.jordanwoodson.extension.shared.Strings;
 final class SettingsScreen {
     static final int REQUEST_EXPORT = 0x4c01;
     static final int REQUEST_IMPORT = 0x4c02;
+    static final int REQUEST_FONT = 0x4c03;
     static final String STATE_QUERY = "query";
     /** The key of the choice or text whose dialog is open, the text typed into it and where its cursor is. */
     private static final String STATE_EDITING = "editing";
@@ -1137,8 +1139,15 @@ final class SettingsScreen {
         editing(entry, null, show(dialog()
                 .setTitle(Strings.t(entry.title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    Settings.putString(entry.key, entry.choiceValues[which]);
                     dialog.dismiss();
+                    String value = entry.choiceValues[which];
+                    // Also when it is chosen already: that is how another file is picked.
+                    if (value.equals(entry.font)) {
+                        pickFont();
+                        return;
+                    }
+                    Settings.putString(entry.key, value);
+                    if (entry.font != null) FontFile.delete(context, entry.key);
                     rebuild();
                 })
                 .setNegativeButton(Strings.t("Cancel"), null)));
@@ -1229,6 +1238,8 @@ final class SettingsScreen {
                 .setNegativeButton(Strings.t("Cancel"), null)
                 .setPositiveButton(Strings.t("Reset"), (dialog, which) -> {
                     Settings.reset();
+                    Registry.Entry font = fontEntry();
+                    if (font != null) FontFile.delete(context, font.key);
                     rebuild();
                 }));
     }
@@ -1251,6 +1262,43 @@ final class SettingsScreen {
                 .putExtra(Intent.EXTRA_MIME_TYPES,
                         new String[]{"application/json", "text/plain", "application/octet-stream"});
         launch(intent, REQUEST_IMPORT);
+    }
+
+    /** The setting that takes a font file, or null. No app has two. */
+    private Registry.Entry fontEntry() {
+        for (Registry.Entry entry : registry.entries) {
+            if (entry.font != null) return entry;
+        }
+        return null;
+    }
+
+    private void pickFont() {
+        // Any type: file apps know fonts under many type names, or none.
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try {
+            if (!host.pick(intent, REQUEST_FONT)) toast(Strings.t("A file can't be picked in a root mount install."));
+        } catch (ActivityNotFoundException e) {
+            toast(Strings.t("No file picker on this device."));
+        }
+    }
+
+    private void readFont(Uri uri) {
+        Registry.Entry entry = fontEntry();
+        if (entry == null) return;
+        background.execute(() -> {
+            boolean saved = false;
+            try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+                saved = input != null && FontFile.save(context, entry.key, input);
+            } catch (Exception e) {
+                Logger.w("settings: font not saved: " + e.getClass().getSimpleName());
+            }
+            boolean done = saved;
+            MAIN.post(() -> {
+                if (done) Settings.putString(entry.key, entry.font);
+                toast(done ? Strings.t("Font saved.") : Strings.t("Couldn't use that file. Pick a TTF, OTF or WOFF font of up to 16 MB."));
+                if (!gone) rebuild();
+            });
+        });
     }
 
     private void launch(Intent intent, int request) {
@@ -1292,6 +1340,7 @@ final class SettingsScreen {
         if (resultCode != Activity.RESULT_OK || uri == null) return;
         if (request == REQUEST_EXPORT) writeExport(uri);
         else if (request == REQUEST_IMPORT) readImport(uri);
+        else if (request == REQUEST_FONT) readFont(uri);
     }
 
     private void writeExport(Uri uri) {

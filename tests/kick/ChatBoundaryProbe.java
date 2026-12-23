@@ -126,6 +126,23 @@ public final class ChatBoundaryProbe {
                 // The phone's font may name the maker's family in front of the generic ones.
                 ProbeSupport.check(i==0?font.matches("('[A-Za-z0-9 _-]+',)?"+fonts[0]):font.equals(fonts[i]),"Chat font "+(i+1)+": "+font);
             }
+            // A probe has no app files, so the page finds no font: it keeps Kick's own. The store itself gets a folder.
+            ProbeSupport.setting("chat_font","5");
+            JSONObject none=quiet(page("{}"));
+            ProbeSupport.check(!none.has("font")&&!none.has("fontFile"),"Chat font without its file keeps Kick's own");
+            java.io.File folder=new java.io.File("/data/local/tmp/lurk-font-probe");
+            Context files=new android.content.ContextWrapper(null){@Override public java.io.File getFilesDir(){return folder;}};
+            Class<?> store=c("io.github.jordanwoodson.extension.shared.FontFile");
+            Method save=store.getMethod("save",Context.class,String.class,java.io.InputStream.class);
+            Method kept=store.getMethod("kept",Context.class,String.class), delete=store.getMethod("delete",Context.class,String.class);
+            String[][] system={{"NotoColorEmojiFlags.ttf","symbols"},{"Roboto-Regular.ttf","text"},{"DroidSansMono.ttf","text"}};
+            for(String[] font:system){
+                try(java.io.InputStream input=new java.io.FileInputStream("/system/fonts/"+font[0])){
+                    ProbeSupport.check((Boolean)save.invoke(null,files,"chat_font",input)&&font[1].equals(kept.invoke(null,files,"chat_font")),font[0]+" is kept as "+font[1]);
+                }
+            }
+            delete.invoke(null,files,"chat_font");
+            ProbeSupport.check(kept.invoke(null,files,"chat_font")==null,"and deleted");
             ProbeSupport.setting("chat_font","0");
         }else System.out.println("SKIP: Chat font isn't in this APK");
         setting("chat_timestamps",false);ProbeSupport.setting("chat_text_size","99");setting("chat_compact",false);

@@ -119,7 +119,9 @@ screens (`bin/emu --fold`), not on a real device.
   and words count there. The lists of a signed-in Home are covered by Kick's code but weren't seen signed in.
 - **Guest chat** opens chat without your sign-in token. Posting is disabled. Playback and Kick’s own live connection can still identify you.
 - **Chat font** draws chat in the phone's own font (the phone maker's, or Roboto), or in Android's condensed, serif or monospace font.
-  Kick's own font, Inter, is downloaded from Google Fonts. A font file of your own can't be picked yet.
+  Kick's own font, Inter, is downloaded from Google Fonts. **Your own font file** takes a TTF, OTF or WOFF file of up to 16 MB, which Lurk
+  copies into the app. A file with only emojis or icons is used for those, and the text keeps Kick's font. Settings exports
+  don't hold the file, and a root mount install can't pick one.
 - **Third-party emotes** and **Third-party badges** send the channel owner’s Kick ID to 7TV.
   A connection stays open for live updates while chat is open. Images come from 7TV’s CDN.
 

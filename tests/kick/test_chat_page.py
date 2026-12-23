@@ -35,7 +35,9 @@ import urllib.request
 import websockets
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # Also under python -I.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 from refresh_chat_page_contract import REQUIRED  # noqa: E402
+from tiny_font import font  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = (ROOT / "patches/src/main/resources/kick/chat/chat-page.js").read_text()
@@ -513,6 +515,52 @@ async def font_checks(page):
         await page.go(PAGE)
         check(await page.apply({"font": bad}) == "nothing" and await page.eval(family) == "Inter, sans-serif",
               f"a font that isn't a family list is ignored: {bad!r}")
+    await font_file_checks(page)
+
+
+async def font_file_checks(page):
+    """A picked font: the app sends its bytes in parts after the script ran."""
+    options = {"font": "'Lurk font',Inter,sans-serif", "fontFile": "text"}
+    width = """(text => { const line = document.querySelector('.message-content'); line.style.display = 'inline-block';
+        line.textContent = text; return Math.round(line.getBoundingClientRect().width); })"""
+
+    async def send(data, size, order=None):
+        parts = [base64.b64encode(data[at:at + size]).decode() for at in range(0, len(data), size)]
+        for index in order(len(parts)) if order else range(len(parts)):
+            await page.eval(f"window.lurkChat.fontPart({index},{len(parts)},'{parts[index]}')")
+        return len(parts)
+
+    await page.go(PAGE)
+    kick = await page.eval(width + "('ABAB')")
+    check(await page.apply(options) == "font 'Lurk font',Inter,sans-serif, font file", "reports the font file")
+    check(await page.eval(width + "('ABAB')") == kick, "until the file is there, lines keep Kick's font")
+    # Parts of a delivery that began for the page before this one come first and are left out.
+    count = await send(font("AB1", padding=5000), 999, lambda n: [n - 2, n - 1, *range(n)])
+    await page.until("window.lurkChat.fontState")
+    check(count > 3 and await page.eval("window.lurkChat.fontState") == "loaded", f"the file arrives in {count} parts")
+    check(await page.eval(width + "('ABAB')") == 192, "the file's letters are drawn: 3 em each, at 16 px")
+    check(await page.eval(width + "('xx')") < 40, "a letter the file doesn't have is in Kick's font")
+
+    await page.go(PAGE)
+    await page.apply(options)
+    await send(b"\0\1\0\0 not a font at all", 999)
+    await page.until("window.lurkChat.fontState")
+    check(await page.eval("window.lurkChat.fontState") == "failed" and await page.eval(width + "('ABAB')") == kick,
+          "a broken file leaves Kick's font")
+
+    emojis = font("1\U0001F600", form=12)
+    await page.go(PAGE)
+    one = await page.eval(width + "('1111')")
+    await page.apply(options)
+    await send(emojis, 999)
+    await page.until("window.lurkChat.fontState")
+    check(await page.eval(width + "('1111')") == 192, "control: the emoji font's own digits would be used")
+    await page.go(PAGE)
+    await page.apply(options | {"fontFile": "symbols"})
+    await send(emojis, 999)
+    await page.until("window.lurkChat.fontState")
+    check(await page.eval(width + "('\U0001F600\U0001F600')") == 96, "a font of emojis draws the emojis")
+    check(await page.eval(width + "('1111')") == one, "and leaves digits in Kick's font")
 
 
 async def clock_checks(page):
