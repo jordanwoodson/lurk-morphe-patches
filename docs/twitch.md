@@ -9,6 +9,8 @@ In December 2026 Twitch put the same break into that feed too in every break mea
 breaks to play. Lurk tries again every 15 seconds during a break.
 If the break plays, **Mute live ads** can mute and cover it until the stream returns.
 With both on, Mute live ads leaves the ad-free feed alone and ends its mute when the feed starts or the stream returns.
+A feed that starts without ads can still get them a few seconds later. The player then stays on it, and Mute live ads mutes and
+covers those ads until the stream is back.
 This is kept per channel: one player moving to its ad-free feed leaves a break on another channel's player muted.
 **Block client ads** and **Block display ads** handle ads requested by the app.
 
