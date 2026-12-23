@@ -49,7 +49,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 56 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 57 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -73,6 +73,7 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 | Don't save searches | Stops Kick from saving new searches on this device. Disables over-the-air JavaScript updates. |
 | Fill screen | Zooms video to fill the screen in landscape, cropping the edges. |
 | Fix Back on Home | Lets Android's Back button or gesture leave Kick from Home. Disables over-the-air JavaScript updates. |
+| Fix channel links | Opens links to channels whose name has the same character four times in a row. Disables over-the-air JavaScript updates. |
 | Fix chat replay | Makes chat replay follow a recorded stream as it plays. Disables over-the-air JavaScript updates. |
 | Force landscape | Opens streams and videos in landscape and turns back when you leave. Disables over-the-air JavaScript updates. |
 | Google sign-in | Lets you sign in with Google in the patched app through MicroG RE, if it is installed. |
