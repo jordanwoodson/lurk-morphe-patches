@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T06:27:34",
-  "description": "## [1.29.1-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.0...v1.29.1-dev.1) (2026-12-23)\n\n### Twitch\n\n#### 🐛 Bug Fixes\n\n* follow the **Chat timestamps** clock in the newer player\n* keep streams from failing to load in the newer player\n* turn off **Use native player** when Twitch keeps crashing in it\n\n---\n\n⭐ Like Lurk? A star at https://github.com/jordanwoodson/lurk-morphe-patches helps other people find it.",
-  "download_url": "https://github.com/jordanwoodson/lurk-morphe-patches/releases/download/v1.29.1-dev.1/patches-1.29.1-dev.1.mpp",
+  "created_at": "2026-12-23T06:34:46",
+  "description": "## [1.29.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.0...v1.29.1) (2026-12-23)\n\n### Twitch\n\n#### 🐛 Bug Fixes\n\n* follow the **Chat timestamps** clock in the newer player\n* keep streams from failing to load in the newer player\n* turn off **Use native player** when Twitch keeps crashing in it\n\n---\n\n⭐ Like Lurk? A star at https://github.com/jordanwoodson/lurk-morphe-patches helps other people find it.",
+  "download_url": "https://github.com/jordanwoodson/lurk-morphe-patches/releases/download/v1.29.1/patches-1.29.1.mpp",
   "signature_download_url": "",
-  "version": "1.29.1-dev.1"
+  "version": "1.29.1"
 }
