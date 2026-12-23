@@ -615,6 +615,15 @@ final class SettingsScreen {
                     + "Pause %1$s off. Your settings are kept and come back then.", registry.name) + keptNote();
             rows.add(notice);
         }
+        Registry.Entry off = Settings.turnedOff();
+        if (off != null) {
+            Row notice = new Row(NOTICE);
+            notice.warning = true;
+            notice.title = Strings.format("%1$s turned off “%2$s”.", registry.name, Strings.t(off.title));
+            notice.summary = Strings.format("%s stopped twice in a row within a minute of using it. You can turn it "
+                    + "on again, and report a problem if it keeps happening.", registry.app);
+            rows.add(notice);
+        }
         if (Settings.hasNews(registry)) {
             Row notice = new Row(NOTICE);
             notice.icon = Icons.STAR;

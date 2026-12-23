@@ -13,6 +13,9 @@ This is kept per channel: one player moving to its ad-free feed leaves a break o
 **Block client ads** and **Block display ads** handle ads requested by the app.
 
 **Use native player** opens live channels in Twitch’s native player. Several chat and playback options only work there.
+On one phone (POCO F1, Android 15) Twitch crashed in that player and not in the other (issue 142). So when Twitch crashes
+twice in a row within a minute of opening a stream there, Lurk turns this switch off, says so at the next start and leaves
+everything else on. It only counts where the switch changed the player: guests always get the native one.
 **Force ExoPlayer** changes the playback engine for supported videos and streams. Options tied to Amazon IVS,
 including live ad muting and video stats, apply only when IVS is playing. Left alone, ExoPlayer plays Twitch's live
 streams three target durations (18 seconds) before the playlist's end, about 20 seconds behind the broadcast. Lurk

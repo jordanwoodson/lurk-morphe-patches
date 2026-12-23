@@ -12,7 +12,7 @@ folding (also beyond ASCII), whole-word matching and blocks winning over highlig
 Twitch's login and display name stand for Kick's name shown in chat and kick.com handle.
 
 Timestamps: Twitch's native chat formats with SimpleDateFormat and the pattern TwitchChat.timestampPattern returns for
-its stock "H:mm" (the patch requires that pattern in Twitch's code); its React Native chat's 12-hour time comes from
+its stock "H:mm" (the patch requires that pattern in Twitch's code); its React Native chat's times come from
 Lurk's chat.js. Kick's chat page writes times in its config's locale and Lurk's chat page script rewrites them
 (tests/kick/test_chat_parity.js runs the real script in Node). For each moment, both clocks and six page locales,
 Kick's time must equal Twitch's.
@@ -289,8 +289,9 @@ def main():
             for locale, times in pages['kick'].items():
                 if times[clock] != twitch[clock]:
                     failures.append(f'clock {clock}, Kick page in {locale}: {times[clock]} but Twitch shows {twitch[clock]}')
-        if pages['twitchRn']['1'] != twitch['1']:
-            failures.append(f"Twitch's React Native 12-hour clock {pages['twitchRn']['1']} differs from its native {twitch['1']}")
+        for clock in ('0', '1'):
+            if pages['twitchRn'][clock] != twitch[clock]:
+                failures.append(f"clock {clock}, Twitch's React Native chat: {pages['twitchRn'][clock]} but its native chat shows {twitch[clock]}")
         for failure in failures:
             print('FAIL ' + failure)
         if failures:
