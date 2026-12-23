@@ -140,8 +140,8 @@ the switch of the same name does in Kick. Twitch has a switch of its own: **Pop 
 External Playback Options), also as **Automatically Pop-out Player** in Twitch's settings under Preferences. Lurk's answers
 "off" wherever Twitch reads that one, so while it's on, Twitch's shows off and changing it does nothing until Lurk's is off
 again. When no window opens, **Background audio** decides whether the sound goes on; at Twitch's default, leaving the app stops the
-stream. Checked signed out in the native player on Android 17 in the emulator. The React Native theatre is given the same
-setting, but wasn't looked at.
+stream. Checked signed out on Android 17 in the emulator, in the native player and, with the test build described above, in the React
+Native theatre.
 
 **Audio button in picture-in-picture** puts a headphones button beside pause or play in the native player's
 picture-in-picture window. It closes the window and the stream keeps playing as audio with Twitch's playback

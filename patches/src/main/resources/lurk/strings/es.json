@@ -220,6 +220,8 @@
     "Phone's emojis": "Emojis del teléfono",
     "Fix Back on Home": "Corregir el botón Atrás en Inicio",
     "Press Back on Home to leave Kick. Open screens and menus still go back first.": "Pulsa Atrás en Inicio para salir de Kick. Si hay pantallas o menús abiertos, se cierran primero.",
+    "Fix channel links": "Corregir enlaces de canales",
+    "Opens links to channels whose name has the same character four times in a row, like name2222. Kick itself doesn't open them.": "Abre los enlaces a canales con el mismo carácter cuatro veces seguidas en el nombre, como name2222. Kick no los abre por sí solo.",
     "Google sign-in": "Inicio de sesión con Google",
     "Sign in with Google through MicroG RE when it is installed. Google Play services turns down patched apps.": "Inicia sesión con Google a través de MicroG RE cuando está instalado. Los servicios de Google Play rechazan las apps parcheadas.",
     "Hide Clips": "Ocultar Clips",

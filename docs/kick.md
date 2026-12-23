@@ -76,6 +76,11 @@ Kick's orientation store.
 the first press returns to Home and the next leaves Kick. The switch is on by default. Restart Kick after
 changing it.
 
+**Fix channel links** opens links to channels whose name has the same character four times or more in a row, such as
+name2222. Kick takes no such name for a channel and hands the link back to Android. The unpatched app then gets it again,
+over and over, and stays on Home; a patched one isn't the verified app for kick.com links, so the browser opens. On
+23 December 2026, 2 of 255 live channels had such a name. The switch is on by default. Restart Kick after changing it.
+
 **No automatic feed refresh** keeps lists and pages as they were when you come back to Kick. Kick reloads everything on
 screen when it was in the background for more than five minutes; that is the only reload it does by itself. Pulling
 down still refreshes.
