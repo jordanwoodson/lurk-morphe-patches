@@ -507,7 +507,7 @@ final class SettingsScreen {
         rows.clear();
         relabel();
         boolean searching = !query.isEmpty();
-        String[] words = Strings.fold(query).split("\\s+");
+        List<String> words = Strings.words(query);
         Map<String, String> values = Settings.values();
 
         if (!searching) {
@@ -740,10 +740,10 @@ final class SettingsScreen {
     }
 
     /** Whether every word (folded, see {@link Strings#fold}) is somewhere in the fields. */
-    private static boolean matches(String[] words, String... fields) {
+    private static boolean matches(List<String> words, String... fields) {
         String haystack = Strings.fold(TextUtils.join(" ", fields));
         for (String word : words) {
-            if (!word.isEmpty() && !haystack.contains(word)) return false;
+            if (!haystack.contains(word)) return false;
         }
         return true;
     }
@@ -988,6 +988,12 @@ final class SettingsScreen {
         view.summary.setText(row.summary);
         view.summary.setVisibility(TextUtils.isEmpty(row.summary) ? View.GONE : View.VISIBLE);
         view.toggle.setVisibility(row.checked == null ? View.GONE : View.VISIBLE);
+        // A reused row can get wider or narrower with the switch. A text whose new wording is as high as the old one
+        // at the old width doesn't ask to be measured again, and takes the height it had for another text at the new
+        // width: the last line was cut off.
+        view.title.requestLayout();
+        view.value.requestLayout();
+        view.summary.requestLayout();
         if (row.checked != null) view.toggle.setChecked(row.checked);
         view.toggle.setEnabled(row.enabled);
         view.card.setEnabled(row.enabled);
