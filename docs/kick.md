@@ -133,10 +133,12 @@ screens (`bin/emu --fold`), not on a real device.
 **"Something went wrong! Please try again later."** has a different cause for each way to sign in. No Lurk patch was
 found to cause it.
 
-- **Google** can't be expected to work in a patched copy, except on a root mount install. Kick asks Google Play services
-  for the account, and Google ties Kick's client to the package name and to Kick's own signing key. Patching signs the
-  app with your key. Kick has no Google sign-in through a web page to fall back on. This was read in Kick's code, not
-  seen: the emulator has no Google account. Use your email address or handle, with **Forgot your password?** if the
+- **Google** needs [MicroG RE](https://github.com/MorpheApp/MicroG-RE), the microG build that Morphe's YouTube patches use,
+  except on a root mount install. Kick asks Google Play services for the account, and Google ties Kick's client to the
+  package name and to Kick's own signing key. Patching signs the app with your key. With microG installed, **Google
+  sign-in** sends the request there, and microG asks Google with Kick's original name and certificate. On 22 December
+  2026 the request opened microG's account screen on an emulator. The emulator has no Google account, so a finished
+  sign-in has not been tested. Without microG, use your email address or handle, with **Forgot your password?** if the
   account never had a password.
 - **Email or handle** shows it only when no answer came back: no connection, or a VPN, private DNS, ad blocker or
   firewall that blocks `kick.com`. A refusal by Kick's server reads "Incorrect account details" instead, whatever its

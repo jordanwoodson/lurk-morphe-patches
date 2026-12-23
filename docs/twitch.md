@@ -208,8 +208,17 @@ network’s HTTP proxy, if it has one.
 
 ## Sign-in
 
-Google sign-in can fail after the app is re-signed. Use your Twitch username and password.
-If you created the account with Google, set a password on Twitch’s website first.
+Google only signs an app in with the package name and certificate its developer registered, and patching signs the app again.
+**Google sign-in** therefore asks [MicroG RE](https://github.com/MorpheApp/MicroG-RE), the microG build that Morphe’s YouTube
+patches use, when it is installed. **Continue with Google** then opens microG, where you add your Google account or pick one
+that is already there. Only this sign-in goes to microG: saved passwords and passkeys stay with Android, everything else with
+Google Play services. A root mount install keeps Twitch’s own signature and doesn’t need it.
+
+On 22 December 2026 Twitch’s request opened microG’s account screen on an emulator, and cancelling it led back to the login
+page. The emulator has no Google account, so a finished sign-in has not been tested.
+
+Without microG, use your Twitch username and password. If you created the account with Google, set a password on Twitch’s
+website first.
 
 **Fix notifications** restores push registration after patching. If alerts are missing, check Android’s
 notification permission for the copy of Twitch you use and the alert settings for the channel you follow.

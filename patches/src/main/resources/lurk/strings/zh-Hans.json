@@ -1,6 +1,7 @@
 {
   "language": "简体中文",
   "screen": {
+    "Google sign-in in a patched app needs MicroG RE": "在打过补丁的应用中使用 Google 登录需要 MicroG RE",
     "Sleep timer: playback paused": "睡眠定时器：已暂停播放",
     "Ad break": "广告时段",
     "Kick's JavaScript settings don't apply right now.": "Kick 的 JavaScript 设置目前未生效。",
@@ -205,6 +206,8 @@
     "Never show Kick's update screens. Update by patching a newer version.": "不再显示 Kick 的更新界面。如需更新，请为新版本打补丁。",
     "Fix Back on Home": "修复主页返回键",
     "Press Back on Home to leave Kick. Open screens and menus still go back first.": "在主页按返回键即可退出 Kick。如有打开的界面或菜单，仍会先返回。",
+    "Google sign-in": "Google 登录",
+    "Sign in with Google through MicroG RE when it is installed. Google Play services turns down patched apps.": "已安装 MicroG RE 时，通过它使用 Google 登录。Google Play 服务会拒绝打过补丁的应用。",
     "Hide Clips": "隐藏剪辑",
     "Hide Clips tabs and the channel clips row. Shared clip links still open.": "隐藏剪辑标签页和频道剪辑栏。分享的剪辑链接仍可打开。",
     "Hide KICKs tipping": "隐藏 KICKs 打赏",
