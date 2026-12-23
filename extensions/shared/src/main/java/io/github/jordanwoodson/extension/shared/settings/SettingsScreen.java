@@ -988,6 +988,12 @@ final class SettingsScreen {
         view.summary.setText(row.summary);
         view.summary.setVisibility(TextUtils.isEmpty(row.summary) ? View.GONE : View.VISIBLE);
         view.toggle.setVisibility(row.checked == null ? View.GONE : View.VISIBLE);
+        // A reused row can get wider or narrower with the switch. A text whose new wording is as high as the old one
+        // at the old width doesn't ask to be measured again, and takes the height it had for another text at the new
+        // width: the last line was cut off.
+        view.title.requestLayout();
+        view.value.requestLayout();
+        view.summary.requestLayout();
         if (row.checked != null) view.toggle.setChecked(row.checked);
         view.toggle.setEnabled(row.enabled);
         view.card.setEnabled(row.enabled);
