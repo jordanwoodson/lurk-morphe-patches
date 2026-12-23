@@ -571,4 +571,13 @@
     global.LurkTwitchChat=api;
     global.RN$registerCallableModule('LurkTwitchChat',()=>api);
     global.console.log('Lurk Twitch: compiled chat bootstrap registered');
+    // Some of the replaced functions are React hooks that call hooks of their own. Replaced between two renders of a
+    // mounted component they change its hooks, and React then fails the whole stream page ("This page didn't load").
+    // The native side's configure() call is queued and can come after the first render, so this script, which runs
+    // before any surface, installs itself. The queued call then finds everything in place.
+    try {
+        const modules = global.nativeModuleProxy, feed = modules && modules.TwitchRNFeedSettings;
+        const contract = feed && feed.getLurkChatData(JSON.stringify({op:'contract'}));
+        if (typeof contract === 'string' && contract !== '{}') api.configure(contract);
+    } catch (error) { global.console.log('Lurk Twitch: chat not installed while loading: '+(error && error.message)); }
 })(globalThis);
