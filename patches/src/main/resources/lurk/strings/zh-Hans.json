@@ -220,6 +220,8 @@
     "Phone's emojis": "手机表情符号",
     "Fix Back on Home": "修复主页返回键",
     "Press Back on Home to leave Kick. Open screens and menus still go back first.": "在主页按返回键即可退出 Kick。如有打开的界面或菜单，仍会先返回。",
+    "Fix channel links": "修复频道链接",
+    "Opens links to channels whose name has the same character four times in a row, like name2222. Kick itself doesn't open them.": "打开名称中同一字符连续出现四次的频道链接，例如 name2222。Kick 本身无法打开这类链接。",
     "Google sign-in": "Google 登录",
     "Sign in with Google through MicroG RE when it is installed. Google Play services turns down patched apps.": "已安装 MicroG RE 时，通过它使用 Google 登录。Google Play 服务会拒绝打过补丁的应用。",
     "Hide Clips": "隐藏剪辑",
