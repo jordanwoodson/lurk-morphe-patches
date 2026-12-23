@@ -19,6 +19,7 @@ Settings.openAction
 
 # if watch_without_login
 TwitchPrivacy.opensMainScreen
+TwitchPrivacy.opensReactHome
 
 # if optional:shared-helper
 # The switch read that patches inline (isEnabled in patches/shared/settings/Settings.kt, always a /range

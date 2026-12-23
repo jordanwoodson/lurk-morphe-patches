@@ -220,6 +220,11 @@ page. The emulator has no Google account, so a finished sign-in has not been tes
 Without microG, use your Twitch username and password. If you created the account with Google, set a password on Twitch’s
 website first.
 
+**Watch without signing in** opens the main screen without an account. On a phone Twitch’s Home is then its React Native
+version, which has nothing for a guest but “Log in to see your feed”: Twitch itself never gets there, because it asks for an
+account first. So a guest gets native Home, the one tablets have, with live streams. Signed in, Home is the version Twitch
+chose. Checked signed out on a phone-sized screen: Home, Browse and back, a cold start, and folding and unfolding.
+
 **Fix notifications** restores push registration after patching. If alerts are missing, check Android’s
 notification permission for the copy of Twitch you use and the alert settings for the channel you follow.
 Registration alone does not confirm that Twitch sent an alert or that the device received it.
