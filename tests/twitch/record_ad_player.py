@@ -1,6 +1,7 @@
 """Records a public live channel for bin/test-twitch-ad-player: its stream at two sizes, its picture-by-picture
 stream and the ads Twitch put at the start of a new session, as segments with their times. Signed out, a few dozen
-requests, nothing about the user. Usage: python3 -I record_ad_player.py OUT_DIR [SECONDS]"""
+requests, nothing about the user. SECONDS is how much of the stream itself every track gets: ads don't count, and the
+probe plays about 70. Usage: python3 -I record_ad_player.py OUT_DIR [SECONDS]"""
 import json
 import pathlib
 import re
@@ -65,7 +66,7 @@ def segments(playlist):
 def main():
     out = pathlib.Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 75
+    seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 80
     channels = [edge["node"]["broadcaster"]["login"] for edge in gql(
         "query { streams(first: 25) { edges { node { broadcaster { login } } } } }")["streams"]["edges"]
         if edge["node"].get("broadcaster")]
@@ -82,6 +83,8 @@ def main():
             first = segments(http(urls["main"]).decode())
             if not first or first[0]["title"] == "live" or first[0]["length"] < 1.5:
                 continue  # No ads at the start: another channel shows what they look like.
+            if any("#EXT-X-MAP" in http(url).decode() for url in urls.values()):
+                continue  # Fragmented MP4, of which the probe's player shows no picture, with Lurk off too.
             cue = next((tag for tag in first[0]["cues"] if "twitch-stitched-ad" in tag), "")
             if float((re.search(r"DURATION=([\d.]+)", cue) or [0, 0])[1]) < 14:
                 continue  # Too short for the breaks the probe plays.
@@ -92,10 +95,18 @@ def main():
         raise SystemExit("None of the top channels started a new session with ads; run this again later")
     print("recording", channel, "for", seconds, "s: stream", high, "and", low, ", picture-by-picture", backup)
     seen = {name: {} for name in urls}
-    end = time.time() + seconds
+    end = time.time() + 3 * seconds
+
+    def enough():
+        """Whether every track has its seconds of the stream, from where the last of them starts."""
+        live = [[segment for segment in list(track.values()) if segment["title"] == "live"] for track in seen.values()]
+        if not all(live):
+            return False
+        start = max(min(segment["time"] for segment in track) for track in live)
+        return all(sum(s["length"] for s in track if s["time"] >= start) >= seconds for track in live)
 
     def poll(name):
-        while time.time() < end:
+        while time.time() < end and not enough():
             try:
                 for segment in segments(http(urls[name]).decode()):
                     seen[name].setdefault(segment["time"], segment)
