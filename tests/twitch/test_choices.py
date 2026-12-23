@@ -37,7 +37,11 @@ public class TwitchChoicesProbe {
       Settings.values.put("background_audio",String.valueOf(choice));
       check(TwitchPlayback.backgroundAudioDefault("stock").equals(audio[choice]),"background audio "+choice);
     }
-    System.out.println("PASS notification headers, player route and background audio default, on and off");
+    for(boolean on:new boolean[]{false,true}){
+      Settings.values.put("no_auto_pip",String.valueOf(on));
+      check(TwitchPlayback.autoPip(true)==!on&&!TwitchPlayback.autoPip(false),"Twitch's pop-out switch, no automatic picture-in-picture "+on);
+    }
+    System.out.println("PASS notification headers, player route, background audio default and pop-out switch, on and off");
   }
 }
 '''

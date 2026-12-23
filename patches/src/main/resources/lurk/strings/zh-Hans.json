@@ -637,6 +637,7 @@
     "Latency badge": "延迟标识",
     "Shows how far the stream is behind live. Tap the badge to jump to live.": "显示直播落后于实时画面的时长。点按标识可跳到实时画面。",
     "Mute and black out ad breaks stitched into streams. The ad still plays for its full length.": "对内嵌到直播中的广告时段静音并黑屏。广告仍会完整播放。",
+    "Don't open the floating video when you leave Twitch while watching. With Background audio on, the sound goes on.": "观看时离开 Twitch，不打开悬浮视频窗口。如果开启了“后台播放”，声音会继续播放。",
     "Stops recommendation countdowns and automatic feed clip advancement. Manual Play still works.": "停止推荐内容倒计时和剪辑信息流的自动切换。仍可手动播放。",
     "No feed autoplay": "信息流不自动播放",
     "Defaults to Never until you choose another option in Twitch's autoplay setting.": "默认设为“永不播放”，直到你在 Twitch 的自动播放设置中选择其他选项。",

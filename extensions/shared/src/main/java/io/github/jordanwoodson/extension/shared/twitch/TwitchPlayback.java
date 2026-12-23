@@ -181,6 +181,11 @@ public final class TwitchPlayback {
         }
     }
 
+    /** Injection point: Twitch read its switch "Automatically Pop-out Player". */
+    public static boolean autoPip(boolean original) {
+        return original && !Settings.isEnabled("no_auto_pip");
+    }
+
     /**
      * Injection point: Twitch is about to open a live channel in the React Native theatre. False opens it in the
      * native one, while that is chosen. Someone's phone crashed there and not in the other (issue 142), so the

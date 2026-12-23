@@ -637,6 +637,7 @@
     "Latency badge": "Indicador de latencia",
     "Shows how far the stream is behind live. Tap the badge to jump to live.": "Muestra cuánto retraso tiene el stream respecto del vivo. Toca el indicador para saltar al vivo.",
     "Mute and black out ad breaks stitched into streams. The ad still plays for its full length.": "Silencia y pone en negro las pausas publicitarias insertadas en los streams. El anuncio se reproduce igual durante toda su duración.",
+    "Don't open the floating video when you leave Twitch while watching. With Background audio on, the sound goes on.": "No abre el video flotante cuando sales de Twitch mientras miras algo. Con Audio en segundo plano activado, el sonido continúa.",
     "Stops recommendation countdowns and automatic feed clip advancement. Manual Play still works.": "Detiene las cuentas regresivas de recomendaciones y el avance automático de clips en el feed. Reproducir manualmente sigue funcionando.",
     "No feed autoplay": "Sin reproducción automática en el feed",
     "Defaults to Never until you choose another option in Twitch's autoplay setting.": "El valor predeterminado es Nunca hasta que elijas otra opción en el ajuste de reproducción automática de Twitch.",
