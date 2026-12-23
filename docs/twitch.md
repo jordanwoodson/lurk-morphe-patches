@@ -135,11 +135,13 @@ chat's header. A channel's profile keeps its buttons. Follow was checked signed 
 only exist for a followed channel and are covered by `bin/test-twitch-channel-buttons`, which runs Twitch's own
 button states.
 
-Twitch has its own switch for the floating window it opens when you leave the app: **Pop Out** in the player's
-options (the gear, under External Playback Options), also as **Automatically Pop-out Player** in Twitch's settings
-under Preferences. With it off, leaving Twitch opens no window and Background Audio decides whether the sound goes
-on, so Lurk has no patch for it. Checked signed out in the native player; the React Native theatre is given the same
-setting.
+**No automatic picture-in-picture** (`no_auto_pip`) keeps Twitch from opening the floating window when you leave the app, as
+the switch of the same name does in Kick. Twitch has a switch of its own: **Pop Out** in the player's options (the gear, under
+External Playback Options), also as **Automatically Pop-out Player** in Twitch's settings under Preferences. Lurk's answers
+"off" wherever Twitch reads that one, so while it's on, Twitch's shows off and changing it does nothing until Lurk's is off
+again. When no window opens, **Background audio** decides whether the sound goes on; at Twitch's default, leaving the app stops the
+stream. Checked signed out in the native player on Android 17 in the emulator. The React Native theatre is given the same
+setting, but wasn't looked at.
 
 **Audio button in picture-in-picture** puts a headphones button beside pause or play in the native player's
 picture-in-picture window. It closes the window and the stream keeps playing as audio with Twitch's playback
