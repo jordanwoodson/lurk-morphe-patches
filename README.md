@@ -49,10 +49,11 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 55 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 56 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| App font | Changes the font and the emojis of the whole app, also to font files of your own. |
 | Audio interruptions | Sets when other apps can pause playback. Phone calls still pause it. |
 | Background audio | Keeps audio playing when you leave Kick and can turn off automatic picture-in-picture. |
 | Black theme | Uses a black background in dark mode, with optional near-black cards and panels. Disables over-the-air JavaScript updates. |
@@ -112,10 +113,11 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.26.0 · 50 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.26.0 · 51 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| App font | Changes the font and the emojis of the whole app, also to font files of your own. |
 | Audio interruptions | Sets when other apps can pause playback. Phone calls still pause it. |
 | Background audio | Makes audio-only playback the default when you leave Rumble. |
 | Black theme | Makes cards, search fields and the bottom bar black or near-black in dark mode. |
@@ -170,10 +172,11 @@ Lurk settings are in English, Spanish, French and Simplified Chinese and follow 
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 79 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 80 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
+| App font | Changes the font and the emojis of the whole app, also to font files of your own. |
 | Audio button in picture-in-picture | Adds a button to the picture-in-picture window that closes it and keeps the audio playing. |
 | Audio interruptions | Sets when other apps can pause playback. Phone calls still pause it. |
 | Auto-claim Drops | Claims ready Drops from channel notifications and sends the watch time needed to earn them. |

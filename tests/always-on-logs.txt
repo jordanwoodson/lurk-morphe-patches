@@ -1,3 +1,6 @@
+AppFont.java: Logger.w("app font: " + e.getClass().getSimpleName())
+AppFont.java: Logger.w("app font: this phone can't use the emoji font: " + e.getClass().getSimpleName())
+AppFont.java: Logger.w("app font: this phone can't use the font: " + e.getClass().getSimpleName())
 CompiledBundle.java: Logger.w("Compiled Hermes: delivery failed " + e.getClass().getSimpleName())
 CompiledBundle.java: Logger.w("Compiled Hermes: load failed " + e.getClass().getSimpleName())
 FontFile.java: Logger.w("font file: " + e.getClass().getSimpleName())

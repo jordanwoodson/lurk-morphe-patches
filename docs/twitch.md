@@ -183,6 +183,17 @@ on the inner display. React Native Home needs an account, so its hook is run by 
 
 **Use the camera cutout area** (`ignore_cutout`) shares its hooks and `TwitchFillScreen` with Fill screen. Twitch pads the native theatre by the cutout; while the player touches the cutout's strip in landscape, that padding goes and everything but the video is padded instead. Without Fill screen nothing is cropped. Chat on the camera's side keeps Twitch's layout. Turning the phone half way round doesn't size the player again, so the insets listener checks again too: test both landscape directions, with chat beside the video and in full screen. The React Native theatre already uses the strip in full screen. Beside chat it keeps clear of the camera, and the switch doesn't change that.
 
+## App font
+
+**App font** draws the whole app in the phone's own font or in a TTF or OTF file of yours, in place of Twitch's font. Bold and
+italic text stays so: a variable font gets the weight set, any other font is thickened or slanted by Android.
+**Emojis** does the same for emojis with a font file that has them. Chat uses both.
+
+Both files can be up to 64 MB, and Lurk copies them into the app. Android can't load WOFF files. Icons, pictures of text and
+the app's web pages keep their look. The fonts need Android 10; an emoji font together with Twitch's own font needs Android 12.
+Emojis that Twitch draws as pictures, such as emotes, don't change. Settings exports don't hold the files, and a root mount
+install can't pick one.
+
 ## Foldables
 
 **Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
