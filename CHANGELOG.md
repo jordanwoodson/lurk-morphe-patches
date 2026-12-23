@@ -1,3 +1,11 @@
+## [1.29.2-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.1...v1.29.2-dev.1) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* mute ads that reach the ad-free feed during a break ([5f99237](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5f99237d46edb309f5bef257ad89ad381542600a))
+
 ## [1.29.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.0...v1.29.1) (2026-12-23)
 
 ### Twitch
