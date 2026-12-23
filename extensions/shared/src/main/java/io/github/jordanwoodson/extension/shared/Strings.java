@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -134,6 +135,28 @@ public final class Strings {
             if (Character.getType(c) != Character.NON_SPACING_MARK) out.append(c);
         }
         return out.toString();
+    }
+
+    /**
+     * What someone typed into a search as the words to look for, folded: split at spaces, and where Chinese
+     * characters meet letters or digits, since "7TV表情" is typed without the space "7TV 表情" is shown with.
+     */
+    public static List<String> words(String typed) {
+        List<String> words = new ArrayList<>();
+        String text = fold(typed);
+        int start = 0;
+        for (int i = 0; i <= text.length(); i++) {
+            boolean end = i == text.length() || Character.isWhitespace(text.charAt(i));
+            if (!end && (i == start || !scriptChanges(text.charAt(i - 1), text.charAt(i)))) continue;
+            if (i > start) words.add(text.substring(start, i));
+            start = end ? i + 1 : i;
+        }
+        return words;
+    }
+
+    private static boolean scriptChanges(char before, char after) {
+        return Character.isLetterOrDigit(before) && Character.isLetterOrDigit(after)
+                && Character.isIdeographic(before) != Character.isIdeographic(after);
     }
 
     /** A screen of the app is in front: its language is the one to follow. */

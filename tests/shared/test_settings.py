@@ -50,8 +50,8 @@ doubles (no Android SDK, APK or device) and cover:
   choice overrides the app's language at once and survives Pause Lurk, the Spanish order keeps sections and
   children in place and sorts by the title shown, the exported file and the bug report stay as they are, and
   a file with wrong placeholders or unreadable JSON shows English; Simplified Chinese goes to zh-CN, zh-SG, zh-MY,
-  zh-Hans-* and plain zh, and never to Traditional (zh-TW, zh-HK, zh-MO, zh-Hant-*).
-  tests/shared/test_strings.py checks that every text has a translation.
+  zh-Hans-* and plain zh, and never to Traditional (zh-TW, zh-HK, zh-MO, zh-Hant-*), and the search splits Chinese
+  from the Latin text next to it. tests/shared/test_strings.py checks that every text has a translation.
 """
 import json
 import re
@@ -1009,6 +1009,10 @@ public class SettingsProbe {
 
     // Search compares without case or accents.
     check(Strings.fold("Sesión ÑANDÚ Über").equals("sesion nandu uber")&&Strings.fold(null).isEmpty()&&Strings.fold("Chat 7TV").equals("chat 7tv"),"fold");
+    check(Strings.words("  Hide  CLIPS ").equals(Arrays.asList("hide","clips"))&&Strings.words(" ").isEmpty()&&Strings.words("don't 1.5x").equals(Arrays.asList("don't","1.5x")),"search words");
+    // Chinese is typed without spaces, also next to Latin letters and digits, where the texts have one.
+    check(Strings.fold("画中画").equals("画中画")&&Strings.words("隐藏剪辑").equals(Arrays.asList("隐藏剪辑")),"Chinese search words");
+    check(Strings.words("7TV表情 默认10秒").equals(Arrays.asList("7tv","表情","默认","10","秒")),"mixed search words: "+Strings.words("7TV表情 默认10秒"));
   }
 
   /** Pause Lurk turns patches off, not the language: a chosen language still shows while paused. */

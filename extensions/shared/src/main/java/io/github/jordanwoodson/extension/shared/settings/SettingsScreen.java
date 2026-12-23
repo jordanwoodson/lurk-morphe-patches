@@ -507,7 +507,7 @@ final class SettingsScreen {
         rows.clear();
         relabel();
         boolean searching = !query.isEmpty();
-        String[] words = Strings.fold(query).split("\\s+");
+        List<String> words = Strings.words(query);
         Map<String, String> values = Settings.values();
 
         if (!searching) {
@@ -740,10 +740,10 @@ final class SettingsScreen {
     }
 
     /** Whether every word (folded, see {@link Strings#fold}) is somewhere in the fields. */
-    private static boolean matches(String[] words, String... fields) {
+    private static boolean matches(List<String> words, String... fields) {
         String haystack = Strings.fold(TextUtils.join(" ", fields));
         for (String word : words) {
-            if (!word.isEmpty() && !haystack.contains(word)) return false;
+            if (!haystack.contains(word)) return false;
         }
         return true;
     }
