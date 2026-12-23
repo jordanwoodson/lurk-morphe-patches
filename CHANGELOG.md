@@ -1,3 +1,11 @@
+## [1.30.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.2...v1.30.0-dev.1) (2026-12-23)
+
+### Shared
+
+#### ✨ New Features
+
+* change the font and the emojis of the whole app ([06b0b1e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/06b0b1ec3aae5e4eac6e0b7c7bdce8ecd372288d))
+
 ## [1.29.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.1...v1.29.2) (2026-12-23)
 
 ### Twitch
