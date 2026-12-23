@@ -1,3 +1,13 @@
+## [1.29.1-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.29.0...v1.29.1-dev.1) (2026-12-23)
+
+### Twitch
+
+#### 🐛 Bug Fixes
+
+* follow the **Chat timestamps** clock in the newer player ([c0b9918](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c0b991804691f2201b5dac8a9bc68d4995e92211))
+* keep streams from failing to load in the newer player ([4aaf9e9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4aaf9e9a173d1b2ea2ed250ef38a4b639ce0c331))
+* turn off **Use native player** when Twitch keeps crashing in it ([eb98c96](https://github.com/jordanwoodson/lurk-morphe-patches/commit/eb98c96e585166ddde676eaf60153c185fc5ef5f))
+
 ## [1.29.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-23)
 
 ### Twitch
