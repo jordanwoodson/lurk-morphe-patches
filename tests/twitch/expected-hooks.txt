@@ -403,3 +403,10 @@ TwitchLists.filter
 # if no_feed_refresh
 # No automatic feed refresh: instead of the timer of native Home, Browse's two lists and a category's videos.
 TwitchFeedRefresh.due
+
+# if app_font emoji_font
+# App font: every typeface the app sets on a paint or a text view, and new text paints.
+AppFont.setTypeface
+AppFont.typeface
+AppFont.created
+AppFont.drawAsMeasured
