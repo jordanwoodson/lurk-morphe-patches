@@ -3,6 +3,7 @@ package io.github.jordanwoodson.extension.shared;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Build;
+import android.os.LocaleList;
 
 import org.json.JSONObject;
 
@@ -219,12 +220,23 @@ public final class Strings {
         return Locale.getDefault();
     }
 
+    /**
+     * The language of a screen with this configuration: its first locale, or the one asked for (Android's list, or the
+     * per-app language) when Lurk is translated into it and the app isn't. Rumble has no Chinese resources, so
+     * Android puts the next language of the list, or English, first in the configuration's copy of it.
+     */
     private static Locale locale(Configuration configuration) {
         if (configuration == null) return null;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            return configuration.getLocales().isEmpty() ? null : configuration.getLocales().get(0);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return configuration.locale;
+        LocaleList given = configuration.getLocales();
+        if (given.isEmpty()) return null;
+        LocaleList asked = LocaleList.getDefault();
+        // The same list in another order. One of another length has a language the app set for itself, which stays.
+        if (asked.size() == given.size() && given.indexOf(asked.get(0)) > 0) {
+            Table table = load(asked.get(0));
+            if (table != null && !table.texts.isEmpty()) return asked.get(0);
         }
-        return configuration.locale;
+        return given.get(0);
     }
 
     /**

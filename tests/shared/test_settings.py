@@ -93,8 +93,9 @@ ANDROID = {
         public Object getSystemService(String s){return null;} public <T>T getSystemService(Class<T> c){return c.cast(services.apply(c));}
         public Object getContentResolver(){return null;}
         public static java.util.Locale appLocale=java.util.Locale.US; public java.util.Locale locale;
+        public android.os.LocaleList locales;
         public android.content.res.Resources getResources(){android.content.res.Resources r=new android.content.res.Resources();
-          r.configuration.locale=locale!=null?locale:appLocale;return r;}
+          r.configuration.locale=locale!=null?locale:appLocale;r.configuration.locales=locales;return r;}
         public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}
         public SharedPreferences getSharedPreferences(String name,int mode){return preferences.apply(name);}
         public Context getApplicationContext(){return this;}
@@ -106,10 +107,12 @@ ANDROID = {
     # The language a screen is shown in, and the APK's assets as a directory (none: every open fails as on Android).
     'android/os/LocaleList.java': '''package android.os; public class LocaleList {
         private final java.util.Locale[] list; public LocaleList(java.util.Locale... list){this.list=list;}
+        public static LocaleList asked=new LocaleList(java.util.Locale.US); public static LocaleList getDefault(){return asked;}
+        public int size(){return list.length;} public int indexOf(java.util.Locale l){return java.util.Arrays.asList(list).indexOf(l);}
         public boolean isEmpty(){return list.length==0;} public java.util.Locale get(int i){return list[i];} }''',
     'android/content/res/Configuration.java': '''package android.content.res; public class Configuration {
-        public static final int ORIENTATION_LANDSCAPE=2; public int orientation; public java.util.Locale locale;
-        public android.os.LocaleList getLocales(){return locale==null?new android.os.LocaleList():new android.os.LocaleList(locale);} }''',
+        public static final int ORIENTATION_LANDSCAPE=2; public int orientation; public java.util.Locale locale; public android.os.LocaleList locales;
+        public android.os.LocaleList getLocales(){return locales!=null?locales:locale==null?new android.os.LocaleList():new android.os.LocaleList(locale);} }''',
     'android/content/res/Resources.java': '''package android.content.res; public class Resources {
         public final Configuration configuration=new Configuration();
         public Configuration getConfiguration(){return configuration;}
@@ -815,6 +818,16 @@ public class SettingsProbe {
     activity.locale=Locale.forLanguageTag(tag);
     Access.resumed(activity);
   }
+  static android.os.LocaleList list(String tags){
+    return new android.os.LocaleList(Arrays.stream(tags.split(",")).map(Locale::forLanguageTag).toArray(Locale[]::new));
+  }
+  /** The same, for a person whose languages are {@code asked}: Android gives the app {@code given}. */
+  static void screen(String asked,String given){
+    android.os.LocaleList.asked=list(asked);
+    android.app.Activity activity=new android.app.Activity();
+    activity.locales=list(given);
+    Access.resumed(activity);
+  }
   static boolean logged(String part){
     for(String line:android.util.Log.lines)if(line.contains(part))return true;
     return false;
@@ -916,6 +929,17 @@ public class SettingsProbe {
       for(String[] entry:texts)check(Strings.t(entry[0]).equals(entry[0]),tag+" changed "+entry[0]);
     }
     check(!logged("strings:"),"a language without a file is logged: "+android.util.Log.lines);
+
+    // An app without resources in the first language asked for (Rumble in Chinese) is given the next one or English,
+    // moved to the front of the same list. Lurk shows the first one when it has it, else what the app shows.
+    for(String[] c:new String[][]{{"zh-Hans-CN,en-US","en-US,zh-Hans-CN","zh-Hans-CN"},{"zh-CN,es-US,en-US","es-US,zh-CN,en-US","zh-CN"},
+        {"zh-Hant-TW,en-US","en-US,zh-Hant-TW","en"},{"it-IT,es-VE","es-VE,it-IT","es-VE"},{"en-US,zh-Hans-CN","en-US,zh-Hans-CN","en"},
+        {"zh-Hans-CN,en-US","es-ES,zh-Hans-CN,en-US","es-ES"},{"zh-Hans-CN,en-US","es-ES","es-ES"}}){
+      screen(c[0],c[1]);
+      check(Strings.locale().toLanguageTag().equals(c[2])&&Strings.translated()==!c[2].equals("en"),c[0]+" given "+c[1]+" shows "+Strings.locale());
+    }
+    android.os.LocaleList.asked=list("en-US");
+    screen("en-US");
 
     // The order: English as the registry has it; a translation by the title shown, sections and children in place.
     check(keys(Access.shown(r)).equals(english),"the English order changed");
