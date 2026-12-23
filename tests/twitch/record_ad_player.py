@@ -1,6 +1,7 @@
 """Records a public live channel for bin/test-twitch-ad-player: its stream at two sizes, its picture-by-picture
 stream and the ads Twitch put at the start of a new session, as segments with their times. Signed out, a few dozen
-requests, nothing about the user. Usage: python3 -I record_ad_player.py OUT_DIR [SECONDS]"""
+requests, nothing about the user. SECONDS is how much of the stream itself every track gets: ads don't count, and the
+probe's longest scenario needs about 90. Usage: python3 -I record_ad_player.py OUT_DIR [SECONDS]"""
 import json
 import pathlib
 import re
@@ -62,12 +63,10 @@ def segments(playlist):
     return found
 
 
-def main():
-    out = pathlib.Path(sys.argv[1])
-    out.mkdir(parents=True, exist_ok=True)
-    seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 75
+def candidates():
+    """Top channels whose new session starts with ads the probe can use: name, sizes and playlist URLs."""
     channels = [edge["node"]["broadcaster"]["login"] for edge in gql(
-        "query { streams(first: 25) { edges { node { broadcaster { login } } } } }")["streams"]["edges"]
+        "query { streams(first: 30) { edges { node { broadcaster { login } } } } }")["streams"]["edges"]
         if edge["node"].get("broadcaster")]
     for channel in channels:
         try:
@@ -82,55 +81,85 @@ def main():
             first = segments(http(urls["main"]).decode())
             if not first or first[0]["title"] == "live" or first[0]["length"] < 1.5:
                 continue  # No ads at the start: another channel shows what they look like.
+            if any("#EXT-X-MAP" in http(url).decode() for url in urls.values()):
+                continue  # Fragmented MP4, of which the probe's player shows no picture, with Lurk off too.
             cue = next((tag for tag in first[0]["cues"] if "twitch-stitched-ad" in tag), "")
             if float((re.search(r"DURATION=([\d.]+)", cue) or [0, 0])[1]) < 14:
                 continue  # Too short for the breaks the probe plays.
-            break
         except OSError as error:
             print(channel, error)
-    else:
-        raise SystemExit("None of the top channels started a new session with ads; run this again later")
-    print("recording", channel, "for", seconds, "s: stream", high, "and", low, ", picture-by-picture", backup)
+            continue
+        yield channel, {"main": high, "low": low, "backup": backup}, urls
+
+
+def record(urls, seconds):
+    """Every track's segments with their bodies, or None when a break of the channel's own cut into the stream."""
     seen = {name: {} for name in urls}
-    end = time.time() + seconds
+    end = time.time() + 2 * seconds + 60
+    broken = threading.Event()
+
+    def live(track):
+        return [segment for segment in list(track.values()) if segment["title"] == "live"]
+
+    def enough():
+        """Whether every track has its seconds of the stream, from where the last of them starts."""
+        if not all(live(track) for track in seen.values()):
+            return False
+        start = max(min(segment["time"] for segment in live(track)) for track in seen.values())
+        return all(sum(s["length"] for s in live(track) if s["time"] >= start) >= seconds for track in seen.values())
 
     def poll(name):
-        while time.time() < end:
+        track = seen[name]
+        while not broken.is_set() and not enough():
+            if time.time() > end:
+                broken.set()
             try:
                 for segment in segments(http(urls[name]).decode()):
-                    seen[name].setdefault(segment["time"], segment)
+                    if segment["time"] in track:
+                        continue
+                    if segment["title"] != "live" and live(track):
+                        broken.set()
+                        break
+                    # At once: Twitch deletes a segment soon after it left the playlist.
+                    track[segment["time"]] = {**segment, "body": http(segment["url"])}
             except OSError as error:
                 print(name, error)
-            time.sleep(1.5)
+            time.sleep(1)
 
     threads = [threading.Thread(target=poll, args=(name,)) for name in urls]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join()
-    files, manifest = {}, {"channel": channel, "sizes": {"main": high, "low": low, "backup": backup}, "tracks": {}}
+    return None if broken.is_set() else seen
 
-    def save(url):
-        if url is not None and url not in files:
-            files[url] = "%03d.bin" % len(files)
-            (out / files[url]).write_bytes(http(url))
-        return files.get(url)
 
-    for name in urls:
-        listed = [seen[name][key] for key in sorted(seen[name])]
+def main():
+    out = pathlib.Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 100
+    for channel, sizes, urls in candidates():
+        print("recording", channel, "for", seconds, "s:", sizes, flush=True)
+        seen = record(urls, seconds)
+        if seen:
+            break
+        print("ads cut into the stream, or it was too slow: another channel", flush=True)
+    else:
+        raise SystemExit("None of the top channels started a new session with ads and then went on without; run this again later")
+    files, manifest = 0, {"channel": channel, "sizes": sizes, "tracks": {}}
+    for name, track in seen.items():
         for kind in ("ads", "live"):
-            track = []
-            for segment in listed:
+            manifest["tracks"][name + "-" + kind] = listed = []
+            for key in sorted(track):
+                segment = track[key]
                 if (segment["title"] == "live") != (kind == "live"):
                     continue
-                try:
-                    track.append({"time": segment["time"], "length": segment["length"], "title": segment["title"],
-                                  "cues": segment["cues"], "init": save(segment["init"]), "file": save(segment["url"])})
-                except OSError as error:
-                    print(name, kind, error)
-            manifest["tracks"][name + "-" + kind] = track
+                file = "%03d.bin" % files
+                files += 1
+                (out / file).write_bytes(segment["body"])
+                listed.append({**{field: segment[field] for field in ("time", "length", "title", "cues", "init")}, "file": file})
     (out / "manifest.json").write_text(json.dumps(manifest))
-    print({name: len(track) for name, track in manifest["tracks"].items()}, len(files), "files")
+    print({name: len(track) for name, track in manifest["tracks"].items()}, files, "files")
 
 
 main()
