@@ -1,3 +1,15 @@
+## [1.28.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.27.0...v1.28.0) (2026-12-23)
+
+### Twitch
+
+#### ✨ New Features
+
+* **compact stream info** in the newer player ([548df34](https://github.com/jordanwoodson/lurk-morphe-patches/commit/548df34771c2cc05598a4d7fe98b545c040bbbce))
+
+#### 🐛 Bug Fixes
+
+* apply landscape chat width and background in the newer player ([533509c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/533509c3e339c325d4969705cc7d442040295575))
+
 ## [1.28.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.27.0...v1.28.0-dev.1) (2026-12-23)
 
 ### Twitch
