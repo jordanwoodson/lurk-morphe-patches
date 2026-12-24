@@ -403,6 +403,12 @@ TwitchChannelButtons.visible
 # Hide streams: every finished response of Twitch's HTTP client.
 TwitchLists.filter
 
+# if favorites
+# Favorite streamers: the same responses, the test IDs React Native gives its views, and the app's start.
+TwitchLists.filter
+TwitchFavorites.labeled
+TwitchFavorites.init
+
 # if no_feed_refresh
 # No automatic feed refresh: instead of the timer of native Home, Browse's two lists and a category's videos.
 TwitchFeedRefresh.due

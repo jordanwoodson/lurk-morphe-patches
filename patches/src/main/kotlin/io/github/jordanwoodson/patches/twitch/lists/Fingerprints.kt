@@ -16,3 +16,9 @@ internal object HttpCallFingerprint : Fingerprint(
         methodCall(definingClass = "Ljava/io/IOException;", name = "<init>", parameters = listOf("Ljava/lang/String;")),
     ),
 )
+
+/** React Native's testID property, for every kind of view: it becomes the view's tag. */
+internal object ViewTestIdFingerprint : Fingerprint(
+    definingClass = "Lcom/facebook/react/uimanager/BaseViewManager;", name = "setTestId", returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Ljava/lang/String;"),
+)

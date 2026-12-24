@@ -159,6 +159,16 @@ is left. Swiping sideways still changes the page. Native Home (tablets and the i
 hides the row of a single tab, so there only Always changes something. In React Native Home one tab is left when
 **Hide Clips** and **Hide Live tab** are both on. The Stories button keeps its place. Checked signed out in both.
 
+**Favorite streamers** puts a star on every channel in Following, live and offline. The channels with a filled star come
+first among the live ones, in Twitch's own order, whenever the list loads. The order is changed in the same answers of
+Twitch's server as Hide streams' (`TwitchLists`). The star is drawn over React Native's row, known by its test ID
+(`following-row-<login>`), and a tap on it never reaches the row. A long press and scrolling do. The names are also a
+text setting, so they can be typed.
+
+Limits: after a tap the order changes when the list loads again (pull down). Twitch sends the first 100 live channels, so a
+live favorite past those isn't there to move. Offline channels keep Twitch's order. Checked signed in on
+a phone: order, taps, long press, scrolling and restarts. Offline rows were checked with stand-in rows only.
+
 **Hide streams** takes streams, videos and clips out of Home, Browse, category pages and search results by channel,
 category or a word in the title or tags. Twitch draws these lists in many places, native and React Native, so the
 items are taken out of the answers of its GraphQL server, where the app's one HTTP client (OkHttp) finishes a
