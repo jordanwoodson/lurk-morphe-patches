@@ -435,6 +435,14 @@ public final class Settings {
         return false;
     }
 
+    /** Sets the text {@code key} from app UI that Lurk adds (the stars in Following). Only a registered text is written. */
+    public static boolean setText(String key, String value) {
+        Registry.Entry entry = registry().get(key);
+        if (entry == null || !Registry.TEXT.equals(entry.type) || value == null) return false;
+        putString(key, value);
+        return true;
+    }
+
     /** The labels of the choice {@code key}, in order; empty for any other key. */
     public static String[] choiceLabels(String key) {
         Registry.Entry entry = registry().get(key);

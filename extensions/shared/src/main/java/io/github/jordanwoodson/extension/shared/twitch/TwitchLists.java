@@ -16,6 +16,7 @@ import io.github.jordanwoodson.extension.shared.StreamFilter;
 /**
  * Hide streams: takes the items to hide out of the answers Twitch's lists are filled from, before the app reads them.
  * Only the lists named in {@link #prune} are looked at. An answer it doesn't understand goes through as it came.
+ * Favorite streamers changes the order of the followed channels here too ({@link TwitchFavorites}).
  */
 public final class TwitchLists {
     private TwitchLists() {
@@ -23,13 +24,15 @@ public final class TwitchLists {
 
     /** Called with every finished HTTP response of the app, on the thread that made the request. */
     public static Object filter(Object response) throws IOException {
-        if (!StreamFilter.active()) return response;
+        boolean hide = StreamFilter.active();
+        boolean order = TwitchFavorites.active();
+        if (!hide && !order) return response;
         String url = url(response);
         if (url == null || !url.startsWith("https://gql") || !url.contains(".twitch.tv/gql")) return response;
         Object type = type(response);
         if (type == null || !type.toString().contains("json")) return response;
         // A connection that breaks here throws the exception the app's own reading would have met.
-        return with(response, type, prune(bytes(response)));
+        return with(response, type, change(bytes(response), hide, order));
     }
 
     // Filled in by the patch, which knows the names of OkHttp's classes.
@@ -49,24 +52,30 @@ public final class TwitchLists {
         return null;
     }
 
-    /** The answer without the hidden items; the same array when there are none. */
-    static byte[] prune(byte[] body) {
+    /** The answer without the hidden items and with the favorites first; the same array when nothing changes. */
+    static byte[] change(byte[] body, boolean hide, boolean order) {
         try {
-            Object root = new JSONTokener(new String(body, StandardCharsets.UTF_8)).nextValue();
+            String text = new String(body, StandardCharsets.UTF_8);
+            // Most answers have no followed channels: those aren't worth reading for their order.
+            order = order && (text.contains("\"followedLiveUsers\"") || text.contains("\"personalSections\""));
+            if (!hide && !order) return body;
+            Object root = new JSONTokener(text).nextValue();
+            // Several requests sent as one: each has its own answer.
+            JSONArray answers = root instanceof JSONArray ? (JSONArray) root : new JSONArray().put(root);
             int hidden = 0;
-            if (root instanceof JSONArray) {
-                // Several requests sent as one: each has its own answer.
-                JSONArray answers = (JSONArray) root;
-                for (int i = 0; i < answers.length(); i++) hidden += prune(answers.optJSONObject(i));
-            } else if (root instanceof JSONObject) {
-                hidden = prune((JSONObject) root);
+            boolean moved = false;
+            for (int i = 0; i < answers.length(); i++) {
+                JSONObject answer = answers.optJSONObject(i);
+                if (hide) hidden += prune(answer);
+                JSONObject data = order && answer != null ? answer.optJSONObject("data") : null;
+                if (data != null) moved |= TwitchFavorites.order(data);
             }
-            if (hidden == 0) return body;
-            Logger.d("Hide streams: left out " + hidden);
+            if (hidden == 0 && !moved) return body;
+            Logger.d("Lists: left out " + hidden + (moved ? ", favorites first" : ""));
             return root.toString().getBytes(StandardCharsets.UTF_8);
         } catch (JSONException | RuntimeException | StackOverflowError e) {
             // Only the class: a JSONException's message holds the whole answer, channels and titles included.
-            Logger.w("Hide streams: can't read a list: " + e.getClass().getSimpleName());
+            Logger.w("Lists: can't read a list: " + e.getClass().getSimpleName());
             return body;
         }
     }

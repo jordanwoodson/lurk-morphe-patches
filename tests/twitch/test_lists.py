@@ -29,9 +29,9 @@ public class TwitchListsProbe {
     }
 
     static byte[] prune(byte[] body) throws Exception {
-        Method prune = TwitchLists.class.getDeclaredMethod("prune", byte[].class);
+        Method prune = TwitchLists.class.getDeclaredMethod("change", byte[].class, boolean.class, boolean.class);
         prune.setAccessible(true);
-        return (byte[]) prune.invoke(null, (Object) body);
+        return (byte[]) prune.invoke(null, body, true, false);
     }
 
     static byte[] bytes(String json) { return json.replace('\'', '"').getBytes(StandardCharsets.UTF_8); }
@@ -160,6 +160,16 @@ public class TwitchListsProbe {
 }
 '''
 
+FAVORITES = '''
+package io.github.jordanwoodson.extension.shared.twitch;
+
+final class TwitchFavorites {
+    static boolean active() { return false; }
+    static boolean order(org.json.JSONObject data) { return false; }
+}
+'''
+
 if __name__ == '__main__':
+    # The order of favorites is tested on a device (bin/test-twitch-favorites): its class draws and takes touches.
     run('TwitchListsProbe', ['twitch/TwitchLists.java', 'StreamFilter.java', 'ChatFilter.java'], PROBE,
-        extra=JSON_DOUBLE)
+        extra={**JSON_DOUBLE, 'io/github/jordanwoodson/extension/shared/twitch/TwitchFavorites.java': FAVORITES})

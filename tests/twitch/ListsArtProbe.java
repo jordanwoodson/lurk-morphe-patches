@@ -60,6 +60,9 @@ public final class ListsArtProbe {
         Field lists = Class.forName("io.github.jordanwoodson.extension.shared.StreamFilter").getDeclaredField("lists");
         lists.setAccessible(true);
         lists.set(null, null);
+        Field names = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchFavorites").getDeclaredField("names");
+        names.setAccessible(true);
+        names.set(null, null);
     }
 
     /** A body as the client's own copy of one: a type (none here), a length and a buffer. */
@@ -84,6 +87,10 @@ public final class ListsArtProbe {
     }
 
     private static Object response(String url, String type) throws Exception {
+        return response(url, type, ANSWER);
+    }
+
+    private static Object response(String url, String type, String answer) throws Exception {
         Field requestField = ProbeLocators.fieldOf("twitch.lists.request");
         Field addressField = ProbeLocators.fieldOf("twitch.lists.address");
         Object address = ProbeLocators.allocate(addressField.getType());
@@ -117,7 +124,7 @@ public final class ListsArtProbe {
             }
         }
         requestField.set(response, request);
-        ProbeLocators.fieldOf("twitch.lists.body").set(response, body(type, ANSWER));
+        ProbeLocators.fieldOf("twitch.lists.body").set(response, body(type, answer));
         return response;
     }
 
@@ -210,6 +217,18 @@ public final class ListsArtProbe {
         check(filter.invoke(null, elsewhere) == elsewhere, "another server's response isn't read");
         Object stream = response(gql, "text/event-stream");
         check(filter.invoke(null, stream) == stream, "nor one that isn't JSON");
+        if (Class.forName("io.github.jordanwoodson.extension.shared.settings.Settings").getMethod("isRegistered", String.class).invoke(null, "favorites").equals(true)) {
+            set("stream_filter", false);
+            String followed = ANSWER.replace("\"streams\"", "\"user\":{\"followedLiveUsers\"").replace("]}}}", "]}}}}")
+                .replace("{\"id\":\"a\",", "{\"stream\":{\"id\":\"a\",").replace("{\"id\":\"b\",", "{\"stream\":{\"id\":\"b\",").replace("\"}}}", "\"}}}}");
+            Object plain = response(gql, json, followed);
+            check(filter.invoke(null, plain) == plain, "no favorites: Twitch's own response");
+            set("favorites", true);
+            set("favorite_channels", "bert");
+            String ordered = read(filter.invoke(null, response(gql, json, followed)));
+            check(ordered.indexOf("bert") < ordered.indexOf("anna") && ordered.contains("anna"), "the favorite first: " + ordered);
+            System.out.println("PASS: Favorite streamers changes the order in a response of Twitch's own HTTP client");
+        } else System.out.println("SKIP: Favorite streamers (not in this APK)");
         System.out.println("PASS: Hide streams reads, changes and hands back a response of Twitch's own HTTP client, only from "
                 + "Twitch's GraphQL server and only with the switch on");
     }
